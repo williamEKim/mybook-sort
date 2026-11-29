@@ -112,5 +112,8 @@
   "help.tag": "해당 글자로 시작하는 태그",
   "help.fmt": "형식: physical, ebook, edoc",
   "help.cho": "초성 검색",
-  "help.note": "대소문자와 악센트를 구분하지 않으며, 긴 단어의 사소한 오타는 허용합니다."
+  "help.note": "대소문자와 악센트를 구분하지 않으며, 긴 단어의 사소한 오타는 허용합니다.",
+  "update.openRelease": "릴리스 페이지 열기",
+  "settings.notifyUpdates": "새 버전 알림",
+  "settings.notifyUpdates.hint": "하루에 한 번 GitHub에서 새 릴리스를 확인합니다. 요청 자체 외에 보내는 데이터는 없습니다."
 }
