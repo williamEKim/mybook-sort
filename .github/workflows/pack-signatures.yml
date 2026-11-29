@@ -1,0 +1,25 @@
+name: pack-signatures
+
+# Run by hand (Actions tab -> pack-signatures -> Run workflow) to tidy an existing release, for
+# example one that was built before this step existed. New tags do this automatically.
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag, e.g. v0.3.0"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  pack:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pack signature files
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.tag }}
+        run: scripts/pack-signatures.sh "$TAG"

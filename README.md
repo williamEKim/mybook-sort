@@ -167,7 +167,7 @@ npm run bump -- 0.2.0                 # updates package.json, Cargo.toml, tauri.
 git commit -am "v0.2.0" && git tag v0.2.0 && git push && git push --tags
 ```
 
-The `release` workflow builds macOS (Apple Silicon and Intel), Windows and Linux installers and creates a **draft** release. When all jobs are green, open the draft and click **Publish**. Installed apps then offer the update. If you lose the signing key, installed apps can no longer verify new updates, and users would have to reinstall manually once.
+The `release` workflow builds macOS (Apple Silicon and Intel), Windows and Linux installers and creates a **draft** release. The loose `.sig` files are packed into `signatures-<tag>.zip` (inside a `signature/` folder) to keep the asset list short; the updater reads the signatures from `latest.json`, so it does not need them. To tidy an older release, run the `pack-signatures` workflow by hand with the tag. When all jobs are green, open the draft and click **Publish**. Installed apps then offer the update. If you lose the signing key, installed apps can no longer verify new updates, and users would have to reinstall manually once.
 
 Optional later: code signing and notarization (Apple Developer account for macOS, a certificate or a signing service for Windows) removes the first-launch warnings. `tauri-action` supports it through additional secrets.
 
