@@ -529,6 +529,23 @@ async function openSettings() {
   $<HTMLDialogElement>("settings-dialog").showModal();
 }
 
+/** Mobile export: hand the CSV to the system share sheet, or copy it if sharing files is unavailable. */
+async function exportCsvMobile() {
+  const text = await api.exportCsvText();
+  const file = new File([text], "mybooksort-export.csv", { type: "text/csv" });
+  if (typeof navigator.canShare === "function" && navigator.canShare({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], title: "mybooksort" });
+      setSettingsMessage(t("settings.shared"));
+      return;
+    } catch (err) {
+      if ((err as DOMException)?.name === "AbortError") return; // user closed the share sheet
+    }
+  }
+  await navigator.clipboard.writeText(text);
+  setSettingsMessage(t("settings.copied"));
+}
+
 async function revealLibraryFolder() {
   const s = state.settings;
   if (!s) return;
@@ -688,12 +705,34 @@ function wire() {
   });
   $("s-reveal").addEventListener("click", () => void revealLibraryFolder());
   $("s-export").addEventListener("click", () => {
+    if (state.settings?.mobile) {
+      void exportCsvMobile().catch((err) => setSettingsMessage(t("toast.error", { error: errorText(err) })));
+      return;
+    }
     void api
       .exportCsv(t("settings.export.pick"))
       .then((path) => path && setSettingsMessage(t("settings.exported", { path })))
       .catch((err) => setSettingsMessage(t("toast.error", { error: errorText(err) })));
   });
+  $<HTMLInputElement>("s-import-file").addEventListener("change", (e) => {
+    const input = e.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = "";
+    if (!file) return;
+    void file
+      .text()
+      .then((text) => api.importCsvText(text))
+      .then(async (sum) => {
+        await reload();
+        setSettingsMessage(t("settings.imported", { added: sum.added, skipped: sum.skipped }));
+      })
+      .catch((err) => setSettingsMessage(t("toast.error", { error: errorText(err) })));
+  });
   $("s-import").addEventListener("click", () => {
+    if (state.settings?.mobile) {
+      $<HTMLInputElement>("s-import-file").click();
+      return;
+    }
     void api
       .importCsv(t("settings.import.pick"))
       .then(async (sum) => {
@@ -734,12 +773,13 @@ async function main() {
   wire();
   try {
     state.settings = await api.getSettings();
+    document.documentElement.dataset.platform = state.settings.mobile ? "mobile" : "desktop";
     updateWarningBanner();
     await reload();
   } catch (err) {
     fail(err);
   }
-  if (inTauri) {
+  if (inTauri && !state.settings?.mobile) {
     // Silent background check a few seconds after start; failures (offline, no release yet) are ignored.
     window.setTimeout(() => void checkForUpdate().then((u) => u && showUpdateBanner(u)).catch(() => undefined), 4000);
   }

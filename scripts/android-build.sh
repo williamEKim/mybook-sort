@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# Builds the Android APK (64-bit ARM, which covers current phones and Apple-silicon emulators).
+#
+#   scripts/android-build.sh debug     # quick compile check, signed with the throw-away debug key
+#   scripts/android-build.sh release   # optimised; signed with your release key if provided
+#
+# Release signing reads these environment variables (set from GitHub secrets in the workflow):
+#   ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
+# Without them the release APK is left unsigned (it cannot be installed) and says so in its name.
+#
+# Needs: JDK 17, Android SDK (ANDROID_HOME), NDK (NDK_HOME), Rust target aarch64-linux-android.
+set -euo pipefail
+
+mode="${1:-release}"
+version="$(node -p "require('./package.json').version")"
+out="dist-android"
+rm -rf "$out"
+mkdir -p "$out"
+
+if [ ! -d src-tauri/gen/android ]; then
+  npm run tauri -- android init --ci
+fi
+
+if [ "$mode" = "debug" ]; then
+  npm run tauri -- android build --apk --debug --target aarch64 --ci
+else
+  npm run tauri -- android build --apk --target aarch64 --ci
+fi
+
+# The exact output path depends on the Tauri/Gradle version, so look for it.
+mapfile -t apks < <(find src-tauri/gen/android -name '*.apk' -path "*/$mode/*" -not -path '*/intermediates/*')
+if [ "${#apks[@]}" -ne 1 ]; then
+  echo "Expected exactly one $mode APK, found ${#apks[@]}:" >&2
+  printf '  %s\n' "${apks[@]}" >&2
+  exit 1
+fi
+apk="${apks[0]}"
+name="mybooksort-${version}-android-arm64"
+
+if [ "$mode" = "debug" ]; then
+  cp "$apk" "$out/${name}-debug.apk"
+elif [ -n "${ANDROID_KEYSTORE_BASE64:-}" ]; then
+  keystore="$(mktemp)"
+  echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$keystore"
+  build_tools="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n1)"
+  "$build_tools/zipalign" -p -f 4 "$apk" "$out/aligned.apk"
+  KS_PASS="$ANDROID_KEYSTORE_PASSWORD" KEY_PASS="${ANDROID_KEY_PASSWORD:-$ANDROID_KEYSTORE_PASSWORD}" \
+    "$build_tools/apksigner" sign \
+      --ks "$keystore" --ks-pass env:KS_PASS \
+      --ks-key-alias "$ANDROID_KEY_ALIAS" --key-pass env:KEY_PASS \
+      --out "$out/${name}.apk" "$out/aligned.apk"
+  "$build_tools/apksigner" verify --verbose "$out/${name}.apk"
+  rm -f "$out/aligned.apk" "$keystore"
+else
+  echo "::warning::No ANDROID_KEYSTORE_BASE64 secret: the release APK is NOT signed and cannot be installed."
+  cp "$apk" "$out/${name}-unsigned.apk"
+fi
+
+ls -l "$out"

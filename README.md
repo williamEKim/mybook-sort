@@ -20,6 +20,12 @@ Download the installer for your system from the [Releases](https://github.com/wi
 | Windows | `.msi` or `-setup.exe` |
 | Linux | `.AppImage`, `.deb` or `.rpm` |
 
+### Android (APK)
+
+Download `mybooksort-<version>-android-arm64.apk` from the release page and open it on the phone. Android asks to allow installing apps from this source (your browser or file manager); on Samsung phones, **Auto Blocker** can block this and has to be turned off in Settings first. The APK works on 64-bit ARM phones (nearly all current ones) and on Apple-silicon Android emulators.
+
+On Android there is no in-app update: install the newer APK over the old one (same signing key, your records are kept). Records are stored only on the phone. Use **Settings → Export CSV** to back up or to move records to another device, and **Import CSV** on the other side.
+
 ### First launch (the app is not code-signed)
 
 Signing requires paid developer accounts, so the first launch shows a warning. The app is open source and you can read or build it yourself.
@@ -77,6 +83,10 @@ Export writes UTF-8 with a BOM (so Excel shows Korean correctly) and these colum
 
 The language is picked up automatically and shows in Settings → Language. Missing keys fall back to English.
 
+## Records and devices
+
+Every record has a random id (`uid`) that never changes and is the same on every device; library files from v0.2.x are upgraded automatically on first start (a backup copy `mybooksort.db.bak-v1` is saved next to the library first). Moving records between devices is manual for now: export CSV on one, import on the other (records with the same title and author are skipped). The id is the groundwork for later, automatic sync.
+
 ## Appearance
 
 Settings → Appearance has three choices, saved on this computer:
@@ -121,6 +131,22 @@ tests/       vitest tests for search and translations
 ```
 
 Changing the database layout: append a new SQL string to `MIGRATIONS` in `core/src/lib.rs` (never edit an old one). Existing libraries are backed up and upgraded on next launch.
+
+## Android build
+
+CI builds a debug APK on every push (`scripts/android-build.sh debug`), and the release workflow builds a signed APK and attaches it to the draft release.
+
+One-time setup for signing (the key must stay the same for every release, otherwise phones refuse to update; keep a backup of the `.jks` file somewhere safe and **never commit it**):
+
+```bash
+keytool -genkeypair -v -keystore mybooksort-release.jks -alias mybooksort \
+  -keyalg RSA -keysize 4096 -validity 10000
+base64 -w0 mybooksort-release.jks      # macOS: base64 -i mybooksort-release.jks
+```
+
+Then add four repository secrets (Settings → Secrets and variables → Actions): `ANDROID_KEYSTORE_BASE64` (the base64 text), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` (`mybooksort`) and `ANDROID_KEY_PASSWORD` (the key password, the same as the keystore password unless you chose another). Without them the workflow still builds, but the APK stays unsigned and is not attached to the release.
+
+Local build: install JDK 17, Android Studio (SDK and NDK), then `rustup target add aarch64-linux-android` and `npm run tauri -- android init`, and `npm run tauri -- android dev` with an emulator or a phone connected.
 
 ## Releasing and auto-update
 

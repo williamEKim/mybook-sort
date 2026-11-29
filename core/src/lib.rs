@@ -28,6 +28,11 @@ const MIGRATIONS: &[&str] = &[
         deleted_at  INTEGER
     );
     CREATE INDEX idx_books_deleted ON books(deleted_at);",
+    // v1 -> v2: a stable, random record id (`uid`) that is the same on every device. The numeric
+    // `id` is local to one library file; `uid` is what a future sync would match records by.
+    "ALTER TABLE books ADD COLUMN uid TEXT;
+     UPDATE books SET uid = lower(hex(randomblob(16))) WHERE uid IS NULL;
+     CREATE UNIQUE INDEX idx_books_uid ON books(uid);",
 ];
 
 /// Schema version this build understands.
@@ -59,6 +64,8 @@ pub type Result<T> = std::result::Result<T, Error>;
 #[serde(rename_all = "camelCase")]
 pub struct Book {
     pub id: i64,
+    /// Random 128-bit id (32 hex chars), stable for the life of the record.
+    pub uid: String,
     pub title: String,
     pub author: String,
     pub publisher: String,
@@ -157,6 +164,7 @@ fn row_to_book(row: &Row) -> rusqlite::Result<Book> {
     let tags: String = row.get("tags")?;
     Ok(Book {
         id: row.get("id")?,
+        uid: row.get("uid")?,
         title: row.get("title")?,
         author: row.get("author")?,
         publisher: row.get("publisher")?,
@@ -261,8 +269,8 @@ impl Db {
         let i = clean_input(input)?;
         let now = now_ms();
         self.conn.execute(
-            "INSERT INTO books (title, author, publisher, tags, description, format, created_at, updated_at)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7)",
+            "INSERT INTO books (uid, title, author, publisher, tags, description, format, created_at, updated_at)
+             VALUES (lower(hex(randomblob(16))), ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7)",
             params![i.title, i.author, i.publisher, i.tags.join(" "), i.description, i.format, now],
         )?;
         self.get(self.conn.last_insert_rowid())
@@ -556,7 +564,6 @@ mod tests {
         assert!(matches!(Db::open(&p), Err(Error::TooNew { .. })));
 
         // A file at user_version 0 is treated as fresh and migrated without a backup.
-        // (The backup-before-migrate path needs schema v2 to be testable.)
         let p2 = dir.path().join("old.db");
         {
             let c = Connection::open(&p2).unwrap();
@@ -588,6 +595,57 @@ mod tests {
         // Relocating to the same folder is a no-op.
         assert_eq!(db.relocate(&a).unwrap(), a.join(DB_FILE_NAME));
         assert!(a.join(DB_FILE_NAME).exists(), "original is never deleted");
+    }
+
+    #[test]
+    fn migrates_v1_library_to_v2_with_backup_and_unique_uids() {
+        let dir = tempfile::tempdir().unwrap();
+        let p = dir.path().join(DB_FILE_NAME);
+        {
+            // Build a v1 library exactly as v0.1/v0.2 of the app would have.
+            let c = Connection::open(&p).unwrap();
+            c.execute_batch(MIGRATIONS[0]).unwrap();
+            for (t, a) in [("Dune", "Frank Herbert"), ("채식주의자", "한강"), ("Clean Code", "Robert Martin")] {
+                c.execute(
+                    "INSERT INTO books (title, author, created_at, updated_at) VALUES (?1, ?2, 1, 1)",
+                    params![t, a],
+                )
+                .unwrap();
+            }
+            c.pragma_update(None, "user_version", 1).unwrap();
+        }
+        let db = Db::open(&p).unwrap();
+        assert!(dir.path().join(format!("{DB_FILE_NAME}.bak-v1")).exists(), "backup before migrating");
+        let books = db.list(false).unwrap();
+        assert_eq!(books.len(), 3);
+        let uids: std::collections::HashSet<_> = books.iter().map(|b| b.uid.clone()).collect();
+        assert_eq!(uids.len(), 3, "every existing record gets its own uid");
+        assert!(books.iter().all(|b| b.uid.len() == 32 && b.uid.chars().all(|c| c.is_ascii_hexdigit())));
+        // Re-opening does not touch the uids.
+        drop(db);
+        let again: std::collections::HashSet<_> =
+            Db::open(&p).unwrap().list(false).unwrap().into_iter().map(|b| b.uid).collect();
+        assert_eq!(again, uids);
+    }
+
+    #[test]
+    fn uid_is_unique_per_record_and_survives_edit_trash_and_relocate() {
+        let dir = tempfile::tempdir().unwrap();
+        let db = Db::open(dir.path().join("a").join(DB_FILE_NAME)).unwrap();
+        let x = db.add(&input("X", "me")).unwrap();
+        let y = db.add(&input("Y", "me")).unwrap();
+        assert_ne!(x.uid, y.uid);
+        let edited = db.update(x.id, &input("X2", "me")).unwrap();
+        assert_eq!(edited.uid, x.uid);
+        db.trash(x.id).unwrap();
+        db.restore(x.id).unwrap();
+        assert_eq!(db.get(x.id).unwrap().uid, x.uid);
+        let moved = Db::open(db.relocate(&dir.path().join("b")).unwrap()).unwrap();
+        let mut got: Vec<_> = moved.list(false).unwrap().into_iter().map(|b| b.uid).collect();
+        got.sort();
+        let mut want = vec![x.uid, y.uid];
+        want.sort();
+        assert_eq!(got, want);
     }
 
     #[test]

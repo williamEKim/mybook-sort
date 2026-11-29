@@ -18,6 +18,9 @@ export interface Api {
   resetDataDir(): Promise<Relocated>;
   exportCsv(title: string): Promise<string | null>;
   importCsv(title: string): Promise<ImportSummary | null>;
+  /** Mobile: CSV text in and out; the UI layer deals with sharing and file choosing. */
+  exportCsvText(): Promise<string>;
+  importCsvText(text: string): Promise<ImportSummary>;
 }
 
 async function tauriApi(): Promise<Api> {
@@ -35,6 +38,8 @@ async function tauriApi(): Promise<Api> {
     resetDataDir: () => invoke("reset_data_dir"),
     exportCsv: (title) => invoke("export_csv", { title }),
     importCsv: (title) => invoke("import_csv", { title }),
+    exportCsvText: () => invoke("export_csv_text"),
+    importCsvText: (text) => invoke("import_csv_text", { text }),
   };
 }
 
@@ -51,7 +56,7 @@ function mockApi(): Api {
     }
     const now = Date.now();
     const seed = (i: number, title: string, author: string, extra: Partial<Book>): Book => ({
-      id: i, title, author, publisher: "", tags: [], description: "", format: "",
+      id: i, uid: `mock${i}`, title, author, publisher: "", tags: [], description: "", format: "",
       createdAt: now - i * 1000, updatedAt: now - i * 1000, deletedAt: null, ...extra,
     });
     return [
@@ -78,7 +83,7 @@ function mockApi(): Api {
     listBooks: async (trashed) => books.filter((b) => (b.deletedAt !== null) === trashed).map((b) => ({ ...b })),
     addBook: async (input) => {
       const now = Date.now();
-      const b: Book = { ...clean(input), id: Math.max(0, ...books.map((x) => x.id)) + 1, createdAt: now, updatedAt: now, deletedAt: null };
+      const b: Book = { ...clean(input), id: Math.max(0, ...books.map((x) => x.id)) + 1, uid: Math.random().toString(16).slice(2).padEnd(16, "0"), createdAt: now, updatedAt: now, deletedAt: null };
       books = [b, ...books]; save(); return { ...b };
     },
     updateBook: async (id, input) => { const b = find(id); Object.assign(b, clean(input), { updatedAt: Date.now() }); save(); return { ...b }; },
@@ -86,11 +91,13 @@ function mockApi(): Api {
     restoreBook: async (id) => { find(id).deletedAt = null; save(); },
     purgeBook: async (id) => { find(id); books = books.filter((b) => b.id !== id); save(); },
     emptyTrash: async () => { const n = books.filter((b) => b.deletedAt !== null).length; books = books.filter((b) => b.deletedAt === null); save(); return n; },
-    getSettings: async () => ({ dataDir: "(browser preview: localStorage)", defaultDataDir: "", isDefault: true, warning: null, version: "dev" }),
+    getSettings: async () => ({ dataDir: "(browser preview: localStorage)", defaultDataDir: "", isDefault: true, warning: null, version: "dev", mobile: new URLSearchParams(location.search).has("mobile") }),
     chooseDataDir: unavailable,
     resetDataDir: unavailable,
     exportCsv: unavailable,
     importCsv: unavailable,
+    exportCsvText: unavailable,
+    importCsvText: unavailable,
   };
 }
 

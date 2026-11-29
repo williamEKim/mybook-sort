@@ -51,3 +51,35 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: cargo check -p mybooksort
+
+  android:
+    # Compile check for the Android build (debug APK, signed with the throw-away debug key).
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+      - uses: swatinem/rust-cache@v2
+      - name: Locate the Android NDK
+        run: |
+          if [ -z "${ANDROID_NDK_LATEST_HOME:-}" ]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;27.2.12479018"
+            echo "NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+          else
+            echo "NDK_HOME=$ANDROID_NDK_LATEST_HOME" >> "$GITHUB_ENV"
+          fi
+      - run: npm ci
+      - run: scripts/android-build.sh debug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-debug-apk
+          path: dist-android/*.apk

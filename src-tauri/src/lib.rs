@@ -8,6 +8,10 @@ use std::sync::{Mutex, MutexGuard};
 use tauri::{Manager, State};
 
 const CONFIG_FILE: &str = "config.json";
+#[cfg(mobile)]
+const UNSUPPORTED: &str = "This action is not available on this platform.";
+#[cfg(desktop)]
+const NOT_UTF8: &str = "The file is not UTF-8 encoded.";
 
 #[derive(Debug, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -40,6 +44,8 @@ struct Settings {
     is_default: bool,
     warning: Option<Warning>,
     version: String,
+    /// `true` on Android/iOS: no folder picker, no in-app updater, CSV goes through the UI layer.
+    mobile: bool,
 }
 
 #[derive(Serialize)]
@@ -87,6 +93,7 @@ fn settings(state: &AppState) -> Settings {
         default_data_dir: state.default_dir.to_string_lossy().into_owned(),
         warning: lock(&state.warning).clone(),
         version: env!("CARGO_PKG_VERSION").to_string(),
+        mobile: cfg!(mobile),
     }
 }
 
@@ -167,14 +174,22 @@ async fn choose_data_dir(
     state: State<'_, AppState>,
     title: Option<String>,
 ) -> Result<Option<Relocated>, String> {
-    let mut dialog = rfd::AsyncFileDialog::new().set_parent(&window);
-    if let Some(t) = title {
-        dialog = dialog.set_title(t);
+    #[cfg(desktop)]
+    {
+        let mut dialog = rfd::AsyncFileDialog::new().set_parent(&window);
+        if let Some(t) = title {
+            dialog = dialog.set_title(t);
+        }
+        let Some(folder) = dialog.pick_folder().await else {
+            return Ok(None);
+        };
+        switch_dir(&state, folder.path().to_path_buf()).map(Some)
     }
-    let Some(folder) = dialog.pick_folder().await else {
-        return Ok(None);
-    };
-    switch_dir(&state, folder.path().to_path_buf()).map(Some)
+    #[cfg(mobile)]
+    {
+        let _ = (window, state, title);
+        Err(UNSUPPORTED.to_string())
+    }
 }
 
 /// Switches back to the default folder (the library there is reused if it exists).
@@ -191,19 +206,27 @@ async fn export_csv(
     state: State<'_, AppState>,
     title: Option<String>,
 ) -> Result<Option<String>, String> {
-    let csv = lock(&state.db).export_csv().map_err(err)?;
-    let mut dialog = rfd::AsyncFileDialog::new()
-        .set_parent(&window)
-        .set_file_name("mybooksort-export.csv")
-        .add_filter("CSV", &["csv"]);
-    if let Some(t) = title {
-        dialog = dialog.set_title(t);
+    #[cfg(desktop)]
+    {
+        let csv = lock(&state.db).export_csv().map_err(err)?;
+        let mut dialog = rfd::AsyncFileDialog::new()
+            .set_parent(&window)
+            .set_file_name("mybooksort-export.csv")
+            .add_filter("CSV", &["csv"]);
+        if let Some(t) = title {
+            dialog = dialog.set_title(t);
+        }
+        let Some(file) = dialog.save_file().await else {
+            return Ok(None);
+        };
+        std::fs::write(file.path(), csv).map_err(err)?;
+        Ok(Some(file.path().to_string_lossy().into_owned()))
     }
-    let Some(file) = dialog.save_file().await else {
-        return Ok(None);
-    };
-    std::fs::write(file.path(), csv).map_err(err)?;
-    Ok(Some(file.path().to_string_lossy().into_owned()))
+    #[cfg(mobile)]
+    {
+        let _ = (window, state, title);
+        Err(UNSUPPORTED.to_string())
+    }
 }
 
 /// Asks for a CSV file and imports it. `Ok(None)` means the dialog was cancelled.
@@ -213,27 +236,49 @@ async fn import_csv(
     state: State<'_, AppState>,
     title: Option<String>,
 ) -> Result<Option<ImportSummary>, String> {
-    let mut dialog = rfd::AsyncFileDialog::new()
-        .set_parent(&window)
-        .add_filter("CSV", &["csv", "txt"]);
-    if let Some(t) = title {
-        dialog = dialog.set_title(t);
+    #[cfg(desktop)]
+    {
+        let mut dialog = rfd::AsyncFileDialog::new()
+            .set_parent(&window)
+            .add_filter("CSV", &["csv", "txt"]);
+        if let Some(t) = title {
+            dialog = dialog.set_title(t);
+        }
+        let Some(file) = dialog.pick_file().await else {
+            return Ok(None);
+        };
+        let bytes = std::fs::read(file.path()).map_err(err)?;
+        let text = String::from_utf8(bytes).map_err(|_| NOT_UTF8.to_string())?;
+        lock(&state.db).import_csv(&text).map(Some).map_err(err)
     }
-    let Some(file) = dialog.pick_file().await else {
-        return Ok(None);
-    };
-    let bytes = std::fs::read(file.path()).map_err(err)?;
-    let text = String::from_utf8(bytes).map_err(|_| "The file is not UTF-8 encoded.".to_string())?;
-    lock(&state.db).import_csv(&text).map(Some).map_err(err)
+    #[cfg(mobile)]
+    {
+        let _ = (window, state, title);
+        Err(UNSUPPORTED.to_string())
+    }
+}
+
+/// All live records as CSV text. Used on mobile, where the UI layer hands the text to the system
+/// share sheet or the clipboard instead of writing a file itself.
+#[tauri::command]
+fn export_csv_text(state: State<'_, AppState>) -> Result<String, String> {
+    lock(&state.db).export_csv().map_err(err)
+}
+
+/// Imports CSV text read by the UI layer (mobile file chooser).
+#[tauri::command]
+fn import_csv_text(state: State<'_, AppState>, text: String) -> Result<ImportSummary, String> {
+    lock(&state.db).import_csv(&text).map_err(err)
 }
 
 // ---------------------------------------------------------------------------------------------
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
-        .plugin(tauri_plugin_opener::init())
-        .plugin(tauri_plugin_process::init())
+    let builder = tauri::Builder::default().plugin(tauri_plugin_opener::init());
+    #[cfg(desktop)]
+    let builder = builder.plugin(tauri_plugin_process::init());
+    builder
         .setup(|app| {
             #[cfg(desktop)]
             app.handle()
@@ -280,6 +325,8 @@ pub fn run() {
             reset_data_dir,
             export_csv,
             import_csv,
+            export_csv_text,
+            import_csv_text,
         ])
         .run(tauri::generate_context!())
         .expect("error while running mybooksort");

@@ -2,6 +2,8 @@ export type Format = "" | "physical" | "ebook" | "edoc";
 
 export interface Book {
   id: number;
+  /** Random id, stable across devices; what a future sync matches records by. */
+  uid: string;
   title: string;
   author: string;
   publisher: string;
@@ -28,6 +30,8 @@ export interface Settings {
   isDefault: boolean;
   warning: { dir: string; error: string } | null;
   version: string;
+  /** Android/iOS build: no folder picker, no in-app updater. */
+  mobile: boolean;
 }
 
 export interface Relocated {
