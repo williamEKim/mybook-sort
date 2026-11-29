@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="108" height="108">
+  <!-- Android 13+ themed icon layer: single colour, the system tints it. Tabs are cut out. -->
+  <defs>
+    <mask id="tabs" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024">
+      <rect width="1024" height="1024" fill="#fff"/>
+      <rect x="316" y="307" width="51" height="82" rx="10" fill="#000"/>
+      <rect x="278" y="471" width="51" height="82" rx="10" fill="#000"/>
+      <rect x="240" y="635" width="51" height="82" rx="10" fill="#000"/>
+    </mask>
+  </defs>
+  <g transform="translate(54 54) scale(0.0767) translate(-513 -512)">
+    <g fill="#000" mask="url(#tabs)">
+      <rect x="276" y="273" width="550" height="150" rx="26"/>
+      <rect x="238" y="437" width="550" height="150" rx="26"/>
+      <rect x="200" y="601" width="550" height="150" rx="26"/>
+    </g>
+  </g>
+</svg>

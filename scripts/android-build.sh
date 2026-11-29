@@ -21,6 +21,12 @@ if [ ! -d src-tauri/gen/android ]; then
   npm run tauri -- android init --ci
 fi
 
+# The generated project starts with the default Tauri launcher icon. Replace it with ours:
+# the app icon set first (legacy mipmaps), then the adaptive-icon layers from assets/icon/android.
+res=src-tauri/gen/android/app/src/main/res
+npm run tauri -- icon assets/icon/icon.png
+cp -R assets/icon/android/. "$res/"
+
 if [ "$mode" = "debug" ]; then
   npm run tauri -- android build --apk --debug --target aarch64 --ci
 else

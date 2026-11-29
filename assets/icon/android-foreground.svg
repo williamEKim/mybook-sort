@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="108" height="108">
+  <!-- Android adaptive-icon foreground (108dp canvas). The visible area is only the central 66dp,
+       so the book stack is kept inside ~48dp. The background layer is solid espresso #422701. -->
+  <g transform="translate(54 54) scale(0.0767) translate(-513 -512)">
+    <rect x="276" y="273" width="550" height="150" rx="26" fill="#d6b588"/>
+    <rect x="316" y="307" width="51" height="82" rx="10" fill="#422701"/>
+    <rect x="238" y="437" width="550" height="150" rx="26" fill="#c6c0b9"/>
+    <rect x="278" y="471" width="51" height="82" rx="10" fill="#422701"/>
+    <rect x="200" y="601" width="550" height="150" rx="26" fill="#9c8466"/>
+    <rect x="240" y="635" width="51" height="82" rx="10" fill="#422701"/>
+  </g>
+</svg>
