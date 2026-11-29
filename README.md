@@ -12,7 +12,7 @@ A small desktop app to keep a searchable record of your books and documents: phy
 
 ## Install
 
-Download the installer for your system from the [Releases](https://github.com/williamEKim/mybooksort/releases) page:
+Download the installer for your system from the [Releases](https://github.com/williamEKim/mybook-sort/releases) page:
 
 | System | File |
 |---|---|
@@ -112,7 +112,7 @@ Updates use the Tauri updater: the app checks `latest.json` on the newest **publ
    ```
 2. Put the **public** key (the contents of `~/.tauri/mybooksort.key.pub`) into `plugins.updater.pubkey` in `src-tauri/tauri.conf.json`.
 3. In the GitHub repo, **Settings → Secrets and variables → Actions**, add `TAURI_SIGNING_PRIVATE_KEY` (the private key file's contents) and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` (the password you chose, possibly empty).
-4. If your repository is not `williamEKim/mybooksort`, fix the `endpoints` URL in `tauri.conf.json` too.
+4. If your repository is not `williamEKim/mybook-sort`, fix the `endpoints` URL in `tauri.conf.json` too.
 
 Then, for each release:
 
