@@ -1,0 +1,130 @@
+# mybooksort
+
+A small desktop app to keep a searchable record of your books and documents: physical books, e-books and e-docs. Everything is stored in a single file on your own computer. It runs on macOS, Windows and Linux.
+
+- **Fields:** title, author, publisher, hashtags, short description, format (physical book / e-book / e-doc). Only title and author are required.
+- **Search:** one box, filters as you type, highlights what matched and where. Typos, accents and Korean initial consonants (초성) are handled. See [Search](#search).
+- **Safe delete:** "Delete" moves a record to the Trash (with Undo). "Delete forever" only works from the Trash.
+- **Your data stays local:** no account, no cloud. The only network request is an update check against GitHub Releases.
+- **English and Korean UI**, switchable in Settings. More languages are one file each ([Adding a language](#adding-a-language)).
+- **CSV export and import** for backups and for moving data in from a spreadsheet.
+- **Choose where the library lives** (Settings → Library folder).
+
+## Install
+
+Download the installer for your system from the [Releases](https://github.com/williamEKim/mybooksort/releases) page:
+
+| System | File |
+|---|---|
+| macOS (Apple Silicon or Intel) | `.dmg` |
+| Windows | `.msi` or `-setup.exe` |
+| Linux | `.AppImage`, `.deb` or `.rpm` |
+
+### First launch (the app is not code-signed)
+
+Signing requires paid developer accounts, so the first launch shows a warning. The app is open source and you can read or build it yourself.
+
+- **macOS:** drag the app to Applications and open it. If macOS refuses, open **System Settings → Privacy & Security**, scroll down and click **Open Anyway**. (On older macOS: right-click the app → Open → Open.)
+- **Windows:** if SmartScreen says "Windows protected your PC", click **More info → Run anyway**.
+
+After that it opens normally, and updates install from inside the app.
+
+## Where is my data?
+
+One file, `mybooksort.db` (SQLite), in the library folder. Default locations:
+
+| System | Default folder |
+|---|---|
+| macOS | `~/Library/Application Support/dev.wkim.mybooksort/` |
+| Windows | `%APPDATA%\dev.wkim.mybooksort\` |
+| Linux | `~/.local/share/dev.wkim.mybooksort/` |
+
+**Settings → Library folder → Change folder…** switches to another folder:
+
+- If the new folder has no library yet, your current one is **copied** there. The old file is left in place, so nothing is lost.
+- If the folder already contains a `mybooksort.db`, it is opened as it is and nothing is overwritten.
+
+You can point it at a folder inside iCloud Drive, Dropbox, etc. to sync it yourself. Only use it on one device at a time, because the app does not merge concurrent edits. The chosen folder is remembered in a small `config.json` in the OS app-config folder. If that folder is unavailable at startup (for example an unplugged drive), the app opens the default library and shows a warning instead of failing.
+
+Before a future version changes the database layout, the app saves a copy of your file next to it as `mybooksort.db.bak-v<N>`.
+
+## Search
+
+Plain words just work: every word has to match somewhere (title, author, tags, publisher or description). Title matches rank highest. Matches are highlighted in the results, with a "Matched in: …" line.
+
+| You type | Meaning |
+|---|---|
+| `dune herbert` | all words must match |
+| `"deep work"` | exact phrase |
+| `-draft` | exclude records containing "draft" |
+| `author:kim` | only in one field: `title:`, `author:`, `pub:`, `desc:` |
+| `#philosophy` | tag starting with "philosophy" (click a tag chip to toggle the same thing) |
+| `fmt:ebook` | format: `physical`, `ebook`, `edoc` |
+| `ㅎㄱ` | Korean initial consonants, finds 한강 |
+| `저자:한강`, `태그:소설` | Korean operator names also work |
+
+Search ignores case and accents, and tolerates a typo in longer words (a single typo from 4 letters, two from 8). Words in quotes are always exact.
+
+## CSV format
+
+Export writes UTF-8 with a BOM (so Excel shows Korean correctly) and these columns: `title, author, publisher, tags, description, format`. Import accepts the same columns, in any order, with flexible header names (`Hashtag`, `Short-description`, `제목`, `저자`, ...). Rows without a title and author, and rows that duplicate an existing title + author, are skipped.
+
+## Adding a language
+
+1. Copy `src/locales/en.json` to `src/locales/<code>.json` (for example `ja.json`).
+2. Translate the values, keep the keys and `{placeholders}` as they are, and set `"_name"` to the language's own name.
+3. Run `npm test`. A test checks that every key and placeholder is present.
+
+The language is picked up automatically and shows in Settings → Language. Missing keys fall back to English.
+
+## Development
+
+Requirements: [Node.js](https://nodejs.org) LTS, [Rust](https://rustup.rs), and the [Tauri prerequisites](https://tauri.app/start/prerequisites/) for your OS (on Linux: `libwebkit2gtk-4.1-dev` and friends).
+
+```bash
+npm install
+npm run tauri dev        # run the app with hot reload
+npm test                 # search + translation tests
+cargo test -p mybooksort-core   # storage tests (no GUI libraries needed)
+npm run tauri build      # local installer for your OS
+```
+
+`npm run dev` alone opens the UI in a normal browser with a throwaway localStorage backend. Folder switching, CSV and updates are disabled there.
+
+Layout:
+
+```
+core/        Rust crate: SQLite storage, migrations, CSV, folder relocation (unit-tested)
+src-tauri/   Tauri shell: commands, remembered library folder, updater wiring
+src/         TypeScript UI: search engine (search.ts), i18n, locales/, main.ts
+tests/       vitest tests for search and translations
+```
+
+Changing the database layout: append a new SQL string to `MIGRATIONS` in `core/src/lib.rs` (never edit an old one). Existing libraries are backed up and upgraded on next launch.
+
+## Releasing and auto-update
+
+Updates use the Tauri updater: the app checks `latest.json` on the newest **published** GitHub Release, verifies the download against a signing key, installs and restarts. One-time setup:
+
+1. Generate a signing key (keep the private file secret, never commit it):
+   ```bash
+   npm run tauri signer generate -- -w ~/.tauri/mybooksort.key
+   ```
+2. Put the **public** key (the contents of `~/.tauri/mybooksort.key.pub`) into `plugins.updater.pubkey` in `src-tauri/tauri.conf.json`.
+3. In the GitHub repo, **Settings → Secrets and variables → Actions**, add `TAURI_SIGNING_PRIVATE_KEY` (the private key file's contents) and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` (the password you chose, possibly empty).
+4. If your repository is not `williamEKim/mybooksort`, fix the `endpoints` URL in `tauri.conf.json` too.
+
+Then, for each release:
+
+```bash
+npm run bump -- 0.2.0                 # updates package.json, Cargo.toml, tauri.conf.json
+git commit -am "v0.2.0" && git tag v0.2.0 && git push && git push --tags
+```
+
+The `release` workflow builds macOS (Apple Silicon and Intel), Windows and Linux installers and creates a **draft** release. When all jobs are green, open the draft and click **Publish**. Installed apps then offer the update. If you lose the signing key, installed apps can no longer verify new updates, and users would have to reinstall manually once.
+
+Optional later: code signing and notarization (Apple Developer account for macOS, a certificate or a signing service for Windows) removes the first-launch warnings. `tauri-action` supports it through additional secrets.
+
+## License
+
+MIT

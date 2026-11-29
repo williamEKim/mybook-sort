@@ -1,0 +1,25 @@
+[package]
+name = "mybooksort"
+version = "0.1.0"
+description = "Personal book and document record tracker"
+edition = "2021"
+license = "MIT"
+
+[lib]
+name = "mybooksort_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2.8.0", features = [] }
+
+[dependencies]
+mybooksort-core = { path = "../core" }
+rfd = "0.18"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+tauri = { version = "2.13.0", features = [] }
+tauri-plugin-opener = "2.7.3"
+tauri-plugin-process = "2.4.0"
+
+[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+tauri-plugin-updater = "2.14.1"

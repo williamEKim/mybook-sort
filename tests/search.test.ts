@@ -1,0 +1,189 @@
+import { describe, expect, it } from "vitest";
+import { editDistance, normalize, normalizeFormat, parseQuery, search, snippet } from "../src/search";
+import type { Book } from "../src/types";
+
+let nextId = 1;
+function book(p: Partial<Book> & { title: string; author: string }): Book {
+  return {
+    id: nextId++,
+    publisher: "",
+    tags: [],
+    description: "",
+    format: "",
+    createdAt: 0,
+    updatedAt: 0,
+    deletedAt: null,
+    ...p,
+  };
+}
+
+const slice = (s: string, r: [number, number]) => s.slice(r[0], r[1]);
+
+describe("normalize", () => {
+  it("is case- and accent-insensitive and maps indices back to the original", () => {
+    const n = normalize("Café Ünïcode");
+    expect(n.norm).toBe("cafe unicode");
+    expect(n.norm.length).toBe(n.starts.length);
+    expect(slice("Café Ünïcode", [n.starts[0], n.ends[3]])).toBe("Café");
+  });
+
+  it("handles surrogate pairs", () => {
+    const text = "📚 Books";
+    const hit = search([book({ title: text, author: "x" })], "books")[0];
+    expect(slice(text, hit.ranges.title![0])).toBe("Books");
+  });
+
+  it("keeps Hangul syllables intact", () => {
+    expect(normalize("한강").norm).toBe("한강");
+  });
+});
+
+describe("editDistance", () => {
+  it("counts insertions, substitutions and transpositions", () => {
+    expect(editDistance("kitten", "sitten")).toBe(1);
+    expect(editDistance("form", "from")).toBe(1);
+    expect(editDistance("abc", "")).toBe(3);
+  });
+});
+
+describe("parseQuery", () => {
+  it("parses operators, phrases, tags and exclusions", () => {
+    const p = parseQuery('author:Kim "deep work" #phil -draft fmt:e-book');
+    expect(p.terms.map((t) => [t.q, t.field, t.mode])).toEqual([
+      ["kim", "author", "any"],
+      ["deep work", "any", "any"],
+      ["phil", "tags", "prefix"],
+    ]);
+    expect(p.excluded.map((t) => t.q)).toEqual(["draft"]);
+    expect(p.formats).toEqual(["ebook"]);
+  });
+
+  it("treats unknown operators as plain text and survives stray quotes", () => {
+    expect(parseQuery("c++:primer").terms[0].q).toBe("c++:primer");
+    expect(parseQuery('"unclosed').terms[0].q).toBe("unclosed");
+    expect(parseQuery("   ").terms).toEqual([]);
+  });
+
+  it("accepts Korean operator names", () => {
+    const p = parseQuery("저자:한강 태그:소설");
+    expect(p.terms.map((t) => t.field)).toEqual(["author", "tags"]);
+  });
+});
+
+describe("search", () => {
+  const books = [
+    book({ title: "Meditations", author: "Marcus Aurelius", publisher: "Penguin", tags: ["philosophy", "stoic"], format: "ebook", description: "Personal writings of a Roman emperor." }),
+    book({ title: "Crime and Punishment", author: "Fyodor Dostoevsky", tags: ["novel", "classic"], format: "physical" }),
+    book({ title: "Deep Work", author: "Cal Newport", tags: ["productivity"], format: "edoc", description: "Rules for focused success; mentions stoic habits." }),
+    book({ title: "채식주의자", author: "한강", tags: ["소설"], format: "physical", description: "한국 현대 소설" }),
+    book({ title: "Café Society", author: "Jean Renoir", tags: [] }),
+  ];
+
+  it("returns everything in original order for an empty query", () => {
+    expect(search(books, "").map((h) => h.book)).toEqual(books);
+    expect(search(books, "  ").length).toBe(books.length);
+  });
+
+  it("matches across fields with AND semantics and reports highlight ranges", () => {
+    const hits = search(books, "marcus penguin");
+    expect(hits.length).toBe(1);
+    const h = hits[0];
+    expect(slice(h.book.author, h.ranges.author![0])).toBe("Marcus");
+    expect(slice(h.book.publisher, h.ranges.publisher![0])).toBe("Penguin");
+    expect(h.matched).toEqual(["author", "publisher"]);
+    expect(search(books, "marcus dostoevsky")).toEqual([]);
+  });
+
+  it("ranks title matches above description-only matches", () => {
+    const hits = search(books, "stoic");
+    expect(hits.map((h) => h.book.title)).toEqual(["Meditations", "Deep Work"]);
+    expect(hits[0].matched).toContain("tags");
+    expect(hits[1].matched).toEqual(["description"]);
+  });
+
+  it("prefers word-start matches over mid-word matches", () => {
+    const bs = [book({ title: "Newsletters weekly", author: "a" }), book({ title: "Letters from a Stoic", author: "b" })];
+    expect(search(bs, "letters").map((h) => h.book.title)).toEqual(["Letters from a Stoic", "Newsletters weekly"]);
+  });
+
+  it("is accent-insensitive", () => {
+    const h = search(books, "cafe")[0];
+    expect(slice(h.book.title, h.ranges.title![0])).toBe("Café");
+  });
+
+  it("tolerates typos in long words but not short ones", () => {
+    expect(search(books, "dostoevski").map((h) => h.book.author)).toEqual(["Fyodor Dostoevsky"]);
+    expect(search(books, "medtiations").length).toBe(1); // transposition
+    expect(search(books, "crm").length).toBe(0); // too short for fuzzy
+    expect(search(books, '"dostoevski"').length).toBe(0); // quoted = exact
+  });
+
+  it("supports field operators", () => {
+    expect(search(books, "author:newport").map((h) => h.book.title)).toEqual(["Deep Work"]);
+    expect(search(books, "title:stoic").length).toBe(0);
+    expect(search(books, "pub:penguin").length).toBe(1);
+  });
+
+  it("matches tags by prefix with #tag and highlights the chip", () => {
+    const hits = search(books, "#phil");
+    expect(hits.length).toBe(1);
+    expect(hits[0].tagRanges[0]).toEqual([[0, 4]]);
+    expect(search(books, "#sophy").length).toBe(0); // prefix only
+  });
+
+  it("filters by format via operator and via option", () => {
+    expect(search(books, "fmt:ebook").map((h) => h.book.title)).toEqual(["Meditations"]);
+    expect(search(books, "", { format: "physical" }).length).toBe(2);
+    expect(search(books, "fmt:physical", { format: "ebook" }).length).toBe(0);
+  });
+
+  it("excludes with -term", () => {
+    expect(search(books, "-stoic").map((h) => h.book.title)).not.toContain("Meditations");
+    expect(search(books, "work -deep").length).toBe(0);
+  });
+
+  it("matches phrases literally", () => {
+    expect(search(books, '"crime and"').length).toBe(1);
+    expect(search(books, '"and crime"').length).toBe(0);
+  });
+
+  it("supports Korean text, initial-consonant search and Korean operators", () => {
+    expect(search(books, "한강")[0].book.author).toBe("한강");
+    const cho = search(books, "ㅎㄱ");
+    expect(cho.length).toBe(1);
+    expect(slice(cho[0].book.author, cho[0].ranges.author![0])).toBe("한강");
+    expect(search(books, "저자:한강").length).toBe(1);
+    expect(search(books, "#소").length).toBe(1);
+    expect(search(books, "채식주의").length).toBe(1);
+  });
+});
+
+describe("normalizeFormat", () => {
+  it("accepts loose spellings", () => {
+    expect(normalizeFormat("E-Book")).toBe("ebook");
+    expect(normalizeFormat("Physical Book")).toBe("physical");
+    expect(normalizeFormat("pdf")).toBe("edoc");
+    expect(normalizeFormat("???")).toBe("");
+  });
+});
+
+describe("snippet", () => {
+  it("leaves short text alone", () => {
+    expect(snippet("short", [[0, 2]])).toEqual({ text: "short", ranges: [[0, 2]] });
+  });
+
+  it("centres long text on the first match and keeps ranges aligned", () => {
+    const text = "lorem ipsum ".repeat(40) + "NEEDLE" + " dolor sit".repeat(40);
+    const start = text.indexOf("NEEDLE");
+    const s = snippet(text, [[start, start + 6]], 120);
+    expect(s.text.length).toBeLessThanOrEqual(122);
+    expect(s.text.startsWith("…")).toBe(true);
+    expect(s.text.endsWith("…")).toBe(true);
+    expect(slice(s.text, s.ranges[0])).toBe("NEEDLE");
+  });
+
+  it("takes the start of long text when nothing matched", () => {
+    const s = snippet("x".repeat(500), [], 100);
+    expect(s.text).toBe("x".repeat(100) + "…");
+  });
+});

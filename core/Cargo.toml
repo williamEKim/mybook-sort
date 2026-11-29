@@ -1,0 +1,15 @@
+[package]
+name = "mybooksort-core"
+version = "0.1.0"
+edition = "2021"
+description = "Storage, migrations, CSV import/export for mybooksort (no GUI dependencies)"
+license = "MIT"
+
+[dependencies]
+csv = "1.4.0"
+rusqlite = { version = "0.43.0", features = ["bundled"] }
+serde = { version = "1.0.229", features = ["derive"] }
+thiserror = "2.0.21"
+
+[dev-dependencies]
+tempfile = "3.27.0"

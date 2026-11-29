@@ -1,0 +1,716 @@
+import "./styles.css";
+import { api as apiPromise, inTauri, type Api } from "./api";
+import {
+  applyStaticTranslations,
+  getLanguagePreference,
+  languages,
+  setLanguagePreference,
+  t,
+} from "./i18n";
+import { search, snippet, type Hit, type Range } from "./search";
+import type { Book, BookInput, Settings } from "./types";
+import { checkForUpdate, type PendingUpdate } from "./updater";
+
+const PAGE_SIZE = 150;
+
+type View = "library" | "trash";
+const state = {
+  books: [] as Book[],
+  trashed: [] as Book[],
+  view: "library" as View,
+  query: "",
+  format: "",
+  sort: "relevance",
+  limit: PAGE_SIZE,
+  settings: null as Settings | null,
+};
+
+let api: Api;
+
+// ---------------------------------------------------------------------------------------------
+// DOM helpers
+// ---------------------------------------------------------------------------------------------
+
+function $<T extends HTMLElement>(id: string): T {
+  const el = document.getElementById(id);
+  if (!el) throw new Error(`missing #${id}`);
+  return el as T;
+}
+
+type Child = Node | string | null | undefined;
+function h<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  attrs: Record<string, string> = {},
+  ...children: Child[]
+): HTMLElementTagNameMap[K] {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+  for (const c of children) if (c != null) el.append(c);
+  return el;
+}
+
+function mergeRanges(ranges: Range[]): Range[] {
+  const sorted = [...ranges].sort((a, b) => a[0] - b[0]);
+  const out: Range[] = [];
+  for (const r of sorted) {
+    const last = out[out.length - 1];
+    if (last && r[0] <= last[1]) last[1] = Math.max(last[1], r[1]);
+    else out.push([r[0], r[1]]);
+  }
+  return out;
+}
+
+/** Writes `text` into `el`, wrapping highlight ranges in <mark>. Uses text nodes only (no innerHTML). */
+function setHighlighted(el: HTMLElement, text: string, ranges: Range[] = []): HTMLElement {
+  el.textContent = "";
+  let pos = 0;
+  for (const [s, e] of mergeRanges(ranges)) {
+    if (s > pos) el.append(text.slice(pos, s));
+    el.append(h("mark", {}, text.slice(s, e)));
+    pos = e;
+  }
+  if (pos < text.length) el.append(text.slice(pos));
+  return el;
+}
+
+const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
+
+// ---------------------------------------------------------------------------------------------
+// Data
+// ---------------------------------------------------------------------------------------------
+
+async function reload() {
+  [state.books, state.trashed] = await Promise.all([api.listBooks(false), api.listBooks(true)]);
+  render();
+}
+
+function errorText(e: unknown): string {
+  return e instanceof Error ? e.message : String(e);
+}
+
+function fail(e: unknown) {
+  toast(t("toast.error", { error: errorText(e) }));
+}
+
+// ---------------------------------------------------------------------------------------------
+// Rendering
+// ---------------------------------------------------------------------------------------------
+
+function currentList(): Book[] {
+  return state.view === "library" ? state.books : state.trashed;
+}
+
+function computeHits(): Hit[] {
+  const hits = search(currentList(), state.query, { format: state.format || undefined });
+  if (state.sort === "title") {
+    hits.sort((a, b) => collator.compare(a.book.title, b.book.title));
+  } else if (state.sort === "author") {
+    hits.sort((a, b) => collator.compare(a.book.author, b.book.author) || collator.compare(a.book.title, b.book.title));
+  }
+  return hits;
+}
+
+function render() {
+  const hits = computeHits();
+  const list = currentList();
+  const inTrash = state.view === "trash";
+
+  $("count-library").textContent = String(state.books.length);
+  $("count-trash").textContent = state.trashed.length ? String(state.trashed.length) : "";
+  document.querySelectorAll<HTMLElement>(".tab").forEach((tab) => {
+    const active = tab.dataset.view === state.view;
+    tab.classList.toggle("active", active);
+    tab.setAttribute("aria-selected", String(active));
+  });
+  document.querySelectorAll<HTMLElement>("#format-filter .seg").forEach((b) => {
+    b.classList.toggle("active", (b.dataset.format ?? "") === state.format);
+  });
+
+  $("trash-bar").hidden = !(inTrash && state.trashed.length > 0);
+  $("status").textContent =
+    list.length && (state.query.trim() || state.format) ? t("search.results", { shown: hits.length, total: list.length }) : "";
+
+  renderTagbar(list);
+
+  const container = $("list");
+  container.textContent = "";
+  const visible = hits.slice(0, state.limit);
+  const frag = document.createDocumentFragment();
+  for (const hit of visible) frag.append(renderCard(hit, inTrash));
+  container.append(frag);
+  $("btn-more").hidden = hits.length <= state.limit;
+
+  const empty = $("empty");
+  empty.hidden = hits.length > 0;
+  if (!hits.length) {
+    if (inTrash) {
+      $("empty-title").textContent = t("empty.trash");
+      $("empty-hint").textContent = "";
+    } else if (!list.length) {
+      $("empty-title").textContent = t("empty.library.title");
+      $("empty-hint").textContent = t("empty.library.hint");
+    } else {
+      $("empty-title").textContent = t("empty.noResults");
+      $("empty-hint").textContent = "";
+    }
+  }
+}
+
+function renderTagbar(list: Book[]) {
+  const bar = $("tagbar");
+  const counts = new Map<string, { tag: string; n: number }>();
+  for (const b of list) {
+    for (const tag of b.tags) {
+      const key = tag.toLowerCase();
+      const e = counts.get(key);
+      if (e) e.n++;
+      else counts.set(key, { tag, n: 1 });
+    }
+  }
+  const top = [...counts.values()].sort((a, b) => b.n - a.n || collator.compare(a.tag, b.tag)).slice(0, 14);
+  bar.textContent = "";
+  bar.hidden = top.length === 0;
+  const tokens = state.query.split(/\s+/).map((s) => s.toLowerCase());
+  for (const { tag, n } of top) {
+    const active = tokens.includes(`#${tag.toLowerCase()}`);
+    const chip = h("button", { type: "button", class: `chip${active ? " active" : ""}`, "data-tag": tag }, `#${tag}`, n > 1 ? ` ${n}` : "");
+    bar.append(chip);
+  }
+}
+
+function renderCard(hit: Hit, inTrash: boolean): HTMLElement {
+  const b = hit.book;
+  const title = setHighlighted(h("h3"), b.title, hit.ranges.title);
+  const meta = h("div", { class: "meta" }, setHighlighted(h("span", { class: "author" }), b.author, hit.ranges.author));
+  if (b.publisher) meta.append(setHighlighted(h("span", { class: "publisher" }), b.publisher, hit.ranges.publisher));
+  if (b.format) meta.append(h("span", { class: "badge" }, t(`format.${b.format}`)));
+
+  const main = h("div", { class: "card-main" }, title, meta);
+
+  if (b.tags.length) {
+    const chips = h("div", { class: "chips" });
+    b.tags.forEach((tag, i) => {
+      const shifted = (hit.tagRanges[i] ?? []).map(([s, e]): Range => [s + 1, e + 1]);
+      chips.append(setHighlighted(h("span", { class: "chip" }), `#${tag}`, shifted));
+    });
+    main.append(chips);
+  }
+
+  if (b.description) {
+    const sn = snippet(b.description, hit.ranges.description ?? []);
+    main.append(setHighlighted(h("p", { class: "desc" }), sn.text, sn.ranges));
+  }
+
+  if (state.query.trim() && hit.matched.length) {
+    main.append(h("div", { class: "matched" }, t("search.matchedIn", { fields: hit.matched.map((f) => t(`field.${f}`)).join(", ") })));
+  }
+
+  const actions = h("div", { class: "card-actions" });
+  if (inTrash) {
+    actions.append(
+      h("button", { type: "button", class: "small", "data-act": "restore", "data-id": String(b.id) }, t("action.restore")),
+      h("button", { type: "button", class: "danger small", "data-act": "purge", "data-id": String(b.id) }, t("action.deleteForever")),
+    );
+  } else {
+    actions.append(
+      h("button", { type: "button", class: "small", "data-act": "edit", "data-id": String(b.id) }, t("action.edit")),
+      h("button", { type: "button", class: "danger small", "data-act": "trash", "data-id": String(b.id) }, t("action.delete")),
+    );
+  }
+  return h("article", { class: "card" }, main, actions);
+}
+
+function rebuildLocalizedUi() {
+  applyStaticTranslations();
+  const sort = $<HTMLSelectElement>("sort");
+  sort.textContent = "";
+  for (const [value, key] of [["relevance", "sort.relevance"], ["title", "sort.title"], ["author", "sort.author"]] as const) {
+    sort.append(h("option", { value }, t(key)));
+  }
+  sort.value = state.sort;
+  render();
+  updateWarningBanner();
+  if ($<HTMLDialogElement>("settings-dialog").open) renderSettings();
+}
+
+// ---------------------------------------------------------------------------------------------
+// Toast and confirm
+// ---------------------------------------------------------------------------------------------
+
+let toastTimer: number | undefined;
+function toast(message: string, action?: { label: string; run: () => void }) {
+  const el = $("toast");
+  el.textContent = "";
+  el.append(h("span", {}, message));
+  if (action) {
+    const btn = h("button", { type: "button" }, action.label);
+    btn.addEventListener("click", () => {
+      el.hidden = true;
+      action.run();
+    });
+    el.append(btn);
+  }
+  el.hidden = false;
+  window.clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => (el.hidden = true), action ? 7000 : 4500);
+}
+
+function confirmDialog(message: string, okLabel: string): Promise<boolean> {
+  const dlg = $<HTMLDialogElement>("confirm-dialog");
+  $("confirm-text").textContent = message;
+  $("confirm-ok").textContent = okLabel;
+  dlg.returnValue = "";
+  return new Promise((resolve) => {
+    dlg.addEventListener("close", () => resolve(dlg.returnValue === "ok"), { once: true });
+    dlg.showModal();
+  });
+}
+
+// ---------------------------------------------------------------------------------------------
+// Add / edit dialog
+// ---------------------------------------------------------------------------------------------
+
+function createTagInput(root: HTMLElement) {
+  const input = root.querySelector("input") as HTMLInputElement;
+  let tags: string[] = [];
+
+  const redraw = () => {
+    root.querySelectorAll(".chip").forEach((c) => c.remove());
+    tags.forEach((tag, i) => {
+      const remove = h("button", { type: "button", "aria-label": `${t("action.delete")} #${tag}` }, "×");
+      remove.addEventListener("click", () => {
+        tags.splice(i, 1);
+        redraw();
+        input.focus();
+      });
+      root.insertBefore(h("span", { class: "chip" }, `#${tag}`, remove), input);
+    });
+  };
+  const commit = (raw: string) => {
+    for (const piece of raw.split(/[\s,]+/)) {
+      const tag = piece.replace(/^#+/, "").trim();
+      if (tag && !tags.some((x) => x.toLowerCase() === tag.toLowerCase())) tags.push(tag);
+    }
+    redraw();
+  };
+  const flushComplete = () => {
+    const v = input.value;
+    if (!/[\s,]/.test(v)) return;
+    const trailing = /[\s,]$/.test(v);
+    const parts = v.split(/[\s,]+/);
+    const rest = trailing ? "" : (parts.pop() ?? "");
+    commit(parts.join(" "));
+    input.value = rest;
+  };
+
+  input.addEventListener("keydown", (e) => {
+    if (e.isComposing || e.keyCode === 229) return; // IME (Korean) composition in progress
+    if (e.key === "Enter" || e.key === "," || e.key === " ") {
+      if (input.value.trim()) {
+        e.preventDefault();
+        commit(input.value);
+        input.value = "";
+      } else if (e.key !== "Enter") {
+        e.preventDefault();
+      }
+    } else if (e.key === "Backspace" && !input.value && tags.length) {
+      tags.pop();
+      redraw();
+    }
+  });
+  input.addEventListener("input", (e) => {
+    if (!(e as InputEvent).isComposing) flushComplete();
+  });
+  input.addEventListener("compositionend", flushComplete);
+  input.addEventListener("blur", () => {
+    if (input.value.trim()) {
+      commit(input.value);
+      input.value = "";
+    }
+  });
+  root.addEventListener("click", (e) => {
+    if (e.target === root) input.focus();
+  });
+
+  return {
+    get: () => {
+      if (input.value.trim()) {
+        commit(input.value);
+        input.value = "";
+      }
+      return [...tags];
+    },
+    set: (next: string[]) => {
+      tags = [...next];
+      input.value = "";
+      redraw();
+    },
+  };
+}
+
+const tagInput = createTagInput($("f-tags"));
+let editing: Book | null = null;
+let duplicateAcknowledged = false;
+
+function dupKey(title: string, author: string) {
+  return `${title.trim().toLowerCase()}\u001f${author.trim().toLowerCase()}`;
+}
+
+function setDuplicateWarning(show: boolean) {
+  duplicateAcknowledged = show;
+  $("dup-warning").hidden = !show;
+  $("book-save").textContent = t(show ? "action.saveAnyway" : "action.save");
+}
+
+function openBookDialog(book?: Book) {
+  editing = book ?? null;
+  $("book-dialog-title").textContent = t(book ? "dialog.edit" : "dialog.add");
+  $<HTMLInputElement>("f-title").value = book?.title ?? "";
+  $<HTMLInputElement>("f-author").value = book?.author ?? "";
+  $<HTMLInputElement>("f-publisher").value = book?.publisher ?? "";
+  $<HTMLTextAreaElement>("f-desc").value = book?.description ?? "";
+  $<HTMLSelectElement>("f-format").value = book?.format ?? "";
+  tagInput.set(book?.tags ?? []);
+  const options = $("tag-options");
+  options.textContent = "";
+  const all = new Set<string>();
+  for (const b of state.books) b.tags.forEach((tag) => all.add(tag));
+  [...all].sort(collator.compare).forEach((tag) => options.append(h("option", { value: tag })));
+  setDuplicateWarning(false);
+  $<HTMLDialogElement>("book-dialog").showModal();
+  $<HTMLInputElement>("f-title").focus();
+}
+
+async function submitBook(e: Event) {
+  e.preventDefault();
+  const form = $<HTMLFormElement>("book-form");
+  if (!form.reportValidity()) return;
+  const input: BookInput = {
+    title: $<HTMLInputElement>("f-title").value,
+    author: $<HTMLInputElement>("f-author").value,
+    publisher: $<HTMLInputElement>("f-publisher").value,
+    tags: tagInput.get(),
+    description: $<HTMLTextAreaElement>("f-desc").value,
+    format: $<HTMLSelectElement>("f-format").value,
+  };
+  if (!input.title.trim() || !input.author.trim()) {
+    form.reportValidity();
+    return;
+  }
+  const key = dupKey(input.title, input.author);
+  const isDuplicate = state.books.some((b) => b.id !== editing?.id && dupKey(b.title, b.author) === key);
+  if (isDuplicate && !duplicateAcknowledged) {
+    setDuplicateWarning(true);
+    return;
+  }
+  try {
+    const saved = editing ? await api.updateBook(editing.id, input) : await api.addBook(input);
+    $<HTMLDialogElement>("book-dialog").close();
+    await reload();
+    toast(t(editing ? "toast.saved" : "toast.added", { title: saved.title }));
+  } catch (err) {
+    fail(err);
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Card actions
+// ---------------------------------------------------------------------------------------------
+
+async function onCardAction(act: string, id: number) {
+  const book = [...state.books, ...state.trashed].find((b) => b.id === id);
+  if (!book) return;
+  try {
+    if (act === "edit") {
+      openBookDialog(book);
+    } else if (act === "trash") {
+      await api.trashBook(id);
+      await reload();
+      toast(t("toast.trashed", { title: book.title }), {
+        label: t("action.undo"),
+        run: () => void api.restoreBook(id).then(reload).catch(fail),
+      });
+    } else if (act === "restore") {
+      await api.restoreBook(id);
+      await reload();
+      toast(t("toast.restored", { title: book.title }));
+    } else if (act === "purge") {
+      if (await confirmDialog(t("confirm.purge", { title: book.title }), t("action.deleteForever"))) {
+        await api.purgeBook(id);
+        await reload();
+        toast(t("toast.purged", { title: book.title }));
+      }
+    }
+  } catch (err) {
+    fail(err);
+  }
+}
+
+async function emptyTrash() {
+  const n = state.trashed.length;
+  if (!n) return;
+  if (await confirmDialog(t("confirm.emptyTrash", { n }), t("action.emptyTrash"))) {
+    try {
+      const removed = await api.emptyTrash();
+      await reload();
+      toast(t("toast.trashEmptied", { n: removed }));
+    } catch (err) {
+      fail(err);
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Settings
+// ---------------------------------------------------------------------------------------------
+
+function setSettingsMessage(text: string) {
+  $("s-message").textContent = text;
+}
+
+function renderSettings() {
+  const s = state.settings;
+  const langSelect = $<HTMLSelectElement>("s-language");
+  langSelect.textContent = "";
+  langSelect.append(h("option", { value: "auto" }, t("settings.language.auto")));
+  for (const l of languages) langSelect.append(h("option", { value: l.code }, l.name));
+  langSelect.value = getLanguagePreference();
+
+  if (s) {
+    $("s-path").textContent = s.dataDir;
+    $("s-default-badge").hidden = !s.isDefault;
+    $<HTMLButtonElement>("s-reset").disabled = s.isDefault;
+    $<HTMLButtonElement>("s-reveal").disabled = !inTauri;
+    $<HTMLButtonElement>("s-change").disabled = !inTauri;
+    $("s-version").textContent = t("settings.version", { version: s.version });
+  }
+}
+
+async function applyRelocation(r: { settings: Settings; reusedExisting: boolean }) {
+  state.settings = r.settings;
+  await reload();
+  renderSettings();
+  updateWarningBanner();
+  setSettingsMessage(t(r.reusedExisting ? "settings.folder.reused" : "settings.folder.copied"));
+}
+
+async function openSettings() {
+  state.settings = await api.getSettings();
+  setSettingsMessage("");
+  renderSettings();
+  $<HTMLDialogElement>("settings-dialog").showModal();
+}
+
+async function revealLibraryFolder() {
+  const s = state.settings;
+  if (!s) return;
+  try {
+    const { revealItemInDir } = await import("@tauri-apps/plugin-opener");
+    const sep = s.dataDir.includes("\\") ? "\\" : "/";
+    await revealItemInDir(`${s.dataDir.replace(/[\\/]$/, "")}${sep}mybooksort.db`);
+  } catch (err) {
+    setSettingsMessage(errorText(err));
+  }
+}
+
+function updateWarningBanner() {
+  const w = state.settings?.warning ?? null;
+  $("banner-warning").hidden = !w;
+  $("banner-warning-text").textContent = w ? t("warning.folderUnavailable", { dir: w.dir, error: w.error }) : "";
+}
+
+// ---------------------------------------------------------------------------------------------
+// Updates
+// ---------------------------------------------------------------------------------------------
+
+let pendingUpdate: PendingUpdate | null = null;
+
+function showUpdateBanner(update: PendingUpdate) {
+  pendingUpdate = update;
+  $("banner-update-text").textContent = t("update.available", { version: update.version });
+  $("banner-update").hidden = false;
+}
+
+async function installUpdate() {
+  if (!pendingUpdate) return;
+  const btn = $<HTMLButtonElement>("banner-update-install");
+  btn.disabled = true;
+  try {
+    await pendingUpdate.install((pct) => {
+      $("banner-update-text").textContent = t("update.downloading", { percent: pct ?? "…" });
+    });
+  } catch (err) {
+    btn.disabled = false;
+    $("banner-update-text").textContent = t("settings.updateFailed", { error: errorText(err) });
+  }
+}
+
+async function manualUpdateCheck() {
+  const btn = $<HTMLButtonElement>("s-update");
+  if (!inTauri) {
+    setSettingsMessage(t("settings.updateUnavailable"));
+    return;
+  }
+  btn.disabled = true;
+  setSettingsMessage(t("settings.checking"));
+  try {
+    const u = await checkForUpdate();
+    if (u) {
+      showUpdateBanner(u);
+      setSettingsMessage(t("update.available", { version: u.version }));
+    } else {
+      setSettingsMessage(t("settings.upToDate"));
+    }
+  } catch (err) {
+    setSettingsMessage(t("settings.updateFailed", { error: errorText(err) }));
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Wiring
+// ---------------------------------------------------------------------------------------------
+
+function toggleTagInQuery(tag: string) {
+  const token = `#${tag}`;
+  const parts = state.query.split(/\s+/).filter(Boolean);
+  const idx = parts.findIndex((p) => p.toLowerCase() === token.toLowerCase());
+  if (idx >= 0) parts.splice(idx, 1);
+  else parts.push(token);
+  state.query = parts.join(" ");
+  $<HTMLInputElement>("search").value = state.query;
+  state.limit = PAGE_SIZE;
+  render();
+}
+
+function wire() {
+  const searchBox = $<HTMLInputElement>("search");
+  searchBox.addEventListener("input", () => {
+    state.query = searchBox.value;
+    state.limit = PAGE_SIZE;
+    render();
+  });
+
+  document.querySelectorAll<HTMLElement>(".tab").forEach((tab) =>
+    tab.addEventListener("click", () => {
+      state.view = tab.dataset.view as View;
+      state.limit = PAGE_SIZE;
+      render();
+    }),
+  );
+  document.querySelectorAll<HTMLElement>("#format-filter .seg").forEach((b) =>
+    b.addEventListener("click", () => {
+      state.format = b.dataset.format ?? "";
+      state.limit = PAGE_SIZE;
+      render();
+    }),
+  );
+  $<HTMLSelectElement>("sort").addEventListener("change", (e) => {
+    state.sort = (e.target as HTMLSelectElement).value;
+    render();
+  });
+
+  $("tagbar").addEventListener("click", (e) => {
+    const chip = (e.target as HTMLElement).closest<HTMLElement>("[data-tag]");
+    if (chip?.dataset.tag) toggleTagInQuery(chip.dataset.tag);
+  });
+  $("list").addEventListener("click", (e) => {
+    const btn = (e.target as HTMLElement).closest<HTMLElement>("[data-act]");
+    if (btn) void onCardAction(btn.dataset.act!, Number(btn.dataset.id));
+  });
+  $("btn-more").addEventListener("click", () => {
+    state.limit += PAGE_SIZE;
+    render();
+  });
+  $("btn-empty-trash").addEventListener("click", () => void emptyTrash());
+
+  $("btn-add").addEventListener("click", () => openBookDialog());
+  $("book-form").addEventListener("submit", (e) => void submitBook(e));
+  $("book-cancel").addEventListener("click", () => $<HTMLDialogElement>("book-dialog").close());
+  for (const id of ["f-title", "f-author"]) {
+    $(id).addEventListener("input", () => {
+      if (duplicateAcknowledged) setDuplicateWarning(false);
+    });
+  }
+
+  $("btn-help").addEventListener("click", () => $<HTMLDialogElement>("help-dialog").showModal());
+  $("help-close").addEventListener("click", () => $<HTMLDialogElement>("help-dialog").close());
+
+  $("btn-settings").addEventListener("click", () => void openSettings().catch(fail));
+  $("s-close").addEventListener("click", () => $<HTMLDialogElement>("settings-dialog").close());
+  $<HTMLSelectElement>("s-language").addEventListener("change", (e) => {
+    setLanguagePreference((e.target as HTMLSelectElement).value);
+    rebuildLocalizedUi();
+  });
+  $("s-change").addEventListener("click", () => {
+    void api
+      .chooseDataDir(t("settings.folder.pick"))
+      .then((r) => (r ? applyRelocation(r) : undefined))
+      .catch((err) => setSettingsMessage(t("toast.error", { error: errorText(err) })));
+  });
+  $("s-reset").addEventListener("click", () => {
+    void api
+      .resetDataDir()
+      .then(applyRelocation)
+      .catch((err) => setSettingsMessage(t("toast.error", { error: errorText(err) })));
+  });
+  $("s-reveal").addEventListener("click", () => void revealLibraryFolder());
+  $("s-export").addEventListener("click", () => {
+    void api
+      .exportCsv(t("settings.export.pick"))
+      .then((path) => path && setSettingsMessage(t("settings.exported", { path })))
+      .catch((err) => setSettingsMessage(t("toast.error", { error: errorText(err) })));
+  });
+  $("s-import").addEventListener("click", () => {
+    void api
+      .importCsv(t("settings.import.pick"))
+      .then(async (sum) => {
+        if (!sum) return;
+        await reload();
+        setSettingsMessage(t("settings.imported", { added: sum.added, skipped: sum.skipped }));
+      })
+      .catch((err) => setSettingsMessage(t("toast.error", { error: errorText(err) })));
+  });
+  $("s-update").addEventListener("click", () => void manualUpdateCheck());
+
+  $("banner-warning-close").addEventListener("click", () => ($("banner-warning").hidden = true));
+  $("banner-update-later").addEventListener("click", () => ($("banner-update").hidden = true));
+  $("banner-update-install").addEventListener("click", () => void installUpdate());
+
+  document.addEventListener("keydown", (e) => {
+    const mod = e.metaKey || e.ctrlKey;
+    const anyDialogOpen = document.querySelector("dialog[open]") !== null;
+    if (mod && e.key.toLowerCase() === "n" && !anyDialogOpen) {
+      e.preventDefault();
+      openBookDialog();
+    } else if (mod && e.key.toLowerCase() === "f" && !anyDialogOpen) {
+      e.preventDefault();
+      searchBox.focus();
+      searchBox.select();
+    } else if (e.key === "Escape" && document.activeElement === searchBox && searchBox.value) {
+      searchBox.value = "";
+      state.query = "";
+      render();
+    }
+  });
+}
+
+async function main() {
+  api = await apiPromise;
+  rebuildLocalizedUi();
+  wire();
+  try {
+    state.settings = await api.getSettings();
+    updateWarningBanner();
+    await reload();
+  } catch (err) {
+    fail(err);
+  }
+  if (inTauri) {
+    // Silent background check a few seconds after start; failures (offline, no release yet) are ignored.
+    window.setTimeout(() => void checkForUpdate().then((u) => u && showUpdateBanner(u)).catch(() => undefined), 4000);
+  }
+}
+
+void main();

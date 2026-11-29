@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>mybooksort</title>
+  </head>
+  <body>
+    <div id="app">
+      <header class="topbar">
+        <div class="search-wrap">
+          <input id="search" type="search" autocomplete="off" autocapitalize="off" spellcheck="false"
+                 data-i18n-placeholder="search.placeholder" data-i18n-aria="search.placeholder" />
+          <button id="btn-help" class="icon-btn" type="button" data-i18n-title="search.help" data-i18n-aria="search.help">?</button>
+        </div>
+        <button id="btn-add" class="primary" type="button"><span aria-hidden="true">＋</span> <span data-i18n="action.add"></span></button>
+        <button id="btn-settings" class="icon-btn" type="button" data-i18n-title="action.settings" data-i18n-aria="action.settings">⚙</button>
+      </header>
+
+      <div class="toolbar">
+        <div class="tabs" role="tablist">
+          <button class="tab active" type="button" role="tab" data-view="library"><span data-i18n="tab.library"></span> <span class="count" id="count-library"></span></button>
+          <button class="tab" type="button" role="tab" data-view="trash"><span data-i18n="tab.trash"></span> <span class="count" id="count-trash"></span></button>
+        </div>
+        <div class="segmented" id="format-filter" role="group">
+          <button type="button" class="seg active" data-format="" data-i18n="filter.all"></button>
+          <button type="button" class="seg" data-format="physical" data-i18n="format.physical"></button>
+          <button type="button" class="seg" data-format="ebook" data-i18n="format.ebook"></button>
+          <button type="button" class="seg" data-format="edoc" data-i18n="format.edoc"></button>
+        </div>
+        <label class="sort"><span class="sr-only" data-i18n="sort.label"></span>
+          <select id="sort"></select>
+        </label>
+      </div>
+
+      <div id="banner-warning" class="banner warn" hidden><span id="banner-warning-text"></span><button type="button" class="ghost" id="banner-warning-close" data-i18n="action.close"></button></div>
+      <div id="banner-update" class="banner info" hidden>
+        <span id="banner-update-text"></span>
+        <span class="banner-actions"><button type="button" class="primary small" id="banner-update-install" data-i18n="update.install"></button>
+        <button type="button" class="ghost" id="banner-update-later" data-i18n="update.later"></button></span>
+      </div>
+
+      <div id="tagbar" class="tagbar" hidden></div>
+
+      <main id="main">
+        <div id="status" class="status"></div>
+        <div id="trash-bar" class="trash-bar" hidden>
+          <span data-i18n="trash.hint"></span>
+          <button type="button" class="danger small" id="btn-empty-trash" data-i18n="action.emptyTrash"></button>
+        </div>
+        <div id="list" class="list"></div>
+        <div id="empty" class="empty" hidden>
+          <h2 id="empty-title"></h2>
+          <p id="empty-hint"></p>
+        </div>
+        <div class="more-wrap"><button id="btn-more" type="button" hidden data-i18n="action.showMore"></button></div>
+      </main>
+    </div>
+
+    <!-- Add / edit -->
+    <dialog id="book-dialog">
+      <form id="book-form" novalidate>
+        <div class="dialog-body">
+          <h2 id="book-dialog-title"></h2>
+          <label class="field"><span><span data-i18n="form.title"></span> *</span>
+            <input id="f-title" required maxlength="500" autocomplete="off" /></label>
+          <label class="field"><span><span data-i18n="form.author"></span> *</span>
+            <input id="f-author" required maxlength="500" autocomplete="off" /></label>
+          <div id="dup-warning" class="inline-warning" role="alert" hidden data-i18n="form.duplicate"></div>
+          <label class="field"><span><span data-i18n="form.publisher"></span> <em data-i18n="form.optional"></em></span>
+            <input id="f-publisher" maxlength="500" autocomplete="off" /></label>
+          <div class="field"><span><span data-i18n="form.tags"></span> <em data-i18n="form.optional"></em></span>
+            <div class="tag-input" id="f-tags"><input id="f-tags-input" list="tag-options" autocomplete="off" autocapitalize="off" spellcheck="false" data-i18n-placeholder="form.tags.placeholder" /></div>
+            <datalist id="tag-options"></datalist>
+          </div>
+          <label class="field"><span><span data-i18n="form.format"></span> <em data-i18n="form.optional"></em></span>
+            <select id="f-format">
+              <option value="" data-i18n="format.none"></option>
+              <option value="physical" data-i18n="format.physical"></option>
+              <option value="ebook" data-i18n="format.ebook"></option>
+              <option value="edoc" data-i18n="format.edoc"></option>
+            </select></label>
+          <label class="field"><span><span data-i18n="form.description"></span> <em data-i18n="form.optional"></em></span>
+            <textarea id="f-desc" rows="4" maxlength="5000"></textarea></label>
+        </div>
+        <div class="dialog-actions">
+          <button type="button" id="book-cancel" data-i18n="action.cancel"></button>
+          <button type="submit" class="primary" id="book-save" data-i18n="action.save"></button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- Settings -->
+    <dialog id="settings-dialog">
+      <div class="dialog-body">
+        <h2 data-i18n="settings.title"></h2>
+
+        <section>
+          <h3 data-i18n="settings.language"></h3>
+          <select id="s-language"></select>
+        </section>
+
+        <section>
+          <h3 data-i18n="settings.folder"></h3>
+          <p class="hint" data-i18n="settings.folder.hint"></p>
+          <div class="path-row"><code id="s-path"></code><span class="badge" id="s-default-badge" data-i18n="settings.folder.default" hidden></span></div>
+          <div class="btn-row">
+            <button type="button" id="s-change" data-i18n="settings.folder.change"></button>
+            <button type="button" id="s-reset" data-i18n="settings.folder.useDefault"></button>
+            <button type="button" id="s-reveal" data-i18n="settings.folder.reveal"></button>
+          </div>
+        </section>
+
+        <section>
+          <h3 data-i18n="settings.data"></h3>
+          <div class="btn-row">
+            <button type="button" id="s-export" data-i18n="settings.export"></button>
+            <button type="button" id="s-import" data-i18n="settings.import"></button>
+          </div>
+        </section>
+
+        <section>
+          <h3 data-i18n="settings.about"></h3>
+          <p id="s-version"></p>
+          <div class="btn-row"><button type="button" id="s-update" data-i18n="settings.checkUpdates"></button></div>
+        </section>
+
+        <p id="s-message" class="message" role="status" aria-live="polite"></p>
+      </div>
+      <div class="dialog-actions"><button type="button" class="primary" id="s-close" data-i18n="action.close"></button></div>
+    </dialog>
+
+    <!-- Search help -->
+    <dialog id="help-dialog">
+      <div class="dialog-body">
+        <h2 data-i18n="help.title"></h2>
+        <table class="help-table">
+          <tr><td><code>dune herbert</code></td><td data-i18n="help.words"></td></tr>
+          <tr><td><code>"deep work"</code></td><td data-i18n="help.phrase"></td></tr>
+          <tr><td><code>-draft</code></td><td data-i18n="help.exclude"></td></tr>
+          <tr><td><code>author:kim</code></td><td data-i18n="help.field"></td></tr>
+          <tr><td><code>#philosophy</code></td><td data-i18n="help.tag"></td></tr>
+          <tr><td><code>fmt:ebook</code></td><td data-i18n="help.fmt"></td></tr>
+          <tr><td><code>ㅎㄱ</code></td><td data-i18n="help.cho"></td></tr>
+        </table>
+        <p class="hint" data-i18n="help.note"></p>
+      </div>
+      <div class="dialog-actions"><button type="button" class="primary" id="help-close" data-i18n="action.close"></button></div>
+    </dialog>
+
+    <!-- Confirm -->
+    <dialog id="confirm-dialog">
+      <form method="dialog">
+        <div class="dialog-body"><p id="confirm-text"></p></div>
+        <div class="dialog-actions">
+          <button value="cancel" data-i18n="action.cancel"></button>
+          <button value="ok" class="danger" id="confirm-ok"></button>
+        </div>
+      </form>
+    </dialog>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
