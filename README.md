@@ -24,7 +24,7 @@ Download the installer for your system from the [Releases](https://github.com/wi
 
 Signing requires paid developer accounts, so the first launch shows a warning. The app is open source and you can read or build it yourself.
 
-- **macOS:** drag the app to Applications and open it. If macOS refuses, open **System Settings → Privacy & Security**, scroll down and click **Open Anyway**. (On older macOS: right-click the app → Open → Open.)
+- **macOS:** drag the app to Applications and open it. If macOS refuses, open **System Settings → Privacy & Security**, scroll down and click **Open Anyway**. (On older macOS: right-click the app → Open → Open.) If macOS says the app is "damaged and can't be opened", run this once in Terminal, then open it again: `xattr -dr com.apple.quarantine /Applications/mybooksort.app`
 - **Windows:** if SmartScreen says "Windows protected your PC", click **More info → Run anyway**.
 
 After that it opens normally, and updates install from inside the app.
@@ -76,6 +76,26 @@ Export writes UTF-8 with a BOM (so Excel shows Korean correctly) and these colum
 3. Run `npm test`. A test checks that every key and placeholder is present.
 
 The language is picked up automatically and shows in Settings → Language. Missing keys fall back to English.
+
+## Appearance
+
+Settings → Appearance has three choices, saved on this computer:
+
+- **Color mode:** follow the system, light, or dark.
+- **Text size:** small (the original size), medium, large.
+- **Color palette:** shown only when more than one palette is installed. The default is Cappuccino.
+
+### Adding a palette
+
+1. Copy `src/palettes/cappuccino.css` to `src/palettes/<id>.css` and change the values (both the light and the dark block, every variable).
+2. Register it in `src/palettes.ts` and add `"palette.<id>"` to every file in `src/locales/`.
+3. Run `npm test`. It checks that the files, the registry and the translations agree, and that text stays readable (WCAG AA contrast).
+
+The blue palette used up to v0.1.x is kept in `legacy/palettes/slate.css` and is not part of the app. Move it into `src/palettes/` and register it to bring it back.
+
+## Icon
+
+The icon is original artwork made only of plain shapes, with no third-party images, fonts or icon packs. Sources are in `assets/icon/`: `icon.svg` (app icon, used for the installers), `icon-light.svg` (light-background variant) and `icon-mark.svg` (transparent single-colour mark for tray icons, favicons and Android themed icons). It is covered by the MIT license like the rest of the project. After editing `icon.svg`, export a 1024×1024 `assets/icon/icon.png` and run `npm run icons` to regenerate everything in `src-tauri/icons/`.
 
 ## Development
 

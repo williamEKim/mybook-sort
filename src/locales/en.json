@@ -1,6 +1,5 @@
 {
   "_name": "English",
-
   "action.add": "Add",
   "action.edit": "Edit",
   "action.delete": "Delete",
@@ -14,39 +13,32 @@
   "action.undo": "Undo",
   "action.showMore": "Show more",
   "action.settings": "Settings",
-
   "tab.library": "Library",
   "tab.trash": "Trash",
-
   "filter.all": "All",
   "format.physical": "Physical book",
   "format.ebook": "E-book",
   "format.edoc": "E-doc",
   "format.none": "Not set",
-
   "sort.label": "Sort",
   "sort.relevance": "Relevance / recent",
   "sort.title": "Title A–Z",
   "sort.author": "Author A–Z",
-
   "search.placeholder": "Search title, author, tags…  (try author:kim or #novel)",
   "search.help": "Search tips",
   "search.results": "{shown} of {total}",
   "search.matchedIn": "Matched in: {fields}",
   "tags.label": "Tags",
-
   "field.title": "title",
   "field.author": "author",
   "field.publisher": "publisher",
   "field.tags": "tags",
   "field.description": "description",
-
   "empty.library.title": "Your library is empty",
   "empty.library.hint": "Add your first book or document to get started.",
   "empty.noResults": "No matches. Check the spelling or remove a filter.",
   "empty.trash": "The Trash is empty.",
   "trash.hint": "Items in the Trash are hidden from the library. Delete forever cannot be undone.",
-
   "dialog.add": "Add book / document",
   "dialog.edit": "Edit record",
   "form.title": "Title",
@@ -58,7 +50,6 @@
   "form.format": "Format",
   "form.optional": "optional",
   "form.duplicate": "A record with the same title and author already exists.",
-
   "toast.added": "Added “{title}”",
   "toast.saved": "Saved “{title}”",
   "toast.trashed": "Moved “{title}” to Trash",
@@ -66,13 +57,22 @@
   "toast.purged": "Permanently deleted “{title}”",
   "toast.trashEmptied": "Permanently deleted {n} items",
   "toast.error": "Something went wrong: {error}",
-
   "confirm.purge": "Permanently delete “{title}”? This cannot be undone.",
   "confirm.emptyTrash": "Permanently delete all {n} items in the Trash? This cannot be undone.",
-
   "settings.title": "Settings",
   "settings.language": "Language",
   "settings.language.auto": "Automatic (system language)",
+  "settings.appearance": "Appearance",
+  "settings.mode": "Color mode",
+  "settings.mode.system": "Follow system",
+  "settings.mode.light": "Light",
+  "settings.mode.dark": "Dark",
+  "settings.palette": "Color palette",
+  "settings.textSize": "Text size",
+  "settings.textSize.small": "Small",
+  "settings.textSize.medium": "Medium",
+  "settings.textSize.large": "Large",
+  "palette.cappuccino": "Cappuccino",
   "settings.folder": "Library folder",
   "settings.folder.hint": "Your records are stored as one file in this folder, on this computer only. Pick a folder inside iCloud Drive, Dropbox, etc. if you want to sync it yourself (use it on one device at a time).",
   "settings.folder.default": "Default location",
@@ -96,14 +96,11 @@
   "settings.upToDate": "You are on the latest version.",
   "settings.updateFailed": "Could not check for updates: {error}",
   "settings.updateUnavailable": "Update checks only work in the installed app.",
-
   "warning.folderUnavailable": "Could not open the library in {dir} ({error}). Using the default location instead. Change the folder in Settings if needed.",
-
   "update.available": "Version {version} is available.",
   "update.install": "Install and restart",
   "update.downloading": "Downloading… {percent}%",
   "update.later": "Later",
-
   "help.title": "Search tips",
   "help.words": "All words must match (title, author, tags, publisher, description)",
   "help.phrase": "Exact phrase",

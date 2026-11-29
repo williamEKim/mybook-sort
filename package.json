@@ -1,7 +1,7 @@
 {
   "name": "mybooksort",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -11,7 +11,8 @@
     "tauri": "tauri",
     "bump": "node scripts/bump-version.mjs",
     "check-version": "node scripts/check-version.mjs",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "icons": "tauri icon assets/icon/icon.png"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.13.0",

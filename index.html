@@ -14,7 +14,13 @@
           <button id="btn-help" class="icon-btn" type="button" data-i18n-title="search.help" data-i18n-aria="search.help">?</button>
         </div>
         <button id="btn-add" class="primary" type="button"><span aria-hidden="true">＋</span> <span data-i18n="action.add"></span></button>
-        <button id="btn-settings" class="icon-btn" type="button" data-i18n-title="action.settings" data-i18n-aria="action.settings">⚙</button>
+        <button id="btn-settings" class="icon-btn" type="button" data-i18n-title="action.settings" data-i18n-aria="action.settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="8.6" stroke-width="3.2" stroke-dasharray="3.3 3.376" />
+            <circle cx="12" cy="12" r="6.6" stroke-width="2" />
+            <circle cx="12" cy="12" r="2.6" stroke-width="2" />
+          </svg>
+        </button>
       </header>
 
       <div class="toolbar">
@@ -98,6 +104,18 @@
         <section>
           <h3 data-i18n="settings.language"></h3>
           <select id="s-language"></select>
+        </section>
+
+        <section>
+          <h3 data-i18n="settings.appearance"></h3>
+          <div class="form-grid">
+            <label for="s-mode" data-i18n="settings.mode"></label>
+            <select id="s-mode"></select>
+            <label for="s-palette" data-i18n="settings.palette" id="s-palette-label"></label>
+            <select id="s-palette"></select>
+            <label for="s-size" data-i18n="settings.textSize"></label>
+            <select id="s-size"></select>
+          </div>
         </section>
 
         <section>

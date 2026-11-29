@@ -1,0 +1,39 @@
+/* Cappuccino. Base colours: sand #D6B588, greige #C6C0B9, mocha #705E46, espresso #422701. */
+:root[data-palette="cappuccino"][data-mode="light"] {
+  --bg: #f1ede8;
+  --field: #efe9e1;
+  --panel: #fbf9f6;
+  --text: #422701;
+  --muted: #6b5a45;
+  --border: #d5cec6;
+  --accent: #705e46;
+  --accent-text: #ffffff;
+  --danger: #a63a28;
+  --mark: #d6b588;
+  --chip: #e8e2da;
+  --shadow: 0 1px 2px rgba(66, 39, 1, 0.08);
+  --warn: #c98f00;
+  --toast-bg: #422701;
+  --toast-text: #fbf9f6;
+  --toast-action: #d6b588;
+  --backdrop: rgba(40, 24, 4, 0.45);
+}
+:root[data-palette="cappuccino"][data-mode="dark"] {
+  --bg: #1f1507;
+  --field: #241a11;
+  --panel: #2b1d0c;
+  --text: #f1e6d6;
+  --muted: #bba98f;
+  --border: #46341b;
+  --accent: #d6b588;
+  --accent-text: #2a1a06;
+  --danger: #ff9a85;
+  --mark: #705e46;
+  --chip: #3a2a14;
+  --shadow: none;
+  --warn: #e0a100;
+  --toast-bg: #f1e6d6;
+  --toast-text: #2a1a06;
+  --toast-action: #705e46;
+  --backdrop: rgba(10, 6, 0, 0.6);
+}

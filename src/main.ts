@@ -1,4 +1,6 @@
 import "./styles.css";
+import "./appearance";
+import { enhanceAllSelects } from "./select";
 import { api as apiPromise, inTauri, type Api } from "./api";
 import {
   applyStaticTranslations,
@@ -7,6 +9,19 @@ import {
   setLanguagePreference,
   t,
 } from "./i18n";
+import {
+  MODES,
+  TEXT_SIZES,
+  getModePreference,
+  getPalette,
+  getTextSize,
+  setModePreference,
+  setPalette,
+  setTextSize,
+  type ModePref,
+  type TextSize,
+} from "./appearance";
+import { PALETTES } from "./palettes";
 import { search, snippet, type Hit, type Range } from "./search";
 import type { Book, BookInput, Settings } from "./types";
 import { checkForUpdate, type PendingUpdate } from "./updater";
@@ -468,6 +483,13 @@ function setSettingsMessage(text: string) {
   $("s-message").textContent = text;
 }
 
+function fillSelect(id: string, options: readonly (readonly [string, string])[], value: string) {
+  const sel = $<HTMLSelectElement>(id);
+  sel.textContent = "";
+  for (const [v, label] of options) sel.append(h("option", { value: v }, label));
+  sel.value = value;
+}
+
 function renderSettings() {
   const s = state.settings;
   const langSelect = $<HTMLSelectElement>("s-language");
@@ -475,6 +497,12 @@ function renderSettings() {
   langSelect.append(h("option", { value: "auto" }, t("settings.language.auto")));
   for (const l of languages) langSelect.append(h("option", { value: l.code }, l.name));
   langSelect.value = getLanguagePreference();
+
+  fillSelect("s-mode", MODES.map((m) => [m, t(`settings.mode.${m}`)]), getModePreference());
+  fillSelect("s-palette", PALETTES.map((p) => [p.id, t(p.nameKey)]), getPalette());
+  // With a single palette installed there is nothing to choose, so the picker stays hidden.
+  $("s-palette").hidden = $("s-palette-label").hidden = PALETTES.length < 2;
+  fillSelect("s-size", TEXT_SIZES.map((v) => [v, t(`settings.textSize.${v}`)]), getTextSize());
 
   if (s) {
     $("s-path").textContent = s.dataDir;
@@ -643,6 +671,9 @@ function wire() {
     setLanguagePreference((e.target as HTMLSelectElement).value);
     rebuildLocalizedUi();
   });
+  $<HTMLSelectElement>("s-mode").addEventListener("change", (e) => setModePreference((e.target as HTMLSelectElement).value as ModePref));
+  $<HTMLSelectElement>("s-palette").addEventListener("change", (e) => setPalette((e.target as HTMLSelectElement).value));
+  $<HTMLSelectElement>("s-size").addEventListener("change", (e) => setTextSize((e.target as HTMLSelectElement).value as TextSize));
   $("s-change").addEventListener("click", () => {
     void api
       .chooseDataDir(t("settings.folder.pick"))
@@ -697,6 +728,7 @@ function wire() {
 }
 
 async function main() {
+  enhanceAllSelects();
   api = await apiPromise;
   rebuildLocalizedUi();
   wire();

@@ -1,0 +1,41 @@
+/* Legacy "Slate" palette: the blue colours used up to v0.1.x. NOT part of the app.
+   To bring it back: move this file to src/palettes/slate.css, register it in src/palettes.ts
+   ({ id: "slate", nameKey: "palette.slate" }) and add "palette.slate" to src/locales/*.json. */
+:root[data-palette="slate"][data-mode="light"] {
+  --bg: #f4f5f8;
+  --field: #eceff6;
+  --panel: #ffffff;
+  --text: #1b2130;
+  --muted: #667085;
+  --border: #e1e4ec;
+  --accent: #2f5dd1;
+  --accent-text: #ffffff;
+  --danger: #c0392b;
+  --mark: #ffe27a;
+  --chip: #eceff6;
+  --shadow: 0 1px 2px rgba(16, 24, 40, 0.06);
+  --warn: #e0a100;
+  --toast-bg: #222836;
+  --toast-text: #ffffff;
+  --toast-action: #9db8ff;
+  --backdrop: rgba(10, 14, 24, 0.5);
+}
+:root[data-palette="slate"][data-mode="dark"] {
+  --bg: #12151c;
+  --field: #161a23;
+  --panel: #1b202b;
+  --text: #e8ebf3;
+  --muted: #98a2b6;
+  --border: #2b3242;
+  --accent: #7399ff;
+  --accent-text: #0c1222;
+  --danger: #ff8173;
+  --mark: #7a6512;
+  --chip: #272e3d;
+  --shadow: none;
+  --warn: #e0a100;
+  --toast-bg: #222836;
+  --toast-text: #ffffff;
+  --toast-action: #9db8ff;
+  --backdrop: rgba(10, 14, 24, 0.5);
+}
