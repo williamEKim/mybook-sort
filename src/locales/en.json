@@ -112,5 +112,8 @@
   "help.tag": "Tag starting with the text",
   "help.fmt": "Format: physical, ebook or edoc",
   "help.cho": "Korean initial consonants (초성)",
-  "help.note": "Search ignores case and accents and forgives small typos in longer words."
+  "help.note": "Search ignores case and accents and forgives small typos in longer words.",
+  "update.openRelease": "Open release page",
+  "settings.notifyUpdates": "Notify me about new versions",
+  "settings.notifyUpdates.hint": "Checks GitHub once a day for a newer release. Nothing is sent except the request itself."
 }

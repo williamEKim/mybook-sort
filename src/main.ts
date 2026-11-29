@@ -25,6 +25,7 @@ import { PALETTES } from "./palettes";
 import { search, snippet, type Hit, type Range } from "./search";
 import type { Book, BookInput, Settings } from "./types";
 import { checkForUpdate, type PendingUpdate } from "./updater";
+import { backgroundCheck, dismissRelease, fetchLatestRelease, getNotifyUpdates, isNewer, RELEASES_URL, setNotifyUpdates, type LatestRelease } from "./releaseCheck";
 
 const PAGE_SIZE = 150;
 
@@ -576,6 +577,32 @@ function showUpdateBanner(update: PendingUpdate) {
   $("banner-update").hidden = false;
 }
 
+// Android sideload builds cannot install updates themselves: the banner just points at the release page.
+let pendingRelease: LatestRelease | null = null;
+
+function showReleaseBanner(rel: LatestRelease) {
+  pendingRelease = rel;
+  $("banner-update-text").textContent = t("update.available", { version: rel.version });
+  $("banner-update-install").hidden = true;
+  $("banner-update-open").hidden = false;
+  $("banner-update").hidden = false;
+}
+
+async function openReleasePage() {
+  const url = pendingRelease?.url ?? RELEASES_URL;
+  try {
+    const { openUrl } = await import("@tauri-apps/plugin-opener");
+    await openUrl(url);
+  } catch {
+    window.open(url, "_blank", "noopener");
+  }
+}
+
+function dismissUpdateBanner() {
+  if (pendingRelease) dismissRelease(pendingRelease.version);
+  $("banner-update").hidden = true;
+}
+
 async function installUpdate() {
   if (!pendingUpdate) return;
   const btn = $<HTMLButtonElement>("banner-update-install");
@@ -592,6 +619,24 @@ async function installUpdate() {
 
 async function manualUpdateCheck() {
   const btn = $<HTMLButtonElement>("s-update");
+  if (state.settings?.mobile) {
+    btn.disabled = true;
+    setSettingsMessage(t("settings.checking"));
+    try {
+      const rel = await fetchLatestRelease();
+      if (rel && isNewer(rel.version, state.settings.version)) {
+        showReleaseBanner(rel);
+        setSettingsMessage(t("update.available", { version: rel.version }));
+      } else {
+        setSettingsMessage(t("settings.upToDate"));
+      }
+    } catch (err) {
+      setSettingsMessage(t("settings.updateFailed", { error: errorText(err) }));
+    } finally {
+      btn.disabled = false;
+    }
+    return;
+  }
   if (!inTauri) {
     setSettingsMessage(t("settings.updateUnavailable"));
     return;
@@ -745,7 +790,11 @@ function wire() {
   $("s-update").addEventListener("click", () => void manualUpdateCheck());
 
   $("banner-warning-close").addEventListener("click", () => ($("banner-warning").hidden = true));
-  $("banner-update-later").addEventListener("click", () => ($("banner-update").hidden = true));
+  $("banner-update-later").addEventListener("click", dismissUpdateBanner);
+  $("banner-update-open").addEventListener("click", () => void openReleasePage());
+  const notify = $<HTMLInputElement>("s-notify");
+  notify.checked = getNotifyUpdates();
+  notify.addEventListener("change", () => setNotifyUpdates(notify.checked));
   $("banner-update-install").addEventListener("click", () => void installUpdate());
 
   document.addEventListener("keydown", (e) => {
@@ -782,6 +831,10 @@ async function main() {
   if (inTauri && !state.settings?.mobile) {
     // Silent background check a few seconds after start; failures (offline, no release yet) are ignored.
     window.setTimeout(() => void checkForUpdate().then((u) => u && showUpdateBanner(u)).catch(() => undefined), 4000);
+  } else if (state.settings?.mobile) {
+    // Sideloaded Android build: at most one release lookup a day, silent on failure.
+    const current = state.settings.version;
+    window.setTimeout(() => void backgroundCheck(current).then((r) => r && showReleaseBanner(r)).catch(() => undefined), 4000);
   }
 }
 

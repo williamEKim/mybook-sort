@@ -5,7 +5,7 @@ A small desktop app to keep a searchable record of your books and documents: phy
 - **Fields:** title, author, publisher, hashtags, short description, format (physical book / e-book / e-doc). Only title and author are required.
 - **Search:** one box, filters as you type, highlights what matched and where. Typos, accents and Korean initial consonants (초성) are handled. See [Search](#search).
 - **Safe delete:** "Delete" moves a record to the Trash (with Undo). "Delete forever" only works from the Trash.
-- **Your data stays local:** no account, no cloud. The only network request is an update check against GitHub Releases.
+- **Your data stays local:** no account, no cloud. The only network request is a version check against GitHub Releases (desktop: the updater; Android: a once-a-day lookup you can switch off in Settings). Nothing from your records is ever sent.
 - **English and Korean UI**, switchable in Settings. More languages are one file each ([Adding a language](#adding-a-language)).
 - **CSV export and import** for backups and for moving data in from a spreadsheet.
 - **Choose where the library lives** (Settings → Library folder).
@@ -24,7 +24,11 @@ Download the installer for your system from the [Releases](https://github.com/wi
 
 Download `mybooksort-<version>-android-arm64.apk` from the release page and open it on the phone. Android asks to allow installing apps from this source (your browser or file manager); on Samsung phones, **Auto Blocker** can block this and has to be turned off in Settings first. The APK works on 64-bit ARM phones (nearly all current ones) and on Apple-silicon Android emulators.
 
-On Android there is no in-app update: install the newer APK over the old one (same signing key, your records are kept). Records are stored only on the phone. Use **Settings → Export CSV** to back up or to move records to another device, and **Import CSV** on the other side.
+On Android the app cannot install updates itself. With **Settings → Notify me about new versions** on (the default), it looks up the latest GitHub release once a day and shows a banner with a button to the release page; install the newer APK over the old one (same signing key, your records are kept). Only the version number is fetched, nothing is sent.
+
+**Optional: automatic updates with [Obtainium](https://obtainium.imranr.dev/).** Obtainium is an open-source app that installs and updates apps straight from GitHub releases. Install it, tap **Add app**, paste `https://github.com/williamEKim/mybook-sort`, and install. It then tells you about each new release and updates the app in place. If you use it, you can turn the in-app notification off.
+
+Records are stored only on the phone. Use **Settings → Export CSV** to back up or to move records to another device, and **Import CSV** on the other side.
 
 ### First launch (the app is not code-signed)
 

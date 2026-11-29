@@ -91,7 +91,7 @@ function mockApi(): Api {
     restoreBook: async (id) => { find(id).deletedAt = null; save(); },
     purgeBook: async (id) => { find(id); books = books.filter((b) => b.id !== id); save(); },
     emptyTrash: async () => { const n = books.filter((b) => b.deletedAt !== null).length; books = books.filter((b) => b.deletedAt === null); save(); return n; },
-    getSettings: async () => ({ dataDir: "(browser preview: localStorage)", defaultDataDir: "", isDefault: true, warning: null, version: "dev", mobile: new URLSearchParams(location.search).has("mobile") }),
+    getSettings: async () => ({ dataDir: "(browser preview: localStorage)", defaultDataDir: "", isDefault: true, warning: null, version: new URLSearchParams(location.search).get("v") ?? "dev", mobile: new URLSearchParams(location.search).has("mobile") }),
     chooseDataDir: unavailable,
     resetDataDir: unavailable,
     exportCsv: unavailable,

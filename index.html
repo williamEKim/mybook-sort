@@ -43,6 +43,7 @@
       <div id="banner-update" class="banner info" hidden>
         <span id="banner-update-text"></span>
         <span class="banner-actions"><button type="button" class="primary small" id="banner-update-install" data-i18n="update.install"></button>
+        <button type="button" class="primary small" id="banner-update-open" data-i18n="update.openRelease" hidden></button>
         <button type="button" class="ghost" id="banner-update-later" data-i18n="update.later"></button></span>
       </div>
 
@@ -142,7 +143,9 @@
         <section>
           <h3 data-i18n="settings.about"></h3>
           <p id="s-version"></p>
-          <div class="btn-row desktop-only"><button type="button" id="s-update" data-i18n="settings.checkUpdates"></button></div>
+          <label class="switch-row mobile-only"><input type="checkbox" id="s-notify" /><span data-i18n="settings.notifyUpdates"></span></label>
+          <p class="hint mobile-only" data-i18n="settings.notifyUpdates.hint"></p>
+          <div class="btn-row"><button type="button" id="s-update" data-i18n="settings.checkUpdates"></button></div>
         </section>
 
         <p id="s-message" class="message" role="status" aria-live="polite"></p>
