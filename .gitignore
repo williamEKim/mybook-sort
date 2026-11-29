@@ -7,3 +7,6 @@ src-tauri/gen/
 .DS_Store
 *.db
 *.db.bak-*
+*.jks
+keystore.properties
+dist-android/

@@ -6,6 +6,7 @@ let nextId = 1;
 function book(p: Partial<Book> & { title: string; author: string }): Book {
   return {
     id: nextId++,
+    uid: `uid${nextId}`,
     publisher: "",
     tags: [],
     description: "",
