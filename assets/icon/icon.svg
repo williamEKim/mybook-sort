@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- mybooksort app icon (default). Original artwork: plain geometric shapes, no third-party assets. Colours: Cappuccino palette. -->
+  <rect x="64" y="64" width="896" height="896" rx="200" fill="#422701"/>
+  <rect x="276" y="273" width="550" height="150" rx="26" fill="#d6b588"/>
+  <rect x="316" y="307" width="51" height="82" rx="10" fill="#422701"/>
+  <rect x="238" y="437" width="550" height="150" rx="26" fill="#c6c0b9"/>
+  <rect x="278" y="471" width="51" height="82" rx="10" fill="#422701"/>
+  <rect x="200" y="601" width="550" height="150" rx="26" fill="#9c8466"/>
+  <rect x="240" y="635" width="51" height="82" rx="10" fill="#422701"/>
+</svg>

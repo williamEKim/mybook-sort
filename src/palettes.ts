@@ -1,0 +1,37 @@
+// Palette registry. To add a palette:
+//   1. copy src/palettes/cappuccino.css to src/palettes/<id>.css and change the values
+//      (both the light and the dark block; every variable must be defined),
+//   2. add `{ id: "<id>", nameKey: "palette.<id>" }` below,
+//   3. add "palette.<id>" to every file in src/locales/.
+// `npm test` checks that the files, the registry and the contrast ratios agree.
+// The CSS files are picked up automatically (see appearance.ts).
+
+export interface PaletteInfo {
+  id: string;
+  nameKey: string;
+}
+
+export const DEFAULT_PALETTE = "cappuccino";
+
+export const PALETTES: readonly PaletteInfo[] = [{ id: "cappuccino", nameKey: "palette.cappuccino" }];
+
+/** Every palette must define these custom properties for both light and dark. */
+export const PALETTE_VARS = [
+  "--bg",
+  "--panel",
+  "--field",
+  "--text",
+  "--muted",
+  "--border",
+  "--accent",
+  "--accent-text",
+  "--danger",
+  "--mark",
+  "--chip",
+  "--shadow",
+  "--warn",
+  "--toast-bg",
+  "--toast-text",
+  "--toast-action",
+  "--backdrop",
+] as const;

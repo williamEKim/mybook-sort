@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- Transparent, single-colour mark (uses currentColor). For tray icons, favicons, Android themed icons. -->
+  <defs>
+    <mask id="tabs">
+      <rect width="1024" height="1024" fill="#fff"/>
+      <rect x="316" y="307" width="51" height="82" rx="10" fill="#000"/>
+      <rect x="278" y="471" width="51" height="82" rx="10" fill="#000"/>
+      <rect x="240" y="635" width="51" height="82" rx="10" fill="#000"/>
+    </mask>
+  </defs>
+  <g fill="currentColor" mask="url(#tabs)">
+    <rect x="276" y="273" width="550" height="150" rx="26"/>
+    <rect x="238" y="437" width="550" height="150" rx="26"/>
+    <rect x="200" y="601" width="550" height="150" rx="26"/>
+  </g>
+</svg>
