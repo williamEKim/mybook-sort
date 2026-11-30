@@ -224,3 +224,6 @@ code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
 :root[data-platform="mobile"] .switch-row.mobile-only { display: flex; }
 .switch-row { display: flex; align-items: center; gap: 0.6rem; margin: 0.4rem 0; cursor: pointer; }
 .switch-row input { width: 1.25rem; height: 1.25rem; accent-color: var(--accent); flex: none; }
+
+/* Korean text wraps between words instead of inside them; long unbroken strings still wrap. */
+body { word-break: keep-all; overflow-wrap: break-word; }

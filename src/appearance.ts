@@ -58,6 +58,17 @@ export function applyAppearance(): void {
   root.dataset.palette = getPalette();
   root.dataset.size = getTextSize();
   root.style.colorScheme = mode;
+  syncAndroidSystemBars(mode);
+}
+
+/** Android shell only: keep status/navigation bar icons readable against the app's own background. */
+function syncAndroidSystemBars(mode: "light" | "dark"): void {
+  if (typeof window === "undefined") return;
+  try {
+    (window as unknown as { MybooksortAndroid?: { setDarkBackground(dark: boolean): void } }).MybooksortAndroid?.setDarkBackground(mode === "dark");
+  } catch {
+    /* not running inside the Android shell */
+  }
 }
 
 export function setModePreference(v: ModePref): void {
