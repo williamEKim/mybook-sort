@@ -27,6 +27,11 @@ res=src-tauri/gen/android/app/src/main/res
 npm run tauri -- icon assets/icon/icon.png
 cp -R assets/icon/android/. "$res/"
 
+# Our MainActivity adds a small bridge so the web layer can set the status-bar icon colour.
+activity="$(find src-tauri/gen/android -name MainActivity.kt -path '*/src/main/*' | head -n 1)"
+[ -n "$activity" ] || { echo "MainActivity.kt not found in the generated project" >&2; exit 1; }
+cp scripts/android/MainActivity.kt "$activity"
+
 if [ "$mode" = "debug" ]; then
   npm run tauri -- android build --apk --debug --target aarch64 --ci
 else
