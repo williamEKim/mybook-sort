@@ -33,5 +33,5 @@ while IFS=$'\t' read -r aid aname; do
   curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/octet-stream" \
     "https://api.github.com/$api/releases/assets/$aid" -o "$dir/$aname"
 done < "$dir.tsv"
-(cd "$dir" && sha256sum -- * | LC_ALL=C sort -k2) > SHA256SUMS.txt
+(cd "$dir" && find . -maxdepth 1 -type f -printf "%f\n" | LC_ALL=C sort | xargs -d "\n" sha256sum --) > SHA256SUMS.txt
 echo "Wrote SHA256SUMS.txt for $(wc -l < SHA256SUMS.txt) files."
