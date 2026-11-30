@@ -191,7 +191,7 @@ code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
 
 /* iOS home-screen app: the system status bar blurs a band slightly taller than
    the safe-area inset, which softened the top edge of the buttons. Add a gap. */
-@media (display-mode: standalone) { :root[data-web] { --top-extra: 0.75rem; } }
+@media (display-mode: standalone) { :root[data-web] { --top-extra: 1.5rem; } }
 
 /* ---- narrow screens (phones) ---- */
 @media (max-width: 640px) {
