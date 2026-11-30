@@ -170,15 +170,19 @@ code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
 .toast button { background: transparent; color: var(--toast-action); border: 0; padding: 0; font-weight: 600; }
 
 /* ---- platform switches (data-platform is set from the Rust side at start-up) ---- */
-.mobile-only { display: none; }
+.mobile-only, .web-only { display: none; }
 :root[data-platform="mobile"] .desktop-only { display: none; }
 :root[data-platform="mobile"] .mobile-only { display: block; }
+:root[data-web] .web-only { display: block; }
+:root[data-web] .no-web { display: none !important; }
 
 /* ---- touch devices: comfortable targets ---- */
 @media (pointer: coarse) {
   button, .seg, .tab { min-height: 2.75rem; }
   button.small { min-height: 2.5rem; padding: 0.2rem 0.9rem; }
   input, textarea { min-height: 2.75rem; }
+  /* iOS Safari zooms the page when a focused field has text smaller than 16px. */
+  input, textarea, select { font-size: max(1rem, 16px); }
   .chip button { min-height: 0; }
   .dd-opt { padding: 0.65rem 0.8rem; }
   .tag-input { min-height: 2.75rem; }

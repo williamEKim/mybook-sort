@@ -4,6 +4,7 @@ import { enhanceAllSelects } from "./select";
 import { api as apiPromise, inTauri, type Api } from "./api";
 import {
   applyStaticTranslations,
+  currentLanguage,
   getLanguagePreference,
   languages,
   setLanguagePreference,
@@ -25,6 +26,8 @@ import { PALETTES } from "./palettes";
 import { search, snippet, type Hit, type Range } from "./search";
 import type { Book, BookInput, Settings } from "./types";
 import { checkForUpdate, type PendingUpdate } from "./updater";
+import { registerServiceWorker, currentInstallEnv, needsInstallHint, requestPersistentStorage } from "./pwa";
+import { backupStatus, getLastBackup, getSnoozeUntil, markBackedUp, snoozeBackupNudge } from "./backup";
 import { backgroundCheck, dismissRelease, fetchLatestRelease, getNotifyUpdates, isNewer, RELEASES_URL, setNotifyUpdates, type LatestRelease } from "./releaseCheck";
 
 const PAGE_SIZE = 150;
@@ -98,6 +101,43 @@ const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "bas
 async function reload() {
   [state.books, state.trashed] = await Promise.all([api.listBooks(false), api.listBooks(true)]);
   render();
+  updateBackupBanner();
+}
+
+// ---- browser/PWA build: backup reminder, install hint, storage protection -------------------------
+
+let storagePersisted: boolean | null = null;
+
+function updateBackupBanner() {
+  if (!state.settings?.web) return;
+  const s = backupStatus([...state.books, ...state.trashed], getLastBackup(), getSnoozeUntil(), Date.now());
+  $("banner-backup").hidden = !s.nudge;
+  if (s.nudge) $("banner-backup-text").textContent = t("backup.nudge", { days: s.days });
+}
+
+function renderWebStatus() {
+  if (!state.settings?.web) return;
+  const last = getLastBackup();
+  $("s-backup-status").textContent = last
+    ? t("settings.backup.last", { date: new Date(last).toLocaleDateString(currentLanguage()) })
+    : t("settings.backup.never");
+  $("s-persist").textContent = storagePersisted === null ? "" : t(storagePersisted ? "settings.persist.on" : "settings.persist.off");
+}
+
+function startWebGuards() {
+  if (needsInstallHint(currentInstallEnv())) {
+    let dismissed = false;
+    try {
+      dismissed = sessionStorage.getItem("mybooksort.installHintHidden") === "1";
+    } catch {
+      /* show it */
+    }
+    $("banner-install").hidden = dismissed;
+  }
+  void requestPersistentStorage().then((v) => {
+    storagePersisted = v;
+    renderWebStatus();
+  });
 }
 
 function errorText(e: unknown): string {
@@ -505,6 +545,7 @@ function renderSettings() {
   $("s-palette").hidden = $("s-palette-label").hidden = PALETTES.length < 2;
   fillSelect("s-size", TEXT_SIZES.map((v) => [v, t(`settings.textSize.${v}`)]), getTextSize());
 
+  renderWebStatus();
   if (s) {
     $("s-path").textContent = s.dataDir;
     $("s-default-badge").hidden = !s.isDefault;
@@ -531,20 +572,45 @@ async function openSettings() {
 }
 
 /** Mobile export: hand the CSV to the system share sheet, or copy it if sharing files is unavailable. */
-async function exportCsvMobile() {
+/** Returns true if the file was handed over (shared, downloaded or copied); false if the user cancelled. */
+async function exportCsvMobile(): Promise<boolean> {
   const text = await api.exportCsvText();
   const file = new File([text], "mybooksort-export.csv", { type: "text/csv" });
   if (typeof navigator.canShare === "function" && navigator.canShare({ files: [file] })) {
     try {
       await navigator.share({ files: [file], title: "mybooksort" });
       setSettingsMessage(t("settings.shared"));
-      return;
+      noteBackup();
+      return true;
     } catch (err) {
-      if ((err as DOMException)?.name === "AbortError") return; // user closed the share sheet
+      if ((err as DOMException)?.name === "AbortError") return false; // user closed the share sheet
     }
+  }
+  if (state.settings?.web) {
+    // Browser build without file sharing (most desktop browsers): download the file instead.
+    const url = URL.createObjectURL(file);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = file.name;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    setSettingsMessage(t("settings.downloaded"));
+    noteBackup();
+    return true;
   }
   await navigator.clipboard.writeText(text);
   setSettingsMessage(t("settings.copied"));
+  return true;
+}
+
+/** Browser build: remember that the records were exported, which silences the backup reminder. */
+function noteBackup() {
+  if (!state.settings?.web) return;
+  markBackedUp();
+  updateBackupBanner();
+  renderWebStatus();
 }
 
 async function revealLibraryFolder() {
@@ -596,6 +662,20 @@ async function openReleasePage() {
   } catch {
     window.open(url, "_blank", "noopener");
   }
+}
+
+// Browser/PWA build: a newer build is installed in the background and waits for the user to reload.
+function showReloadBanner(apply: () => void) {
+  $("banner-update-text").textContent = t("update.ready");
+  $("banner-update-install").hidden = true;
+  $("banner-update-open").hidden = true;
+  const btn = $("banner-update-reload");
+  btn.hidden = false;
+  btn.onclick = () => {
+    btn.setAttribute("disabled", "");
+    apply();
+  };
+  $("banner-update").hidden = false;
 }
 
 function dismissUpdateBanner() {
@@ -792,6 +872,23 @@ function wire() {
   $("banner-warning-close").addEventListener("click", () => ($("banner-warning").hidden = true));
   $("banner-update-later").addEventListener("click", dismissUpdateBanner);
   $("banner-update-open").addEventListener("click", () => void openReleasePage());
+  $("banner-backup-later").addEventListener("click", () => {
+    snoozeBackupNudge();
+    $("banner-backup").hidden = true;
+  });
+  $("banner-backup-now").addEventListener("click", () => {
+    void exportCsvMobile()
+      .then((done) => done && toast(t("backup.done")))
+      .catch((err) => fail(err));
+  });
+  $("banner-install-close").addEventListener("click", () => {
+    $("banner-install").hidden = true;
+    try {
+      sessionStorage.setItem("mybooksort.installHintHidden", "1");
+    } catch {
+      /* hide for now only */
+    }
+  });
   const notify = $<HTMLInputElement>("s-notify");
   notify.checked = getNotifyUpdates();
   notify.addEventListener("change", () => setNotifyUpdates(notify.checked));
@@ -823,6 +920,12 @@ async function main() {
   try {
     state.settings = await api.getSettings();
     document.documentElement.dataset.platform = state.settings.mobile ? "mobile" : "desktop";
+    // The browser/PWA build has no release page to point at and no updater: those controls stay hidden.
+    if (state.settings.web) {
+      document.documentElement.dataset.web = "";
+      void registerServiceWorker(showReloadBanner).catch(() => undefined);
+      startWebGuards();
+    }
     updateWarningBanner();
     await reload();
   } catch (err) {
@@ -831,7 +934,7 @@ async function main() {
   if (inTauri && !state.settings?.mobile) {
     // Silent background check a few seconds after start; failures (offline, no release yet) are ignored.
     window.setTimeout(() => void checkForUpdate().then((u) => u && showUpdateBanner(u)).catch(() => undefined), 4000);
-  } else if (state.settings?.mobile) {
+  } else if (state.settings?.mobile && !state.settings.web) {
     // Sideloaded Android build: at most one release lookup a day, silent on failure.
     const current = state.settings.version;
     window.setTimeout(() => void backgroundCheck(current).then((r) => r && showReleaseBanner(r)).catch(() => undefined), 4000);

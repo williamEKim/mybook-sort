@@ -661,4 +661,72 @@ mod tests {
             assert_eq!(normalize_format(raw), want, "{raw}");
         }
     }
+
+    /// The browser build (src/library.ts) is tested against the same files, so CSV exported on one
+    /// platform imports identically on every other.
+    #[test]
+    fn shared_csv_fixtures_match_expected_records() {
+        let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../tests/fixtures/");
+        for name in ["import-basic", "import-korean-headers"] {
+            let csv = std::fs::read_to_string(format!("{dir}{name}.csv")).unwrap();
+            let exp: serde_json::Value =
+                serde_json::from_str(&std::fs::read_to_string(format!("{dir}{name}.expected.json")).unwrap()).unwrap();
+            let db = Db::open_in_memory().unwrap();
+            let summary = db.import_csv(&csv).unwrap();
+            assert_eq!(summary.added as u64, exp["added"].as_u64().unwrap(), "{name}: added");
+            assert_eq!(summary.skipped as u64, exp["skipped"].as_u64().unwrap(), "{name}: skipped");
+            let mut got: Vec<serde_json::Value> = db
+                .list(false)
+                .unwrap()
+                .iter()
+                .map(|b| {
+                    serde_json::json!({
+                        "title": b.title, "author": b.author, "publisher": b.publisher,
+                        "tags": b.tags, "description": b.description, "format": b.format,
+                    })
+                })
+                .collect();
+            let key = |v: &serde_json::Value| v["title"].as_str().unwrap().to_string();
+            got.sort_by_key(key);
+            let mut want = exp["books"].as_array().unwrap().clone();
+            want.sort_by_key(key);
+            assert_eq!(got, want, "{name}: records");
+        }
+    }
+
+    #[test]
+    fn shared_fixture_without_title_and_author_columns_is_rejected() {
+        let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../tests/fixtures/");
+        let csv = std::fs::read_to_string(format!("{dir}import-missing-columns.csv")).unwrap();
+        let err = Db::open_in_memory().unwrap().import_csv(&csv).unwrap_err();
+        assert!(err.to_string().contains("CSV needs at least 'title' and 'author' columns"), "{err}");
+    }
+
+    /// `tests/fixtures/export-golden.csv` is what the desktop/Android export writes for the records in
+    /// import-basic.expected.json (newest first = list order). The browser build must write the same
+    /// bytes. Regenerate with `UPDATE_FIXTURES=1 cargo test -p mybooksort-core golden`.
+    #[test]
+    fn export_matches_shared_golden_file() {
+        let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../tests/fixtures/");
+        let exp: serde_json::Value =
+            serde_json::from_str(&std::fs::read_to_string(format!("{dir}import-basic.expected.json")).unwrap()).unwrap();
+        let db = Db::open_in_memory().unwrap();
+        for b in exp["books"].as_array().unwrap().iter().rev() {
+            db.add(&BookInput {
+                title: b["title"].as_str().unwrap().into(),
+                author: b["author"].as_str().unwrap().into(),
+                publisher: b["publisher"].as_str().unwrap().into(),
+                tags: b["tags"].as_array().unwrap().iter().map(|t| t.as_str().unwrap().to_string()).collect(),
+                description: b["description"].as_str().unwrap().into(),
+                format: b["format"].as_str().unwrap().into(),
+            })
+            .unwrap();
+        }
+        let out = db.export_csv().unwrap();
+        let path = format!("{dir}export-golden.csv");
+        if std::env::var("UPDATE_FIXTURES").is_ok() {
+            std::fs::write(&path, &out).unwrap();
+        }
+        assert_eq!(out, std::fs::read_to_string(&path).unwrap());
+    }
 }

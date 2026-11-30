@@ -1,0 +1,8 @@
+{
+  "added": 2,
+  "skipped": 0,
+  "books": [
+    { "title": "=위험한 제목", "author": "저자A", "publisher": "", "tags": [], "description": "", "format": "physical" },
+    { "title": "사피엔스", "author": "유발 하라리", "publisher": "김영사", "tags": ["역사", "인류"], "description": "인류사, 한 권으로", "format": "ebook" }
+  ]
+}

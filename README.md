@@ -5,7 +5,7 @@ A small desktop app to keep a searchable record of your books and documents: phy
 - **Fields:** title, author, publisher, hashtags, short description, format (physical book / e-book / e-doc). Only title and author are required.
 - **Search:** one box, filters as you type, highlights what matched and where. Typos, accents and Korean initial consonants (초성) are handled. See [Search](#search).
 - **Safe delete:** "Delete" moves a record to the Trash (with Undo). "Delete forever" only works from the Trash.
-- **Your data stays local:** no account, no cloud. The only network request is a version check against GitHub Releases (desktop: the updater; Android: a once-a-day lookup you can switch off in Settings). Nothing from your records is ever sent.
+- **Your data stays local:** no account, no cloud. The only network request is a version check against GitHub Releases (desktop: the updater; Android: a once-a-day lookup you can switch off in Settings). Nothing from your records is ever sent. (The browser version is served as static files from Vercel, which keeps ordinary request logs such as IP addresses; your records stay in your browser.)
 - **English and Korean UI**, switchable in Settings. More languages are one file each ([Adding a language](#adding-a-language)).
 - **CSV export and import** for backups and for moving data in from a spreadsheet.
 - **Choose where the library lives** (Settings → Library folder).
@@ -29,6 +29,16 @@ On Android the app cannot install updates itself. With **Settings → Notify me 
 **Optional: automatic updates with [Obtainium](https://obtainium.imranr.dev/).** Obtainium is an open-source app that installs and updates apps straight from GitHub releases. Install it, tap **Add app**, paste `https://github.com/williamEKim/mybook-sort`, and install. It then tells you about each new release and updates the app in place. If you use it, you can turn the in-app notification off.
 
 Records are stored only on the phone. Use **Settings → Export CSV** to back up or to move records to another device, and **Import CSV** on the other side.
+
+### iPhone / iPad (web app)
+
+There is no App Store app yet. The browser version works offline once installed:
+
+1. Open <https://mybooksort.wkim.dev> in **Safari**.
+2. Tap **Share**, then **Add to Home Screen**, and open mybooksort from the new icon. Always use that icon: records saved in a Safari tab live in a different place than the Home Screen app and are not carried over.
+3. Records are stored inside the browser on your phone. A browser can clear a site's data (low storage, removing the app icon), so use **Settings → Export CSV** now and then; the app reminds you after a week. **Import CSV** restores the file, and the same CSV works in the desktop and Android apps.
+
+The page also works in desktop browsers and on Android (Chrome: menu → Install app). New versions install in the background and the app shows a **Reload** banner when one is ready.
 
 ### First launch (the app is not code-signed)
 

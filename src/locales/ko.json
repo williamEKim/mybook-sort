@@ -115,5 +115,17 @@
   "help.note": "대소문자와 악센트를 구분하지 않으며, 긴 단어의 사소한 오타는 허용합니다.",
   "update.openRelease": "릴리스 페이지 열기",
   "settings.notifyUpdates": "새 버전 알림",
-  "settings.notifyUpdates.hint": "하루에 한 번 GitHub에서 새 릴리스를 확인합니다. 요청 자체 외에 보내는 데이터는 없습니다."
+  "settings.notifyUpdates.hint": "하루에 한 번 GitHub에서 새 릴리스를 확인합니다. 요청 자체 외에 보내는 데이터는 없습니다.",
+  "settings.storage.web": "기록은 서버가 아니라 이 기기의 이 브라우저에 저장됩니다. 브라우저가 사이트 데이터를 지울 수 있으니 CSV 백업을 가끔 내보내 두세요.",
+  "settings.downloaded": "CSV를 내려받았습니다.",
+  "update.ready": "새 버전이 준비되었습니다.",
+  "update.reload": "새로고침",
+  "backup.nudge": "{days}일째 기록을 백업하지 않았습니다. 브라우저가 데이터를 지워도 안전하도록 CSV로 내보내 두세요.",
+  "backup.now": "지금 백업",
+  "backup.done": "백업했습니다.",
+  "settings.backup.never": "아직 백업한 적이 없습니다.",
+  "settings.backup.last": "마지막 백업: {date}",
+  "settings.persist.on": "브라우저에 이 데이터를 지우지 말라고 요청했고 허용되었습니다.",
+  "settings.persist.off": "저장 공간이 부족하면 브라우저가 이 데이터를 지울 수 있습니다. 정기적으로 백업하세요.",
+  "install.hint": "기록을 안전하게 쓰려면 홈 화면에 추가하세요. 공유 버튼을 누르고 ‘홈 화면에 추가’를 고른 뒤 홈 화면의 아이콘으로 여세요. 이 브라우저 탭에 저장한 기록은 홈 화면 앱으로 옮겨지지 않으니, 이미 입력했다면 먼저 CSV로 내보내세요."
 }

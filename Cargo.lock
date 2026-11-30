@@ -2251,7 +2251,7 @@ dependencies = [
 
 [[package]]
 name = "mybooksort"
-version = "0.3.1"
+version = "0.3.3"
 dependencies = [
  "mybooksort-core",
  "rfd",
@@ -2271,6 +2271,7 @@ dependencies = [
  "csv",
  "rusqlite",
  "serde",
+ "serde_json",
  "tempfile",
  "thiserror 2.0.21",
 ]
