@@ -90,10 +90,42 @@ pub struct BookInput {
     pub format: String,
 }
 
+/// What an import does with a row that matches an existing live record (same title + author,
+/// case-insensitive).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ImportMode {
+    /// Leave the existing record alone.
+    Skip,
+    /// Add the CSV's tags to the existing ones and fill publisher, description and format only
+    /// where the existing record has none.
+    Merge,
+    /// Replace publisher, description, format and tags with the CSV's non-empty values.
+    Overwrite,
+}
+
+/// What the rows of a CSV would do, before anything is written.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ImportPreview {
+    /// Rows that would become new records.
+    pub new: usize,
+    /// Rows that match an existing live record.
+    pub existing: usize,
+    /// Rows ignored in every mode: no title/author, or a repeat of an earlier row.
+    pub ignored: usize,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ImportSummary {
     pub added: usize,
+    /// Existing records changed by `Merge` / `Overwrite`.
+    pub updated: usize,
+    /// Existing records that `Merge` / `Overwrite` found nothing to change in.
+    pub unchanged: usize,
+    /// Rows ignored: no title/author, a repeat of an earlier row, or (in `Skip` mode) a duplicate
+    /// of an existing record.
     pub skipped: usize,
 }
 
@@ -175,6 +207,65 @@ fn row_to_book(row: &Row) -> rusqlite::Result<Book> {
         updated_at: row.get("updated_at")?,
         deleted_at: row.get("deleted_at")?,
     })
+}
+
+#[derive(Default)]
+struct ImportPlan {
+    adds: Vec<BookInput>,
+    updates: Vec<(i64, BookInput)>,
+    /// Rows that matched an existing record and (merge/overwrite) changed nothing.
+    unchanged: usize,
+    /// Rows that matched an existing record, whatever the mode did with them.
+    matched: usize,
+    /// Rows ignored in every mode.
+    ignored: usize,
+}
+
+fn book_input(b: &Book) -> BookInput {
+    BookInput {
+        title: b.title.clone(),
+        author: b.author.clone(),
+        publisher: b.publisher.clone(),
+        tags: b.tags.clone(),
+        description: b.description.clone(),
+        format: b.format.clone(),
+    }
+}
+
+/// The record an existing `book` becomes when CSV row `row` (already cleaned) is imported in
+/// `Merge` or `Overwrite` mode. Title and author identify the record and are never changed.
+fn merge_input(book: &Book, row: &BookInput, mode: ImportMode) -> BookInput {
+    let mut out = book_input(book);
+    match mode {
+        ImportMode::Overwrite => {
+            if !row.publisher.is_empty() {
+                out.publisher = row.publisher.clone();
+            }
+            if !row.description.is_empty() {
+                out.description = row.description.clone();
+            }
+            if !row.format.is_empty() {
+                out.format = row.format.clone();
+            }
+            if !row.tags.is_empty() {
+                out.tags = row.tags.clone();
+            }
+        }
+        ImportMode::Merge => {
+            if out.publisher.is_empty() {
+                out.publisher = row.publisher.clone();
+            }
+            if out.description.is_empty() {
+                out.description = row.description.clone();
+            }
+            if out.format.is_empty() {
+                out.format = row.format.clone();
+            }
+            out.tags = normalize_tags(out.tags.iter().chain(row.tags.iter()));
+        }
+        ImportMode::Skip => {}
+    }
+    out
 }
 
 fn dedupe_key(title: &str, author: &str) -> String {
@@ -341,9 +432,8 @@ impl Db {
         Ok(out)
     }
 
-    /// Imports records from CSV text. Rows without title/author and rows that duplicate an
-    /// existing live record (same title + author, case-insensitive) are skipped.
-    pub fn import_csv(&self, text: &str) -> Result<ImportSummary> {
+    /// Reads CSV text into rows and decides, per row, what `mode` does with it.
+    fn plan_import(&self, text: &str, mode: ImportMode) -> Result<ImportPlan> {
         let text = text.trim_start_matches('\u{feff}');
         let mut rdr = csv::ReaderBuilder::new().flexible(true).from_reader(text.as_bytes());
         let headers: Vec<String> = rdr
@@ -367,20 +457,20 @@ impl Db {
         let ci_desc = find(&["description", "shortdescription", "설명"]);
         let ci_fmt = find(&["format", "형식"]);
 
-        let mut seen: std::collections::HashSet<String> = self
+        let existing: std::collections::HashMap<String, Book> = self
             .list(false)?
-            .iter()
-            .map(|b| dedupe_key(&b.title, &b.author))
+            .into_iter()
+            .map(|b| (dedupe_key(&b.title, &b.author), b))
             .collect();
+        let mut seen: std::collections::HashSet<String> = std::collections::HashSet::new();
 
-        let mut summary = ImportSummary { added: 0, skipped: 0 };
-        let tx = self.conn.unchecked_transaction()?;
+        let mut plan = ImportPlan::default();
         for rec in rdr.records() {
             let rec = rec?;
             let cell = |i: Option<usize>| {
                 i.and_then(|i| rec.get(i)).map(csv_unsafe).unwrap_or_default()
             };
-            let input = BookInput {
+            let raw = BookInput {
                 title: cell(Some(ci_title)),
                 author: cell(Some(ci_author)),
                 publisher: cell(ci_pub),
@@ -391,18 +481,60 @@ impl Db {
                 description: cell(ci_desc),
                 format: cell(ci_fmt),
             };
-            if input.title.trim().is_empty()
-                || input.author.trim().is_empty()
-                || !seen.insert(dedupe_key(&input.title, &input.author))
-            {
-                summary.skipped += 1;
+            let Ok(input) = clean_input(&raw) else {
+                plan.ignored += 1;
+                continue;
+            };
+            let key = dedupe_key(&input.title, &input.author);
+            if !seen.insert(key.clone()) {
+                plan.ignored += 1;
                 continue;
             }
-            self.add(&input)?;
-            summary.added += 1;
+            match existing.get(&key) {
+                None => plan.adds.push(input),
+                Some(book) => {
+                    plan.matched += 1;
+                    match mode {
+                        ImportMode::Skip => {}
+                        ImportMode::Merge | ImportMode::Overwrite => {
+                            let merged = merge_input(book, &input, mode);
+                            if merged == book_input(book) {
+                                plan.unchanged += 1;
+                            } else {
+                                plan.updates.push((book.id, merged));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Ok(plan)
+    }
+
+    /// Counts what importing `text` would do, without changing anything.
+    pub fn preview_import(&self, text: &str) -> Result<ImportPreview> {
+        let plan = self.plan_import(text, ImportMode::Skip)?;
+        Ok(ImportPreview { new: plan.adds.len(), existing: plan.matched, ignored: plan.ignored })
+    }
+
+    /// Imports records from CSV text. Rows without title/author and repeats of an earlier row are
+    /// always skipped; `mode` says what happens to rows that match an existing live record.
+    pub fn import_csv(&self, text: &str, mode: ImportMode) -> Result<ImportSummary> {
+        let plan = self.plan_import(text, mode)?;
+        let tx = self.conn.unchecked_transaction()?;
+        for input in &plan.adds {
+            self.add(input)?;
+        }
+        for (id, input) in &plan.updates {
+            self.update(*id, input)?;
         }
         tx.commit()?;
-        Ok(summary)
+        Ok(ImportSummary {
+            added: plan.adds.len(),
+            updated: plan.updates.len(),
+            unchanged: plan.unchanged,
+            skipped: plan.ignored + if mode == ImportMode::Skip { plan.matched } else { 0 },
+        })
     }
 
     /// Makes `new_dir` the library location. If `new_dir` already holds a library it is left
@@ -524,8 +656,8 @@ mod tests {
         assert!(csv.contains("'=SUM(A1)"), "formula must be neutralised");
 
         let db2 = Db::open_in_memory().unwrap();
-        let s = db2.import_csv(&csv).unwrap();
-        assert_eq!(s, ImportSummary { added: 1, skipped: 0 });
+        let s = db2.import_csv(&csv, ImportMode::Skip).unwrap();
+        assert_eq!(s, ImportSummary { added: 1, updated: 0, unchanged: 0, skipped: 0 });
         let b = &db2.list(false).unwrap()[0];
         assert_eq!(b.title, "=SUM(A1)");
         assert_eq!(b.author, "한강");
@@ -534,19 +666,172 @@ mod tests {
         assert_eq!(b.format, "physical");
 
         // Importing the same file again skips the duplicate.
-        assert_eq!(db2.import_csv(&csv).unwrap(), ImportSummary { added: 0, skipped: 1 });
+        assert_eq!(db2.import_csv(&csv, ImportMode::Skip).unwrap(), ImportSummary { added: 0, updated: 0, unchanged: 0, skipped: 1 });
     }
 
     #[test]
     fn csv_import_flexible_headers_and_errors() {
         let db = Db::open_in_memory().unwrap();
         let s = db
-            .import_csv("Title,Author,Hashtag,Format\nDune,Frank Herbert,\"#scifi, classic\",e-book\n,nobody,,\n")
+            .import_csv("Title,Author,Hashtag,Format\nDune,Frank Herbert,\"#scifi, classic\",e-book\n,nobody,,\n", ImportMode::Skip)
             .unwrap();
-        assert_eq!(s, ImportSummary { added: 1, skipped: 1 });
+        assert_eq!(s, ImportSummary { added: 1, updated: 0, unchanged: 0, skipped: 1 });
         let b = &db.list(false).unwrap()[0];
         assert_eq!((b.tags.clone(), b.format.as_str()), (vec!["scifi".to_string(), "classic".to_string()], "ebook"));
-        assert!(matches!(db.import_csv("foo,bar\n1,2\n"), Err(Error::Invalid(_))));
+        assert!(matches!(db.import_csv("foo,bar\n1,2\n", ImportMode::Skip), Err(Error::Invalid(_))));
+    }
+
+    fn seeded() -> Db {
+        let db = Db::open_in_memory().unwrap();
+        db.add(&BookInput {
+            publisher: "Old Pub".into(),
+            tags: vec!["a".into(), "b".into()],
+            description: "keep me".into(),
+            format: "physical".into(),
+            ..input("Dune", "Frank Herbert")
+        })
+        .unwrap();
+        db.add(&input("Empty", "Nobody")).unwrap();
+        db
+    }
+
+    const UPDATE_CSV: &str = "title,author,publisher,tags,description,format\n\
+        dune,FRANK HERBERT,New Pub,#B #c,csv desc,ebook\n\
+        Empty,Nobody,Pub2,#x,fills in,edoc\n\
+        Brand New,Someone,,,,\n\
+        Dune,Frank Herbert,again,,,\n\
+        ,missing title,,,,\n";
+
+    fn find(db: &Db, title: &str) -> Book {
+        db.list(false).unwrap().into_iter().find(|b| b.title == title).unwrap()
+    }
+
+    #[test]
+    fn preview_counts_new_existing_and_ignored() {
+        let p = seeded().preview_import(UPDATE_CSV).unwrap();
+        assert_eq!(p, ImportPreview { new: 1, existing: 2, ignored: 2 });
+    }
+
+    #[test]
+    fn import_skip_leaves_existing_records_alone() {
+        let db = seeded();
+        let s = db.import_csv(UPDATE_CSV, ImportMode::Skip).unwrap();
+        assert_eq!(s, ImportSummary { added: 1, updated: 0, unchanged: 0, skipped: 4 });
+        let d = find(&db, "Dune");
+        assert_eq!((d.publisher.as_str(), d.tags.clone(), d.format.as_str()), ("Old Pub", vec!["a".to_string(), "b".to_string()], "physical"));
+    }
+
+    #[test]
+    fn import_merge_adds_tags_and_fills_only_empty_fields() {
+        let db = seeded();
+        let s = db.import_csv(UPDATE_CSV, ImportMode::Merge).unwrap();
+        assert_eq!(s, ImportSummary { added: 1, updated: 2, unchanged: 0, skipped: 2 });
+        let d = find(&db, "Dune");
+        assert_eq!(d.title, "Dune", "title and author keep the existing spelling");
+        assert_eq!(d.publisher, "Old Pub");
+        assert_eq!(d.description, "keep me");
+        assert_eq!(d.format, "physical");
+        assert_eq!(d.tags, vec!["a", "b", "c"], "B is a duplicate of b and is dropped");
+        let e = find(&db, "Empty");
+        assert_eq!((e.publisher.as_str(), e.description.as_str(), e.format.as_str()), ("Pub2", "fills in", "edoc"));
+        assert_eq!(e.tags, vec!["x"]);
+    }
+
+    #[test]
+    fn import_overwrite_replaces_with_non_empty_csv_values() {
+        let db = seeded();
+        let s = db.import_csv(UPDATE_CSV, ImportMode::Overwrite).unwrap();
+        assert_eq!(s, ImportSummary { added: 1, updated: 2, unchanged: 0, skipped: 2 });
+        let d = find(&db, "Dune");
+        assert_eq!(d.title, "Dune");
+        assert_eq!((d.publisher.as_str(), d.description.as_str(), d.format.as_str()), ("New Pub", "csv desc", "ebook"));
+        assert_eq!(d.tags, vec!["B", "c"]);
+
+        // Empty CSV cells never erase what is there.
+        let db = seeded();
+        db.import_csv("title,author,publisher,tags\nDune,Frank Herbert,,\n", ImportMode::Overwrite).unwrap();
+        let d = find(&db, "Dune");
+        assert_eq!((d.publisher.as_str(), d.tags.clone(), d.description.as_str()), ("Old Pub", vec!["a".to_string(), "b".to_string()], "keep me"));
+    }
+
+    #[test]
+    fn import_update_modes_report_unchanged_and_keep_identity() {
+        let db = seeded();
+        let before = find(&db, "Dune");
+        let same = "title,author,publisher,tags\nDune,Frank Herbert,Old Pub,#a #b\n";
+        for mode in [ImportMode::Merge, ImportMode::Overwrite] {
+            let s = db.import_csv(same, mode).unwrap();
+            assert_eq!(s, ImportSummary { added: 0, updated: 0, unchanged: 1, skipped: 0 }, "{mode:?}");
+        }
+        db.import_csv("title,author,tags\nDune,Frank Herbert,#z\n", ImportMode::Merge).unwrap();
+        let after = find(&db, "Dune");
+        assert_eq!((after.id, after.uid.clone(), after.created_at), (before.id, before.uid.clone(), before.created_at));
+        assert!(after.updated_at >= before.updated_at);
+    }
+
+    #[test]
+    fn import_update_modes_ignore_trashed_records() {
+        let db = seeded();
+        db.trash(find(&db, "Dune").id).unwrap();
+        let s = db.import_csv("title,author,tags\nDune,Frank Herbert,#new\n", ImportMode::Merge).unwrap();
+        assert_eq!(s, ImportSummary { added: 1, updated: 0, unchanged: 0, skipped: 0 });
+    }
+
+    /// Import modes against shared fixtures (tests/fixtures/import-update.*); src/library.ts is tested
+    /// against the same files. Regenerate with `UPDATE_FIXTURES=1 cargo test -p mybooksort-core shared_update`.
+    #[test]
+    fn shared_update_fixtures_match_expected_results() {
+        let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../tests/fixtures/");
+        let csv = std::fs::read_to_string(format!("{dir}import-update.csv")).unwrap();
+        let existing: Vec<serde_json::Value> =
+            serde_json::from_str(&std::fs::read_to_string(format!("{dir}import-update.existing.json")).unwrap()).unwrap();
+        let seed = || {
+            let db = Db::open_in_memory().unwrap();
+            for b in &existing {
+                db.add(&BookInput {
+                    title: b["title"].as_str().unwrap().into(),
+                    author: b["author"].as_str().unwrap().into(),
+                    publisher: b["publisher"].as_str().unwrap().into(),
+                    tags: b["tags"].as_array().unwrap().iter().map(|t| t.as_str().unwrap().to_string()).collect(),
+                    description: b["description"].as_str().unwrap().into(),
+                    format: b["format"].as_str().unwrap().into(),
+                })
+                .unwrap();
+            }
+            db
+        };
+        let books = |db: &Db| {
+            let mut v: Vec<serde_json::Value> = db
+                .list(false)
+                .unwrap()
+                .iter()
+                .map(|b| {
+                    serde_json::json!({
+                        "title": b.title, "author": b.author, "publisher": b.publisher,
+                        "tags": b.tags, "description": b.description, "format": b.format,
+                    })
+                })
+                .collect();
+            v.sort_by_key(|x| x["title"].as_str().unwrap().to_string());
+            v
+        };
+        let mut out = serde_json::Map::new();
+        out.insert("preview".into(), serde_json::to_value(seed().preview_import(&csv).unwrap()).unwrap());
+        for (name, mode) in [("skip", ImportMode::Skip), ("merge", ImportMode::Merge), ("overwrite", ImportMode::Overwrite)] {
+            let db = seed();
+            let summary = db.import_csv(&csv, mode).unwrap();
+            out.insert(
+                name.into(),
+                serde_json::json!({ "summary": serde_json::to_value(summary).unwrap(), "books": books(&db) }),
+            );
+        }
+        let out = serde_json::Value::Object(out);
+        let path = format!("{dir}import-update.expected.json");
+        if std::env::var("UPDATE_FIXTURES").is_ok() {
+            std::fs::write(&path, serde_json::to_string_pretty(&out).unwrap() + "\n").unwrap();
+        }
+        let want: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+        assert_eq!(out, want);
     }
 
     #[test]
@@ -672,7 +957,7 @@ mod tests {
             let exp: serde_json::Value =
                 serde_json::from_str(&std::fs::read_to_string(format!("{dir}{name}.expected.json")).unwrap()).unwrap();
             let db = Db::open_in_memory().unwrap();
-            let summary = db.import_csv(&csv).unwrap();
+            let summary = db.import_csv(&csv, ImportMode::Skip).unwrap();
             assert_eq!(summary.added as u64, exp["added"].as_u64().unwrap(), "{name}: added");
             assert_eq!(summary.skipped as u64, exp["skipped"].as_u64().unwrap(), "{name}: skipped");
             let mut got: Vec<serde_json::Value> = db
@@ -698,7 +983,7 @@ mod tests {
     fn shared_fixture_without_title_and_author_columns_is_rejected() {
         let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../tests/fixtures/");
         let csv = std::fs::read_to_string(format!("{dir}import-missing-columns.csv")).unwrap();
-        let err = Db::open_in_memory().unwrap().import_csv(&csv).unwrap_err();
+        let err = Db::open_in_memory().unwrap().import_csv(&csv, ImportMode::Skip).unwrap_err();
         assert!(err.to_string().contains("CSV needs at least 'title' and 'author' columns"), "{err}");
     }
 

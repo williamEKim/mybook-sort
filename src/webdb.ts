@@ -6,7 +6,7 @@
 
 import { cleanInput, exportCsvText, newUid, planImport, sortLive, sortTrash } from "./library";
 import type { Api } from "./api";
-import type { Book, BookInput, ImportSummary, Settings } from "./types";
+import type { Book, BookInput, ImportPreview, ImportSummary, Settings } from "./types";
 
 const DB_NAME = "mybooksort";
 const DB_VERSION = 1;
@@ -171,21 +171,40 @@ export function createWebApi(factory: IDBFactory = indexedDB): Api {
     chooseDataDir: unavailable,
     resetDataDir: unavailable,
     exportCsv: unavailable,
-    importCsv: unavailable,
+    pickCsv: unavailable,
 
     exportCsvText: () =>
       transact<string>("readonly", (s, done, fail) => getAll(s, fail, (all) => done(exportCsvText(sortLive(all.filter((b) => b.deletedAt === null)))))),
 
-    importCsvText: (text): Promise<ImportSummary> =>
+    previewImportCsv: (text): Promise<ImportPreview> =>
+      transact<ImportPreview>("readonly", (s, done, fail) =>
+        getAll(s, fail, (all) => {
+          const plan = planImport(text, all.filter((b) => b.deletedAt === null), "skip");
+          done({ new: plan.adds.length, existing: plan.matched, ignored: plan.ignored });
+        }),
+      ),
+
+    importCsvText: (text, mode): Promise<ImportSummary> =>
       transact<ImportSummary>("readwrite", (s, done, fail) =>
         getAll(s, fail, (all) => {
-          const { inputs, skipped } = planImport(text, all.filter((b) => b.deletedAt === null));
+          const live = all.filter((b) => b.deletedAt === null);
+          const plan = planImport(text, live, mode);
+          const byId = new Map(live.map((b) => [b.id, b]));
           const now = Date.now();
-          for (const i of inputs) {
+          for (const i of plan.adds) {
             const r = s.add({ ...i, uid: newUid(), createdAt: now, updatedAt: now, deletedAt: null });
             r.onerror = () => fail(r.error);
           }
-          done({ added: inputs.length, skipped });
+          for (const u of plan.updates) {
+            const r = s.put({ ...byId.get(u.id)!, ...u.input, updatedAt: now });
+            r.onerror = () => fail(r.error);
+          }
+          done({
+            added: plan.adds.length,
+            updated: plan.updates.length,
+            unchanged: plan.unchanged,
+            skipped: plan.ignored + (mode === "skip" ? plan.matched : 0),
+          });
         }),
       ),
   };

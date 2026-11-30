@@ -59,10 +59,10 @@ describe("shared CSV fixtures (also run by the Rust core tests)", () => {
   for (const name of ["import-basic", "import-korean-headers"]) {
     it(`${name}.csv imports to the expected records`, () => {
       const exp = expected(`${name}.expected.json`);
-      const plan = planImport(fixture(`${name}.csv`), []);
-      expect(plan.inputs.length).toBe(exp.added);
-      expect(plan.skipped).toBe(exp.skipped);
-      expect([...plan.inputs].sort(byTitle)).toEqual(exp.books);
+      const plan = planImport(fixture(`${name}.csv`), [], "skip");
+      expect(plan.adds.length).toBe(exp.added);
+      expect(plan.ignored).toBe(exp.skipped);
+      expect([...plan.adds].sort(byTitle)).toEqual(exp.books);
     });
   }
   it("writes exactly the bytes the Rust export writes (export-golden.csv)", () => {
@@ -72,12 +72,65 @@ describe("shared CSV fixtures (also run by the Rust core tests)", () => {
     expect(exportCsvText(books)).toBe(fixture("export-golden.csv"));
   });
   it("imports the Rust export back to the same records", () => {
-    const plan = planImport(fixture("export-golden.csv"), []);
-    expect([...plan.inputs].sort(byTitle)).toEqual(expected("import-basic.expected.json").books);
-    expect(plan.skipped).toBe(0);
+    const plan = planImport(fixture("export-golden.csv"), [], "skip");
+    expect([...plan.adds].sort(byTitle)).toEqual(expected("import-basic.expected.json").books);
+    expect(plan.ignored).toBe(0);
   });
   it("rejects a file without title and author columns", () => {
-    expect(() => planImport(fixture("import-missing-columns.csv"), [])).toThrow("CSV needs at least 'title' and 'author' columns");
+    expect(() => planImport(fixture("import-missing-columns.csv"), [], "skip")).toThrow("CSV needs at least 'title' and 'author' columns");
+  });
+});
+
+describe("import modes (shared fixtures import-update.*)", () => {
+  type Fields = Pick<Book, "title" | "author" | "publisher" | "tags" | "description" | "format">;
+  const exp = JSON.parse(fixture("import-update.expected.json")) as {
+    preview: { new: number; existing: number; ignored: number };
+    [mode: string]: unknown;
+  } & Record<"skip" | "merge" | "overwrite", { summary: { added: number; updated: number; unchanged: number; skipped: number }; books: Fields[] }>;
+  const seedBooks = JSON.parse(fixture("import-update.existing.json")) as Fields[];
+  const csv = fixture("import-update.csv");
+  const seed = async (api: Api) => {
+    for (const b of seedBooks) await api.addBook(b);
+  };
+  const snapshot = async (api: Api) => (await api.listBooks(false)).map(fields).sort(byTitle);
+
+  it("previews new / existing / ignored rows", async () => {
+    const api = freshApi();
+    await seed(api);
+    expect(await api.previewImportCsv(csv)).toEqual(exp.preview);
+    expect(await snapshot(api)).toEqual([...seedBooks].sort(byTitle));
+  });
+
+  for (const mode of ["skip", "merge", "overwrite"] as const) {
+    it(`${mode} gives the same summary and records as the Rust core`, async () => {
+      const api = freshApi();
+      await seed(api);
+      const sum = await api.importCsvText(csv, mode);
+      expect(sum).toEqual(exp[mode].summary);
+      expect(await snapshot(api)).toEqual(exp[mode].books);
+    });
+  }
+
+  it("updates keep id, uid and creation time, and bump the edit time", async () => {
+    const api = freshApi();
+    const before = await api.addBook(input("Dune", "Frank Herbert", { tags: ["a"] }));
+    await new Promise((r) => setTimeout(r, 3));
+    await api.importCsvText("title,author,tags\nDune,Frank Herbert,#z\n", "merge");
+    const [after] = await api.listBooks(false);
+    expect([after.id, after.uid, after.createdAt]).toEqual([before.id, before.uid, before.createdAt]);
+    expect(after.updatedAt).toBeGreaterThan(before.updatedAt);
+    expect(after.tags).toEqual(["a", "z"]);
+  });
+
+  it("ignores trashed records and never erases values with empty cells", async () => {
+    const api = freshApi();
+    const trashed = await api.addBook(input("Old", "X"));
+    await api.trashBook(trashed.id);
+    await api.addBook(input("Keep", "Y", { publisher: "P", tags: ["t"], description: "d", format: "ebook" }));
+    const sum = await api.importCsvText("title,author,publisher,tags\nOld,X,,#n\nKeep,Y,,\n", "overwrite");
+    expect(sum).toEqual({ added: 1, updated: 0, unchanged: 1, skipped: 0 });
+    const keep = (await api.listBooks(false)).find((b) => b.title === "Keep")!;
+    expect(fields(keep)).toEqual({ title: "Keep", author: "Y", publisher: "P", tags: ["t"], description: "d", format: "ebook" });
   });
 });
 
@@ -135,22 +188,22 @@ describe("IndexedDB api", () => {
   it("imports the shared fixture, skips duplicates, and round-trips through export", async () => {
     const api = freshApi();
     const exp = expected("import-basic.expected.json");
-    expect(await api.importCsvText(fixture("import-basic.csv"))).toEqual({ added: exp.added, skipped: exp.skipped });
+    expect(await api.importCsvText(fixture("import-basic.csv"), "skip")).toEqual({ added: exp.added, updated: 0, unchanged: 0, skipped: exp.skipped });
     expect((await api.listBooks(false)).map(fields).sort(byTitle)).toEqual(exp.books);
     // importing again adds nothing (every row is now a duplicate or invalid)
-    expect(await api.importCsvText(fixture("import-basic.csv"))).toEqual({ added: 0, skipped: exp.added + exp.skipped });
+    expect(await api.importCsvText(fixture("import-basic.csv"), "skip")).toEqual({ added: 0, updated: 0, unchanged: 0, skipped: exp.added + exp.skipped });
 
     const text = await api.exportCsvText();
     expect(text.startsWith("﻿")).toBe(true);
     const other = freshApi();
-    expect(await other.importCsvText(text)).toEqual({ added: exp.added, skipped: 0 });
+    expect(await other.importCsvText(text, "skip")).toEqual({ added: exp.added, updated: 0, unchanged: 0, skipped: 0 });
     expect((await other.listBooks(false)).map(fields).sort(byTitle)).toEqual(exp.books);
   });
 
   it("an import that fails leaves the library unchanged", async () => {
     const api = freshApi();
     await api.addBook(input("Keep", "me"));
-    await expect(api.importCsvText(fixture("import-missing-columns.csv"))).rejects.toThrow("CSV needs at least");
+    await expect(api.importCsvText(fixture("import-missing-columns.csv"), "skip")).rejects.toThrow("CSV needs at least");
     expect((await api.listBooks(false)).map((b) => b.title)).toEqual(["Keep"]);
   });
 
@@ -158,7 +211,7 @@ describe("IndexedDB api", () => {
     const api = freshApi();
     const a = await api.addBook(input("Meditations", "Marcus Aurelius"));
     await api.trashBook(a.id);
-    const r = await api.importCsvText(fixture("import-basic.csv"));
+    const r = await api.importCsvText(fixture("import-basic.csv"), "skip");
     expect(r.added).toBe(6);
   });
 });

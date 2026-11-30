@@ -1,7 +1,7 @@
 //! Tauri shell for mybooksort. All storage logic lives in `mybooksort-core`;
 //! this file only wires it to the UI and remembers where the library is stored.
 
-use mybooksort_core::{Book, BookInput, Db, ImportSummary, DB_FILE_NAME};
+use mybooksort_core::{Book, BookInput, Db, ImportMode, ImportPreview, ImportSummary, DB_FILE_NAME};
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard};
@@ -229,13 +229,10 @@ async fn export_csv(
     }
 }
 
-/// Asks for a CSV file and imports it. `Ok(None)` means the dialog was cancelled.
+/// Asks for a CSV file and returns its text. `Ok(None)` means the dialog was cancelled. The UI
+/// layer then previews the import and calls `import_csv_text` with the chosen mode.
 #[tauri::command]
-async fn import_csv(
-    window: tauri::WebviewWindow,
-    state: State<'_, AppState>,
-    title: Option<String>,
-) -> Result<Option<ImportSummary>, String> {
+async fn pick_csv(window: tauri::WebviewWindow, title: Option<String>) -> Result<Option<String>, String> {
     #[cfg(desktop)]
     {
         let mut dialog = rfd::AsyncFileDialog::new()
@@ -248,12 +245,11 @@ async fn import_csv(
             return Ok(None);
         };
         let bytes = std::fs::read(file.path()).map_err(err)?;
-        let text = String::from_utf8(bytes).map_err(|_| NOT_UTF8.to_string())?;
-        lock(&state.db).import_csv(&text).map(Some).map_err(err)
+        String::from_utf8(bytes).map(Some).map_err(|_| NOT_UTF8.to_string())
     }
     #[cfg(mobile)]
     {
-        let _ = (window, state, title);
+        let _ = (window, title);
         Err(UNSUPPORTED.to_string())
     }
 }
@@ -265,10 +261,16 @@ fn export_csv_text(state: State<'_, AppState>) -> Result<String, String> {
     lock(&state.db).export_csv().map_err(err)
 }
 
-/// Imports CSV text read by the UI layer (mobile file chooser).
+/// Counts what importing CSV text would do, without changing anything.
 #[tauri::command]
-fn import_csv_text(state: State<'_, AppState>, text: String) -> Result<ImportSummary, String> {
-    lock(&state.db).import_csv(&text).map_err(err)
+fn preview_import_csv(state: State<'_, AppState>, text: String) -> Result<ImportPreview, String> {
+    lock(&state.db).preview_import(&text).map_err(err)
+}
+
+/// Imports CSV text read by the UI layer; `mode` says what happens to rows that match an existing record.
+#[tauri::command]
+fn import_csv_text(state: State<'_, AppState>, text: String, mode: ImportMode) -> Result<ImportSummary, String> {
+    lock(&state.db).import_csv(&text, mode).map_err(err)
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -324,8 +326,9 @@ pub fn run() {
             choose_data_dir,
             reset_data_dir,
             export_csv,
-            import_csv,
+            pick_csv,
             export_csv_text,
+            preview_import_csv,
             import_csv_text,
         ])
         .run(tauri::generate_context!())

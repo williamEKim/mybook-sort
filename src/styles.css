@@ -145,6 +145,9 @@ dialog::backdrop { background: var(--backdrop); }
 .inline-warning[hidden] { display: none; }
 input:user-invalid { border-color: var(--danger); }
 .hint { color: var(--muted); font-size: 0.88em; margin: 0 0 0.5333rem; }
+.import-options { display: grid; gap: 0.5333rem; margin-top: 0.9333rem; }
+.import-options .choice { display: grid; gap: 0.2rem; text-align: left; padding: 0.6667rem 0.9333rem; height: auto; }
+.import-options .choice .hint { margin: 0; }
 .path-row { display: flex; gap: 0.5333rem; align-items: center; margin-bottom: 0.5333rem; }
 .path-row code { flex: 1; overflow-wrap: anywhere; background: var(--chip); padding: 0.3333rem 0.6rem; border-radius: 8px; font-size: 0.88em; }
 .form-grid { display: grid; grid-template-columns: max-content 1fr; gap: 0.5333rem 0.8rem; align-items: center; }
@@ -214,17 +217,17 @@ code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
   .card-actions { flex-direction: row; justify-content: flex-end; opacity: 1; }
   .toast { bottom: calc(1rem + var(--inset-bottom)); }
 
-  /* full-screen sheets, except the small confirmation box */
-  dialog:not(#confirm-dialog) {
+  /* full-screen sheets, except the small confirmation and import-choice boxes */
+  dialog:not(#confirm-dialog):not(#import-dialog) {
     width: 100vw; max-width: 100vw; height: 100vh; height: 100dvh; max-height: 100dvh;
     margin: 0; border: 0; border-radius: 0; display: none; flex-direction: column;
     padding-top: var(--inset-top); padding-bottom: var(--inset-bottom);
   }
-  dialog[open]:not(#confirm-dialog) { display: flex; }
-  dialog:not(#confirm-dialog) > form { display: flex; flex-direction: column; }
-  dialog:not(#confirm-dialog) > form, dialog:not(#confirm-dialog) > .dialog-body { flex: 1; min-height: 0; }
-  dialog:not(#confirm-dialog) .dialog-body { max-height: none; padding: 1rem calc(1rem + var(--inset-right)) 0.4rem calc(1rem + var(--inset-left)); }
-  dialog:not(#confirm-dialog) .dialog-actions { padding: 0.7rem calc(1rem + var(--inset-right)) 1rem calc(1rem + var(--inset-left)); }
+  dialog[open]:not(#confirm-dialog):not(#import-dialog) { display: flex; }
+  dialog:not(#confirm-dialog):not(#import-dialog) > form { display: flex; flex-direction: column; }
+  dialog:not(#confirm-dialog):not(#import-dialog) > form, dialog:not(#confirm-dialog):not(#import-dialog) > .dialog-body { flex: 1; min-height: 0; }
+  dialog:not(#confirm-dialog):not(#import-dialog) .dialog-body { max-height: none; padding: 1rem calc(1rem + var(--inset-right)) 0.4rem calc(1rem + var(--inset-left)); }
+  dialog:not(#confirm-dialog):not(#import-dialog) .dialog-actions { padding: 0.7rem calc(1rem + var(--inset-right)) 1rem calc(1rem + var(--inset-left)); }
   .form-grid { grid-template-columns: 1fr; gap: 0.3rem; }
   .form-grid select, .form-grid .dd { margin-bottom: 0.5rem; }
 }

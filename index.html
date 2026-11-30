@@ -192,6 +192,24 @@
       </form>
     </dialog>
 
+    <dialog id="import-dialog">
+      <form method="dialog">
+        <div class="dialog-body">
+          <h2 data-i18n="import.title"></h2>
+          <p id="import-counts"></p>
+          <p id="import-ignored" class="hint" hidden></p>
+          <div class="import-options">
+            <button value="skip" class="choice"><strong data-i18n="import.skip"></strong><span class="hint" data-i18n="import.skip.hint"></span></button>
+            <button value="merge" class="choice"><strong data-i18n="import.merge"></strong><span class="hint" data-i18n="import.merge.hint"></span></button>
+            <button value="overwrite" class="choice"><strong data-i18n="import.overwrite"></strong><span class="hint" data-i18n="import.overwrite.hint"></span></button>
+          </div>
+        </div>
+        <div class="dialog-actions">
+          <button value="cancel" data-i18n="action.cancel"></button>
+        </div>
+      </form>
+    </dialog>
+
     <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
     <script type="module" src="/src/main.ts"></script>
   </body>

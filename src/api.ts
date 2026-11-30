@@ -2,7 +2,7 @@
 // without Tauri) an in-memory/localStorage mock with sample books is used so the UI can still be developed.
 // Production browser builds (the PWA) use IndexedDB instead; in dev, add ?idb=1 to try it.
 
-import type { Book, BookInput, ImportSummary, Relocated, Settings } from "./types";
+import type { Book, BookInput, ImportMode, ImportPreview, ImportSummary, Relocated, Settings } from "./types";
 import { createWebApi } from "./webdb";
 
 export const inTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
@@ -19,10 +19,13 @@ export interface Api {
   chooseDataDir(title: string): Promise<Relocated | null>;
   resetDataDir(): Promise<Relocated>;
   exportCsv(title: string): Promise<string | null>;
-  importCsv(title: string): Promise<ImportSummary | null>;
-  /** Mobile: CSV text in and out; the UI layer deals with sharing and file choosing. */
+  /** Desktop: asks for a CSV file and returns its text; `null` if the dialog was cancelled. */
+  pickCsv(title: string): Promise<string | null>;
+  /** CSV text in and out; the UI layer deals with sharing and file choosing (mobile, browser). */
   exportCsvText(): Promise<string>;
-  importCsvText(text: string): Promise<ImportSummary>;
+  /** Counts what importing `text` would do, without changing anything. */
+  previewImportCsv(text: string): Promise<ImportPreview>;
+  importCsvText(text: string, mode: ImportMode): Promise<ImportSummary>;
 }
 
 async function tauriApi(): Promise<Api> {
@@ -39,9 +42,10 @@ async function tauriApi(): Promise<Api> {
     chooseDataDir: (title) => invoke("choose_data_dir", { title }),
     resetDataDir: () => invoke("reset_data_dir"),
     exportCsv: (title) => invoke("export_csv", { title }),
-    importCsv: (title) => invoke("import_csv", { title }),
+    pickCsv: (title) => invoke("pick_csv", { title }),
     exportCsvText: () => invoke("export_csv_text"),
-    importCsvText: (text) => invoke("import_csv_text", { text }),
+    previewImportCsv: (text) => invoke("preview_import_csv", { text }),
+    importCsvText: (text, mode) => invoke("import_csv_text", { text, mode }),
   };
 }
 
@@ -97,8 +101,9 @@ function mockApi(): Api {
     chooseDataDir: unavailable,
     resetDataDir: unavailable,
     exportCsv: unavailable,
-    importCsv: unavailable,
+    pickCsv: unavailable,
     exportCsvText: unavailable,
+    previewImportCsv: unavailable,
     importCsvText: unavailable,
   };
 }

@@ -1,0 +1,5 @@
+[
+  { "title": "Dune", "author": "Frank Herbert", "publisher": "Old Pub", "tags": ["a", "b"], "description": "keep me", "format": "physical" },
+  { "title": "Empty", "author": "Nobody", "publisher": "", "tags": [], "description": "", "format": "" },
+  { "title": "Untouched", "author": "Nobody", "publisher": "P", "tags": ["t"], "description": "d", "format": "ebook" }
+]
