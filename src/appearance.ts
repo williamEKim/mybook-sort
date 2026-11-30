@@ -59,7 +59,17 @@ export function applyAppearance(): void {
   root.dataset.size = getTextSize();
   root.style.colorScheme = mode;
   syncAndroidSystemBars(mode);
+  syncThemeColor();
 }
+
+/** Browser/PWA build: colour the browser/status bar like the app background (the meta tag only exists there). */
+function syncThemeColor(): void {
+  if (typeof document === "undefined") return;
+  const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+  const bg = meta ? getComputedStyle(document.documentElement).getPropertyValue("--bg").trim() : "";
+  if (meta && bg) meta.content = bg;
+}
+if (typeof window !== "undefined") window.addEventListener("load", syncThemeColor, { once: true });
 
 /** Android shell only: keep status/navigation bar icons readable against the app's own background. */
 function syncAndroidSystemBars(mode: "light" | "dark"): void {

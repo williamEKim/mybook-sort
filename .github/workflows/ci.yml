@@ -19,6 +19,8 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      - run: npm run build:web
+      - run: node scripts/check-web-build.mjs
 
   core:
     # Storage layer has no GUI dependencies, so it is tested on all three desktop OSes.

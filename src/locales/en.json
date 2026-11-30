@@ -117,5 +117,15 @@
   "settings.notifyUpdates": "Notify me about new versions",
   "settings.notifyUpdates.hint": "Checks GitHub once a day for a newer release. Nothing is sent except the request itself.",
   "settings.storage.web": "Your records are stored in this browser on this device, not on a server. Browsers can clear site data, so export a CSV backup now and then.",
-  "settings.downloaded": "CSV downloaded."
+  "settings.downloaded": "CSV downloaded.",
+  "update.ready": "A new version is ready.",
+  "update.reload": "Reload",
+  "backup.nudge": "You haven't backed up your records for {days} days. Export a CSV so they are safe if the browser clears its data.",
+  "backup.now": "Back up now",
+  "backup.done": "Backup saved.",
+  "settings.backup.never": "No backup yet.",
+  "settings.backup.last": "Last backup: {date}",
+  "settings.persist.on": "The browser has been asked to keep this data and has agreed.",
+  "settings.persist.off": "The browser may clear this data when it is short on space. Back up regularly.",
+  "install.hint": "To keep your records safe, add this app to your Home Screen: tap Share, then Add to Home Screen, and open it from there. Records saved in this browser tab are not moved to the Home Screen app, so export a CSV first if you already added some."
 }

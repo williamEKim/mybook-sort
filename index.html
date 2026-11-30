@@ -40,10 +40,17 @@
       </div>
 
       <div id="banner-warning" class="banner warn" hidden><span id="banner-warning-text"></span><button type="button" class="ghost" id="banner-warning-close" data-i18n="action.close"></button></div>
+      <div id="banner-install" class="banner warn" hidden><span data-i18n="install.hint"></span><button type="button" class="ghost" id="banner-install-close" data-i18n="action.close"></button></div>
+      <div id="banner-backup" class="banner info" hidden>
+        <span id="banner-backup-text"></span>
+        <span class="banner-actions"><button type="button" class="primary small" id="banner-backup-now" data-i18n="backup.now"></button>
+        <button type="button" class="ghost" id="banner-backup-later" data-i18n="update.later"></button></span>
+      </div>
       <div id="banner-update" class="banner info" hidden>
         <span id="banner-update-text"></span>
         <span class="banner-actions"><button type="button" class="primary small" id="banner-update-install" data-i18n="update.install"></button>
         <button type="button" class="primary small" id="banner-update-open" data-i18n="update.openRelease" hidden></button>
+        <button type="button" class="primary small" id="banner-update-reload" data-i18n="update.reload" hidden></button>
         <button type="button" class="ghost" id="banner-update-later" data-i18n="update.later"></button></span>
       </div>
 
@@ -134,6 +141,8 @@
           <h3 data-i18n="settings.data"></h3>
           <p class="hint mobile-only no-web" data-i18n="settings.storage.mobile"></p>
           <p class="hint web-only" data-i18n="settings.storage.web"></p>
+          <p class="hint web-only" id="s-backup-status"></p>
+          <p class="hint web-only" id="s-persist"></p>
           <div class="btn-row">
             <button type="button" id="s-export" data-i18n="settings.export"></button>
             <button type="button" id="s-import" data-i18n="settings.import"></button>
