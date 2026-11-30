@@ -64,6 +64,29 @@ jobs:
           releaseName: mybooksort ${{ github.ref_name }}
           releaseBody: |
             See the README for install notes. First launch on macOS/Windows shows an "unidentified developer" warning because the app is not code-signed (details in the README).
+
+            ## How to install
+
+            For `mac`, if there is an alert saying `the file has been damaged ...`
+
+            ```sh
+            xattr -dr com.apple.quarantine /Applications/mybooksort.app
+            ```
+
+            removes quarantine
+
+            For `debian-based Linux` distro, download `.deb` and
+
+            ```sh
+            cd ~/Downloads
+            sudo apt install ./mybooksort_*_amd64.deb
+            ```
+
+            For `iPhone / iPad` there is no App Store app. Use the web version (works offline once installed):
+
+            1. Open https://mybooksort.wkim.dev in **Safari**.
+            2. Tap **Share → Add to Home Screen**, then always open mybooksort from that icon (records saved in a Safari tab are not carried over).
+            3. Records live inside the browser on your phone and iOS can clear them, so use **Settings → Export CSV** now and then. The same CSV imports into the desktop and Android apps.
           releaseDraft: true
           prerelease: false
           includeUpdaterJson: true
