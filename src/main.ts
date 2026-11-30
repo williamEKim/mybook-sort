@@ -611,13 +611,37 @@ async function openSettings() {
 
 /** Mobile export: hand the CSV to the system share sheet, or copy it if sharing files is unavailable. */
 /** Returns true if the file was handed over (shared, downloaded or copied); false if the user cancelled. */
-async function exportCsvMobile(): Promise<boolean> {
+/** Browser build: hands the CSV to the browser as a download (Android: Downloads folder). */
+function downloadCsvFile(file: File) {
+  const url = URL.createObjectURL(file);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = file.name;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
+/**
+ * Mobile/browser export. "share" opens the system share sheet (falling back to a download in a
+ * browser, or the clipboard in the app); "save" always downloads a file (browser build only), which
+ * is the dependable way to keep a copy on the device when the share sheet has no "save" target.
+ */
+async function exportCsvMobile(how: "share" | "save" = "share"): Promise<boolean> {
   const text = await api.exportCsvText();
   const file = new File([text], "mybooksort-export.csv", { type: "text/csv" });
-  if (typeof navigator.canShare === "function" && navigator.canShare({ files: [file] })) {
+  if (how === "share" && typeof navigator.canShare === "function" && navigator.canShare({ files: [file] })) {
     try {
-      // Files only: a title or text makes iOS save an extra text file next to the CSV.
-      await navigator.share({ files: [file] });
+      // iOS: files only, because a title or text makes it save an extra text file next to the CSV.
+      // Android: also pass a subject and a short note, so mail and chat apps that ignore the file
+      // still send something recognizable (the file is attached by apps that accept it).
+      const android = !!state.settings?.web && /android/i.test(navigator.userAgent);
+      await navigator.share(
+        android
+          ? { files: [file], title: "mybooksort", text: `mybooksort CSV backup (${new Date().toISOString().slice(0, 10)})` }
+          : { files: [file] },
+      );
       setSettingsMessage(t("settings.shared"));
       noteBackup();
       return true;
@@ -626,15 +650,7 @@ async function exportCsvMobile(): Promise<boolean> {
     }
   }
   if (state.settings?.web) {
-    // Browser build without file sharing (most desktop browsers): download the file instead.
-    const url = URL.createObjectURL(file);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = file.name;
-    document.body.append(a);
-    a.click();
-    a.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    downloadCsvFile(file);
     setSettingsMessage(t("settings.downloaded"));
     noteBackup();
     return true;
@@ -868,6 +884,9 @@ function wire() {
       .catch((err) => setSettingsMessage(t("toast.error", { error: errorText(err) })));
   });
   $("s-reveal").addEventListener("click", () => void revealLibraryFolder());
+  $("s-save").addEventListener("click", () => {
+    void exportCsvMobile("save").catch((err) => setSettingsMessage(t("toast.error", { error: errorText(err) })));
+  });
   $("s-export").addEventListener("click", () => {
     if (state.settings?.mobile) {
       void exportCsvMobile().catch((err) => setSettingsMessage(t("toast.error", { error: errorText(err) })));

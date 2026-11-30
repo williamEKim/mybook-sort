@@ -84,6 +84,7 @@
   "settings.folder.pick": "서재를 저장할 폴더 선택",
   "settings.data": "백업 및 가져오기",
   "settings.export": "CSV 내보내기…",
+  "settings.save": "CSV 파일로 저장",
   "settings.import": "CSV 가져오기…",
   "settings.export.pick": "서재를 CSV로 내보내기",
   "settings.import.pick": "CSV에서 기록 가져오기",

@@ -84,6 +84,7 @@
   "settings.folder.pick": "Choose a folder for your library",
   "settings.data": "Backup and import",
   "settings.export": "Export CSV…",
+  "settings.save": "Save CSV to device",
   "settings.import": "Import CSV…",
   "settings.export.pick": "Export library as CSV",
   "settings.import.pick": "Import records from CSV",
