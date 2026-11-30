@@ -212,8 +212,13 @@ code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
   .sort .dd-btn { width: 100%; }
   .banner { margin-left: calc(0.7rem + var(--inset-left)); margin-right: calc(0.7rem + var(--inset-right)); flex-wrap: wrap; }
   .tagbar { padding-left: calc(0.7rem + var(--inset-left)); padding-right: calc(0.7rem + var(--inset-right)); }
+  /* tags on a phone: one row that scrolls sideways instead of wrapping into many rows */
+  .tagbar, .chips { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .tagbar::-webkit-scrollbar, .chips::-webkit-scrollbar { display: none; }
+  .tagbar .chip, .chips .chip { flex: none; white-space: nowrap; }
   #main { padding: 0.5rem calc(0.7rem + var(--inset-right)) calc(1.5rem + var(--inset-bottom)) calc(0.7rem + var(--inset-left)); }
-  .card { grid-template-columns: 1fr; gap: 0.5rem; }
+  .card { grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
+  .card > * { min-width: 0; }
   .card-actions { flex-direction: row; justify-content: flex-end; opacity: 1; }
   .toast { bottom: calc(1rem + var(--inset-bottom)); }
 

@@ -224,6 +224,7 @@ function renderTagbar(list: Book[]) {
     }
   }
   const top = [...counts.values()].sort((a, b) => b.n - a.n || collator.compare(a.tag, b.tag)).slice(0, 14);
+  const scrollLeft = bar.scrollLeft;
   bar.textContent = "";
   bar.hidden = top.length === 0;
   const tokens = state.query.split(/\s+/).map((s) => s.toLowerCase());
@@ -232,6 +233,7 @@ function renderTagbar(list: Book[]) {
     const chip = h("button", { type: "button", class: `chip${active ? " active" : ""}`, "data-tag": tag }, `#${tag}`, n > 1 ? ` ${n}` : "");
     bar.append(chip);
   }
+  bar.scrollLeft = scrollLeft; // phones show one scrollable row; keep the position across re-renders
 }
 
 function renderCard(hit: Hit, inTrash: boolean): HTMLElement {
@@ -614,7 +616,8 @@ async function exportCsvMobile(): Promise<boolean> {
   const file = new File([text], "mybooksort-export.csv", { type: "text/csv" });
   if (typeof navigator.canShare === "function" && navigator.canShare({ files: [file] })) {
     try {
-      await navigator.share({ files: [file], title: "mybooksort" });
+      // Files only: a title or text makes iOS save an extra text file next to the CSV.
+      await navigator.share({ files: [file] });
       setSettingsMessage(t("settings.shared"));
       noteBackup();
       return true;
