@@ -115,5 +115,7 @@
   "help.note": "Search ignores case and accents and forgives small typos in longer words.",
   "update.openRelease": "Open release page",
   "settings.notifyUpdates": "Notify me about new versions",
-  "settings.notifyUpdates.hint": "Checks GitHub once a day for a newer release. Nothing is sent except the request itself."
+  "settings.notifyUpdates.hint": "Checks GitHub once a day for a newer release. Nothing is sent except the request itself.",
+  "settings.storage.web": "Your records are stored in this browser on this device, not on a server. Browsers can clear site data, so export a CSV backup now and then.",
+  "settings.downloaded": "CSV downloaded."
 }

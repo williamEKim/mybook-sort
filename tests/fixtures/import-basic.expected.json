@@ -1,0 +1,12 @@
+{
+  "added": 6,
+  "skipped": 3,
+  "books": [
+    { "title": "=SUM(A1)", "author": "Formula Author", "publisher": "", "tags": [], "description": "+cmd", "format": "" },
+    { "title": "Deep Learning", "author": "Ann", "publisher": "", "tags": ["deep", "learning", "ml"], "description": "", "format": "edoc" },
+    { "title": "Meditations", "author": "Marcus Aurelius", "publisher": "Penguin Classics", "tags": ["philosophy", "stoic"], "description": "Notes, on living well", "format": "ebook" },
+    { "title": "Quote \"Title\"", "author": "Some Author", "publisher": "", "tags": ["a", "b"], "description": "line1\nline2", "format": "edoc" },
+    { "title": "Short Row", "author": "Ann2", "publisher": "", "tags": [], "description": "", "format": "" },
+    { "title": "채식주의자", "author": "한강", "publisher": "창비", "tags": ["소설"], "description": "한국 현대 소설.", "format": "physical" }
+  ]
+}

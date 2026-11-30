@@ -132,7 +132,8 @@
 
         <section>
           <h3 data-i18n="settings.data"></h3>
-          <p class="hint mobile-only" data-i18n="settings.storage.mobile"></p>
+          <p class="hint mobile-only no-web" data-i18n="settings.storage.mobile"></p>
+          <p class="hint web-only" data-i18n="settings.storage.web"></p>
           <div class="btn-row">
             <button type="button" id="s-export" data-i18n="settings.export"></button>
             <button type="button" id="s-import" data-i18n="settings.import"></button>
@@ -143,9 +144,9 @@
         <section>
           <h3 data-i18n="settings.about"></h3>
           <p id="s-version"></p>
-          <label class="switch-row mobile-only"><input type="checkbox" id="s-notify" /><span data-i18n="settings.notifyUpdates"></span></label>
-          <p class="hint mobile-only" data-i18n="settings.notifyUpdates.hint"></p>
-          <div class="btn-row"><button type="button" id="s-update" data-i18n="settings.checkUpdates"></button></div>
+          <label class="switch-row mobile-only no-web"><input type="checkbox" id="s-notify" /><span data-i18n="settings.notifyUpdates"></span></label>
+          <p class="hint mobile-only no-web" data-i18n="settings.notifyUpdates.hint"></p>
+          <div class="btn-row no-web"><button type="button" id="s-update" data-i18n="settings.checkUpdates"></button></div>
         </section>
 
         <p id="s-message" class="message" role="status" aria-live="polite"></p>

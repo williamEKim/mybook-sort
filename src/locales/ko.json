@@ -115,5 +115,7 @@
   "help.note": "대소문자와 악센트를 구분하지 않으며, 긴 단어의 사소한 오타는 허용합니다.",
   "update.openRelease": "릴리스 페이지 열기",
   "settings.notifyUpdates": "새 버전 알림",
-  "settings.notifyUpdates.hint": "하루에 한 번 GitHub에서 새 릴리스를 확인합니다. 요청 자체 외에 보내는 데이터는 없습니다."
+  "settings.notifyUpdates.hint": "하루에 한 번 GitHub에서 새 릴리스를 확인합니다. 요청 자체 외에 보내는 데이터는 없습니다.",
+  "settings.storage.web": "기록은 서버가 아니라 이 기기의 이 브라우저에 저장됩니다. 브라우저가 사이트 데이터를 지울 수 있으니 CSV 백업을 가끔 내보내 두세요.",
+  "settings.downloaded": "CSV를 내려받았습니다."
 }

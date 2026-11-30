@@ -1,7 +1,9 @@
 // Thin wrapper over the Rust commands. When the page runs in a normal browser (npm run dev,
-// without Tauri) an in-memory/localStorage mock is used so the UI can still be developed.
+// without Tauri) an in-memory/localStorage mock with sample books is used so the UI can still be developed.
+// Production browser builds (the PWA) use IndexedDB instead; in dev, add ?idb=1 to try it.
 
 import type { Book, BookInput, ImportSummary, Relocated, Settings } from "./types";
+import { createWebApi } from "./webdb";
 
 export const inTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 
@@ -101,4 +103,5 @@ function mockApi(): Api {
   };
 }
 
-export const api: Promise<Api> = inTauri ? tauriApi() : Promise.resolve(mockApi());
+const useMock = import.meta.env.DEV && !new URLSearchParams(location.search).has("idb");
+export const api: Promise<Api> = inTauri ? tauriApi() : Promise.resolve(useMock ? mockApi() : createWebApi());

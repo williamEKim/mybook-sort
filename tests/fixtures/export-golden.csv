@@ -1,0 +1,8 @@
+﻿title,author,publisher,tags,description,format
+'=SUM(A1),Formula Author,,,'+cmd,
+Deep Learning,Ann,,#deep #learning #ml,,edoc
+Meditations,Marcus Aurelius,Penguin Classics,#philosophy #stoic,"Notes, on living well",ebook
+"Quote ""Title""",Some Author,,#a #b,"line1
+line2",edoc
+Short Row,Ann2,,,,
+채식주의자,한강,창비,#소설,한국 현대 소설.,physical

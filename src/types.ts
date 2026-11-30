@@ -32,6 +32,8 @@ export interface Settings {
   version: string;
   /** Android/iOS build: no folder picker, no in-app updater. */
   mobile: boolean;
+  /** Browser/PWA build: records live in this browser's storage. */
+  web?: boolean;
 }
 
 export interface Relocated {

@@ -543,6 +543,19 @@ async function exportCsvMobile() {
       if ((err as DOMException)?.name === "AbortError") return; // user closed the share sheet
     }
   }
+  if (state.settings?.web) {
+    // Browser build without file sharing (most desktop browsers): download the file instead.
+    const url = URL.createObjectURL(file);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = file.name;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    setSettingsMessage(t("settings.downloaded"));
+    return;
+  }
   await navigator.clipboard.writeText(text);
   setSettingsMessage(t("settings.copied"));
 }
@@ -823,6 +836,8 @@ async function main() {
   try {
     state.settings = await api.getSettings();
     document.documentElement.dataset.platform = state.settings.mobile ? "mobile" : "desktop";
+    // The browser/PWA build has no release page to point at and no updater: those controls stay hidden.
+    if (state.settings.web) document.documentElement.dataset.web = "";
     updateWarningBanner();
     await reload();
   } catch (err) {
@@ -831,7 +846,7 @@ async function main() {
   if (inTauri && !state.settings?.mobile) {
     // Silent background check a few seconds after start; failures (offline, no release yet) are ignored.
     window.setTimeout(() => void checkForUpdate().then((u) => u && showUpdateBanner(u)).catch(() => undefined), 4000);
-  } else if (state.settings?.mobile) {
+  } else if (state.settings?.mobile && !state.settings.web) {
     // Sideloaded Android build: at most one release lookup a day, silent on failure.
     const current = state.settings.version;
     window.setTimeout(() => void backgroundCheck(current).then((r) => r && showReleaseBanner(r)).catch(() => undefined), 4000);

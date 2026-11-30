@@ -1,0 +1,12 @@
+﻿title,author,publisher,tags,description,format
+Meditations,Marcus Aurelius,Penguin Classics,#philosophy #stoic,"Notes, on living well",ebook
+채식주의자,한강,창비,#소설,한국 현대 소설.,종이책
+"Quote ""Title""",Some Author,,"#a, b #A","line1
+line2",pdf
+'=SUM(A1),Formula Author,,,'+cmd,
+meditations,marcus aurelius,Dup,,,
+,No Title,,,,
+No Author,,,,,
+
+Deep Learning,Ann,,"#deep   learning, ml",,edoc
+Short Row,Ann2
