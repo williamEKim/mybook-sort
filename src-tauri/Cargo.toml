@@ -1,6 +1,6 @@
 [package]
 name = "mybooksort"
-version = "0.3.3"
+version = "0.4.0"
 description = "Personal book and document record tracker"
 edition = "2021"
 license = "MIT"
