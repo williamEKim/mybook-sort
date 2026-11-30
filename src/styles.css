@@ -189,9 +189,13 @@ code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
   .tag-input input { min-height: 2rem; }
 }
 
+/* iOS home-screen app: the system status bar blurs a band slightly taller than
+   the safe-area inset, which softened the top edge of the buttons. Add a gap. */
+@media (display-mode: standalone) { :root[data-web] { --top-extra: 0.75rem; } }
+
 /* ---- narrow screens (phones) ---- */
 @media (max-width: 640px) {
-  .topbar { gap: 0.4rem; padding: calc(0.6rem + var(--inset-top)) calc(0.7rem + var(--inset-right)) 0.6rem calc(0.7rem + var(--inset-left)); }
+  .topbar { gap: 0.4rem; padding: calc(0.6rem + var(--inset-top) + var(--top-extra, 0px)) calc(0.7rem + var(--inset-right)) 0.6rem calc(0.7rem + var(--inset-left)); }
   .search-wrap { max-width: none; min-width: 0; gap: 0.3rem; }
   #search { min-width: 0; }
   .topbar #btn-add .add-label { display: none; }
