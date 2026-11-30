@@ -24,7 +24,7 @@ import {
 } from "./appearance";
 import { PALETTES } from "./palettes";
 import { search, snippet, type Hit, type Range } from "./search";
-import type { Book, BookInput, Settings } from "./types";
+import type { Book, BookInput, ImportMode, ImportPreview, Settings } from "./types";
 import { checkForUpdate, type PendingUpdate } from "./updater";
 import { registerServiceWorker, currentInstallEnv, needsInstallHint, requestPersistentStorage } from "./pwa";
 import { backupStatus, getLastBackup, getSnoozeUntil, markBackedUp, snoozeBackupNudge } from "./backup";
@@ -320,6 +320,42 @@ function confirmDialog(message: string, okLabel: string): Promise<boolean> {
     dlg.addEventListener("close", () => resolve(dlg.returnValue === "ok"), { once: true });
     dlg.showModal();
   });
+}
+
+/** Asks what to do with rows that match existing records. Resolves to `null` if cancelled. */
+function chooseImportMode(preview: ImportPreview): Promise<ImportMode | null> {
+  const dlg = $<HTMLDialogElement>("import-dialog");
+  $("import-counts").textContent = t("import.counts", { existing: preview.existing, new: preview.new });
+  const ignored = $("import-ignored");
+  ignored.hidden = preview.ignored === 0;
+  ignored.textContent = preview.ignored ? t("import.ignored", { ignored: preview.ignored }) : "";
+  dlg.returnValue = "";
+  return new Promise((resolve) => {
+    dlg.addEventListener(
+      "close",
+      () => resolve(dlg.returnValue === "skip" || dlg.returnValue === "merge" || dlg.returnValue === "overwrite" ? dlg.returnValue : null),
+      { once: true },
+    );
+    dlg.showModal();
+  });
+}
+
+/** Previews a CSV, asks what to do with duplicates (only if there are any), then imports it. */
+async function importCsvFlow(text: string): Promise<void> {
+  const preview = await api.previewImportCsv(text);
+  let mode: ImportMode = "skip";
+  if (preview.existing > 0) {
+    const chosen = await chooseImportMode(preview);
+    if (!chosen) return;
+    mode = chosen;
+  }
+  const sum = await api.importCsvText(text, mode);
+  await reload();
+  setSettingsMessage(
+    mode === "skip"
+      ? t("settings.imported", { added: sum.added, skipped: sum.skipped })
+      : t("settings.importedUpdate", { added: sum.added, updated: sum.updated, unchanged: sum.unchanged, skipped: sum.skipped }),
+  );
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -846,11 +882,7 @@ function wire() {
     if (!file) return;
     void file
       .text()
-      .then((text) => api.importCsvText(text))
-      .then(async (sum) => {
-        await reload();
-        setSettingsMessage(t("settings.imported", { added: sum.added, skipped: sum.skipped }));
-      })
+      .then(importCsvFlow)
       .catch((err) => setSettingsMessage(t("toast.error", { error: errorText(err) })));
   });
   $("s-import").addEventListener("click", () => {
@@ -859,12 +891,8 @@ function wire() {
       return;
     }
     void api
-      .importCsv(t("settings.import.pick"))
-      .then(async (sum) => {
-        if (!sum) return;
-        await reload();
-        setSettingsMessage(t("settings.imported", { added: sum.added, skipped: sum.skipped }));
-      })
+      .pickCsv(t("settings.import.pick"))
+      .then((text) => (text === null ? undefined : importCsvFlow(text)))
       .catch((err) => setSettingsMessage(t("toast.error", { error: errorText(err) })));
   });
   $("s-update").addEventListener("click", () => void manualUpdateCheck());

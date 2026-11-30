@@ -41,7 +41,19 @@ export interface Relocated {
   reusedExisting: boolean;
 }
 
+/** What an import does with a row that matches an existing record (same title + author). */
+export type ImportMode = "skip" | "merge" | "overwrite";
+
+/** What the rows of a CSV would do, counted before anything is written. */
+export interface ImportPreview {
+  new: number;
+  existing: number;
+  ignored: number;
+}
+
 export interface ImportSummary {
   added: number;
+  updated: number;
+  unchanged: number;
   skipped: number;
 }

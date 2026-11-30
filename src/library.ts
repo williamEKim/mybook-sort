@@ -4,7 +4,7 @@
 // in tests/fixtures/, which is what keeps CSV files interchangeable between platforms.
 
 import { parseCsv, toCsv } from "./csv";
-import type { Book, BookInput } from "./types";
+import type { Book, BookInput, ImportMode } from "./types";
 
 const NOT_ALNUM = /[^\p{L}\p{N}]/gu;
 
@@ -90,13 +90,67 @@ export function exportCsvText(live: Book[]): string {
   return "﻿" + toCsv(rows);
 }
 
+export interface ImportPlan {
+  adds: BookInput[];
+  /** Existing records (by id) and what they become; only records that actually change. */
+  updates: { id: number; input: BookInput }[];
+  /** Rows that matched an existing record and (merge/overwrite) changed nothing. */
+  unchanged: number;
+  /** Rows that matched an existing record, whatever the mode did with them. */
+  matched: number;
+  /** Rows ignored in every mode: no title/author, or a repeat of an earlier row. */
+  ignored: number;
+}
+
+const toInput = (b: Book): BookInput => ({
+  title: b.title,
+  author: b.author,
+  publisher: b.publisher,
+  tags: [...b.tags],
+  description: b.description,
+  format: b.format,
+});
+
+const sameInput = (a: BookInput, b: BookInput) =>
+  a.title === b.title &&
+  a.author === b.author &&
+  a.publisher === b.publisher &&
+  a.description === b.description &&
+  a.format === b.format &&
+  a.tags.length === b.tags.length &&
+  a.tags.every((t, i) => t === b.tags[i]);
+
 /**
- * Decides what an import adds. Rows without title/author and rows that duplicate an existing live
- * record (same title + author, case-insensitive) or an earlier row are skipped. Throws if the
- * header lacks title and author columns.
+ * The record an existing book becomes when CSV row `row` (already cleaned) is imported in merge or
+ * overwrite mode. Title and author identify the record and are never changed.
+ *  - merge: tags are added to the existing ones; publisher, description and format are filled
+ *    only where the existing record has none.
+ *  - overwrite: non-empty CSV values replace the existing ones (tags are replaced, not added);
+ *    empty cells never erase anything.
  */
-export function planImport(text: string, existingLive: Book[]): { inputs: BookInput[]; skipped: number } {
-  const rows = parseCsv(text.replace(/^﻿+/, ""));
+export function mergeInput(book: Book, row: BookInput, mode: ImportMode): BookInput {
+  const out = toInput(book);
+  if (mode === "overwrite") {
+    if (row.publisher) out.publisher = row.publisher;
+    if (row.description) out.description = row.description;
+    if (row.format) out.format = row.format;
+    if (row.tags.length) out.tags = [...row.tags];
+  } else if (mode === "merge") {
+    if (!out.publisher) out.publisher = row.publisher;
+    if (!out.description) out.description = row.description;
+    if (!out.format) out.format = row.format;
+    out.tags = normalizeTags([...out.tags, ...row.tags]);
+  }
+  return out;
+}
+
+/**
+ * Decides what an import does. Rows without title/author and repeats of an earlier row are always
+ * ignored; `mode` says what happens to rows that match an existing live record (same title +
+ * author, case-insensitive). Throws if the header lacks title and author columns.
+ */
+export function planImport(text: string, existingLive: Book[], mode: ImportMode): ImportPlan {
+  const rows = parseCsv(text.replace(/^\ufeff+/, ""));
   const headers = (rows[0] ?? []).map((h) => h.trim().toLowerCase().replace(NOT_ALNUM, ""));
   const find = (names: string[]) => {
     const i = headers.findIndex((h) => names.includes(h));
@@ -110,9 +164,9 @@ export function planImport(text: string, existingLive: Book[]): { inputs: BookIn
   const ciDesc = find(["description", "shortdescription", "설명"]);
   const ciFmt = find(["format", "형식"]);
 
-  const seen = new Set(existingLive.map((b) => dedupeKey(b.title, b.author)));
-  const inputs: BookInput[] = [];
-  let skipped = 0;
+  const existing = new Map(existingLive.map((b) => [dedupeKey(b.title, b.author), b]));
+  const seen = new Set<string>();
+  const plan: ImportPlan = { adds: [], updates: [], unchanged: 0, matched: 0, ignored: 0 };
   for (const rec of rows.slice(1)) {
     const cell = (i: number | undefined) => (i === undefined || rec[i] === undefined ? "" : csvUnsafe(rec[i]));
     const raw: BookInput = {
@@ -123,12 +177,27 @@ export function planImport(text: string, existingLive: Book[]): { inputs: BookIn
       description: cell(ciDesc),
       format: cell(ciFmt),
     };
-    if (!raw.title.trim() || !raw.author.trim() || seen.has(dedupeKey(raw.title, raw.author))) {
-      skipped++;
+    if (!raw.title.trim() || !raw.author.trim()) {
+      plan.ignored++;
       continue;
     }
-    seen.add(dedupeKey(raw.title, raw.author));
-    inputs.push(cleanInput(raw));
+    const input = cleanInput(raw);
+    const key = dedupeKey(input.title, input.author);
+    if (seen.has(key)) {
+      plan.ignored++;
+      continue;
+    }
+    seen.add(key);
+    const book = existing.get(key);
+    if (!book) {
+      plan.adds.push(input);
+      continue;
+    }
+    plan.matched++;
+    if (mode === "skip") continue;
+    const merged = mergeInput(book, input, mode);
+    if (sameInput(merged, toInput(book))) plan.unchanged++;
+    else plan.updates.push({ id: book.id, input: merged });
   }
-  return { inputs, skipped };
+  return plan;
 }

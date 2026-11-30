@@ -1,0 +1,7 @@
+title,author,publisher,tags,description,format
+dune,FRANK HERBERT,New Pub,#B #c,csv desc,ebook
+Empty,Nobody,Pub2,#x,fills in,edoc
+Brand New,Someone,,,,
+Dune,Frank Herbert,again,,,
+,missing title,,,,
+Untouched,Nobody,P,#t,d,ebook

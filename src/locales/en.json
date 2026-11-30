@@ -89,6 +89,7 @@
   "settings.import.pick": "Import records from CSV",
   "settings.exported": "Exported to {path}",
   "settings.imported": "Imported {added}, skipped {skipped} (duplicates or missing title/author)",
+  "settings.importedUpdate": "Added {added}, updated {updated}, unchanged {unchanged}, skipped {skipped}",
   "settings.storage.mobile": "Your records are stored only on this device. Use Export to back them up or move them to another device.",
   "settings.shared": "Shared.",
   "settings.copied": "The CSV text was copied to the clipboard. Paste it into a note or file to keep it.",
@@ -127,5 +128,14 @@
   "settings.backup.last": "Last backup: {date}",
   "settings.persist.on": "The browser has been asked to keep this data and has agreed.",
   "settings.persist.off": "The browser may clear this data when it is short on space. Back up regularly.",
-  "install.hint": "To keep your records safe, add this app to your Home Screen: tap Share, then Add to Home Screen, and open it from there. Records saved in this browser tab are not moved to the Home Screen app, so export a CSV first if you already added some."
+  "install.hint": "To keep your records safe, add this app to your Home Screen: tap Share, then Add to Home Screen, and open it from there. Records saved in this browser tab are not moved to the Home Screen app, so export a CSV first if you already added some.",
+  "import.title": "Some records are already in your library",
+  "import.counts": "Records in this file that match your library (same title and author): {existing}. New records: {new}. What should happen to the matching ones?",
+  "import.ignored": "{ignored} rows are left out: missing title or author, or repeated in the file.",
+  "import.skip": "Skip",
+  "import.skip.hint": "Leave existing records as they are. New records are still added.",
+  "import.merge": "Merge",
+  "import.merge.hint": "Add the file's tags, and fill in publisher, description and format only where they are empty.",
+  "import.overwrite": "Overwrite",
+  "import.overwrite.hint": "Replace publisher, description, format and tags with the file's values. Empty cells change nothing."
 }

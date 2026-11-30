@@ -1,0 +1,153 @@
+{
+  "merge": {
+    "books": [
+      {
+        "author": "Someone",
+        "description": "",
+        "format": "",
+        "publisher": "",
+        "tags": [],
+        "title": "Brand New"
+      },
+      {
+        "author": "Frank Herbert",
+        "description": "keep me",
+        "format": "physical",
+        "publisher": "Old Pub",
+        "tags": [
+          "a",
+          "b",
+          "c"
+        ],
+        "title": "Dune"
+      },
+      {
+        "author": "Nobody",
+        "description": "fills in",
+        "format": "edoc",
+        "publisher": "Pub2",
+        "tags": [
+          "x"
+        ],
+        "title": "Empty"
+      },
+      {
+        "author": "Nobody",
+        "description": "d",
+        "format": "ebook",
+        "publisher": "P",
+        "tags": [
+          "t"
+        ],
+        "title": "Untouched"
+      }
+    ],
+    "summary": {
+      "added": 1,
+      "skipped": 2,
+      "unchanged": 1,
+      "updated": 2
+    }
+  },
+  "overwrite": {
+    "books": [
+      {
+        "author": "Someone",
+        "description": "",
+        "format": "",
+        "publisher": "",
+        "tags": [],
+        "title": "Brand New"
+      },
+      {
+        "author": "Frank Herbert",
+        "description": "csv desc",
+        "format": "ebook",
+        "publisher": "New Pub",
+        "tags": [
+          "B",
+          "c"
+        ],
+        "title": "Dune"
+      },
+      {
+        "author": "Nobody",
+        "description": "fills in",
+        "format": "edoc",
+        "publisher": "Pub2",
+        "tags": [
+          "x"
+        ],
+        "title": "Empty"
+      },
+      {
+        "author": "Nobody",
+        "description": "d",
+        "format": "ebook",
+        "publisher": "P",
+        "tags": [
+          "t"
+        ],
+        "title": "Untouched"
+      }
+    ],
+    "summary": {
+      "added": 1,
+      "skipped": 2,
+      "unchanged": 1,
+      "updated": 2
+    }
+  },
+  "preview": {
+    "existing": 3,
+    "ignored": 2,
+    "new": 1
+  },
+  "skip": {
+    "books": [
+      {
+        "author": "Someone",
+        "description": "",
+        "format": "",
+        "publisher": "",
+        "tags": [],
+        "title": "Brand New"
+      },
+      {
+        "author": "Frank Herbert",
+        "description": "keep me",
+        "format": "physical",
+        "publisher": "Old Pub",
+        "tags": [
+          "a",
+          "b"
+        ],
+        "title": "Dune"
+      },
+      {
+        "author": "Nobody",
+        "description": "",
+        "format": "",
+        "publisher": "",
+        "tags": [],
+        "title": "Empty"
+      },
+      {
+        "author": "Nobody",
+        "description": "d",
+        "format": "ebook",
+        "publisher": "P",
+        "tags": [
+          "t"
+        ],
+        "title": "Untouched"
+      }
+    ],
+    "summary": {
+      "added": 1,
+      "skipped": 5,
+      "unchanged": 0,
+      "updated": 0
+    }
+  }
+}
