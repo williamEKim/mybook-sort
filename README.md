@@ -1,5 +1,12 @@
 # mybooksort
 
+[![version](https://img.shields.io/github/v/release/williamEKim/mybook-sort?label=version)](https://github.com/williamEKim/mybook-sort/releases)
+[![CI](https://img.shields.io/github/actions/workflow/status/williamEKim/mybook-sort/ci.yml?branch=main&label=CI)](https://github.com/williamEKim/mybook-sort/actions/workflows/ci.yml)
+[![security audit](https://img.shields.io/github/actions/workflow/status/williamEKim/mybook-sort/security.yml?branch=main&label=audit)](https://github.com/williamEKim/mybook-sort/actions/workflows/security.yml)
+[![release](https://img.shields.io/badge/release-manual%20approval-blue)](SECURITY.md)
+[![provenance](https://img.shields.io/badge/build-attested%20%2B%20SHA256-green)](SECURITY.md#verifying-a-download)
+[![license](https://img.shields.io/github/license/williamEKim/mybook-sort)](LICENSE)
+
 A small desktop app to keep a searchable record of your books and documents: physical books, e-books and e-docs. Everything is stored in a single file on your own computer. It runs on macOS, Windows and Linux.
 
 - **Fields:** title, author, publisher, hashtags, short description, format (physical book / e-book / e-doc). Only title and author are required.
