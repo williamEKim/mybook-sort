@@ -113,7 +113,7 @@ textarea { resize: vertical; }
 .badge { font-size: 0.78em; padding: 1px 0.5333rem; border-radius: 99px; border: 1px solid var(--border); color: var(--muted); }
 .chips { display: flex; flex-wrap: wrap; gap: 0.3333rem; margin-top: 0.4667rem; }
 .chip { display: inline-flex; align-items: center; gap: 0.1333rem; background: var(--chip); border-radius: 99px; padding: 1px 0.6667rem; font-size: 0.85em; }
-.desc { margin: 0.4667rem 0 0; color: var(--text); opacity: 0.88; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; white-space: pre-line; overflow-wrap: anywhere; }
+.desc { margin: 0.4667rem 0 0; color: var(--text); opacity: 0.88; display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; white-space: pre-line; overflow-wrap: anywhere; }
 .matched { margin-top: 0.4rem; font-size: 0.8em; color: var(--muted); }
 .card-actions { display: flex; flex-direction: column; gap: 0.4rem; opacity: 0; transition: opacity 0.12s; }
 .card:hover .card-actions, .card:focus-within .card-actions { opacity: 1; }
