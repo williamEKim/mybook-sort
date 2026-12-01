@@ -207,6 +207,25 @@ code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
    the safe-area inset, which softened the top edge of the buttons. Add a gap. */
 @media (display-mode: standalone) { :root[data-web] { --top-extra: 1.5rem; } }
 
+
+/* ---- selection mode ---- */
+.selbar {
+  display: flex; flex-direction: column; gap: 0.5rem; padding: 0.6rem 1.2rem;
+  background: color-mix(in srgb, var(--accent) 14%, var(--panel)); border-bottom: 1px solid var(--border);
+}
+.selbar[hidden] { display: none; }
+.selbar-row { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+.sel-count { font-weight: 600; flex: 1; min-width: 0; }
+.selbar-actions { justify-content: flex-end; }
+#btn-select { margin-left: auto; }
+@media (min-width: 641px) {
+  .selbar { flex-direction: row; align-items: center; gap: 1rem; }
+  .selbar-row:first-child { flex: 1; }
+}
+.card.selectable { grid-template-columns: auto minmax(0, 1fr); align-items: start; cursor: pointer; }
+.card.selectable.selected { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--panel)); }
+.sel-box { width: 1.3rem; height: 1.3rem; min-height: 0; margin: 0.15rem 0 0; padding: 0; accent-color: var(--accent); flex: none; cursor: pointer; }
+
 /* ---- narrow screens (phones) ---- */
 @media (max-width: 640px) {
   .topbar { gap: 0.4rem; padding: calc(0.6rem + var(--inset-top) + var(--top-extra, 0px)) calc(0.7rem + var(--inset-right)) 0.6rem calc(0.7rem + var(--inset-left)); }
@@ -229,6 +248,16 @@ code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
   .tagbar .chip, .chips .chip { flex: none; white-space: nowrap; }
   #main { padding: 0.5rem calc(0.7rem + var(--inset-right)) calc(1.5rem + var(--inset-bottom)) calc(0.7rem + var(--inset-left)); }
   .card { grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
+  .card.selectable { grid-template-columns: auto minmax(0, 1fr); gap: 0.7rem; }
+  .selbar { padding: calc(0.6rem + var(--inset-top) + var(--top-extra, 0px)) calc(0.7rem + var(--inset-right)) 0.6rem calc(0.7rem + var(--inset-left)); }
+  .selbar-actions button { flex: 1; }
+  /* "Select" sits on the tabs row instead of getting a line of its own */
+  .toolbar > .tabs { order: 0; }
+  #btn-select { order: 1; margin-left: auto; }
+  .segmented { order: 2; }
+  .sort { order: 3; }
+  /* the selection bar sits above the search bar and takes the status-bar inset while it is shown */
+  #app.selecting .topbar { padding-top: 0.6rem; }
   .card > * { min-width: 0; }
   .card-actions { flex-direction: row; justify-content: flex-end; opacity: 1; }
   .toast { bottom: calc(1rem + var(--inset-bottom)); }
