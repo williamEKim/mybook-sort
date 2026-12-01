@@ -25,9 +25,10 @@ import {
 import { PALETTES } from "./palettes";
 import { search, snippet, type Hit, type Range } from "./search";
 import type { BackupMode, BackupPreview, Book, BookCopy, BookInput, ImportMode, ImportPreview, Layout, Settings } from "./types";
-import { cellOptions, firstCopyByBook, groupByPlace, listBookcases, placeSearchText, placeText } from "./places";
+import { cellOptions, firstCopyByBook, groupByPlace, listBookcases, placeSearchText, placeText, type PlaceGroup } from "./places";
 import { setupLayoutDialog } from "./layoutDialog";
 import { setupPlaceList } from "./placeList";
+import { drawPlanOverview } from "./planOverview";
 import { createCopyEditor, type CopyEditor } from "./copyEditor";
 import { setupWhere } from "./whereDialog";
 import { setupDrag } from "./pvDrag";
@@ -247,6 +248,8 @@ function render() {
   container.classList.toggle("places-view", state.view === "places");
   if (state.view === "places") {
     container.append(renderPlacesView(hits));
+    clampCells(container);
+    if (caseBox?.open) drawCaseBox();
     updateSelectionBar(hits);
     $("btn-more").hidden = true;
   } else {
@@ -318,16 +321,154 @@ function pvDetails(key: string, defaultOpen: boolean, className: string, summary
   el.open = open;
   el.addEventListener("toggle", () => {
     if (!pvArrange) pvToggled.set(key, el.open);
+    if (el.open) clampCells(el); // cells inside a closed <details> cannot be measured until it opens
   });
   return el;
 }
 
+const PV_CELL_ROWS = 2; // a cell shows at most this many lines of books; the rest is behind "N more"
+
+/** Hides the books of a cell that do not fit in `PV_CELL_ROWS` lines and says how many are left ("N more"). */
+function clampCell(cell: HTMLElement) {
+  const books = [...cell.querySelectorAll<HTMLElement>(":scope > .pv-book")];
+  const more = cell.querySelector<HTMLElement>(":scope > .pv-more");
+  const total = Number(cell.dataset.total ?? books.length);
+  if (!more || !books.length) return;
+  books.forEach((b) => b.classList.remove("pv-clip"));
+  more.classList.add("pv-clip");
+  if (!cell.getClientRects().length) return; // not on screen (inside a closed <details>)
+  let shown = books.length;
+  const showMore = () => {
+    more.textContent = t("places.more", { n: total - shown });
+    more.classList.remove("pv-clip");
+  };
+  if (total > shown) showMore();
+  const rows = () => {
+    const mids = [...cell.children].filter((c) => !c.classList.contains("pv-clip")).map((c) => (c as HTMLElement).offsetTop + (c as HTMLElement).offsetHeight / 2).sort((a, b) => a - b);
+    return mids.reduce((n, m, i) => (i === 0 || m - mids[i - 1] > 8 ? n + 1 : n), 0);
+  };
+  while (shown > 0 && rows() > PV_CELL_ROWS) {
+    shown--;
+    books[shown].classList.add("pv-clip");
+    showMore();
+  }
+}
+
+function clampCells(root: ParentNode) {
+  if (pvArrange) return; // arranging needs every book on screen to be dragged
+  root.querySelectorAll<HTMLElement>(".pv-cell[data-total]").forEach(clampCell);
+}
+
+let lastHits: Hit[] = [];
+let caseBoxUid: string | null = null;
+let pvPlanFloor = "";
+
+/** The tiers and cells of one bookcase, each cell with its books ("N more" opens the list window). */
+function renderCaseTiers(g: PlaceGroup, bookButton: (uid: string, bookcaseUid?: string | null, cellUid?: string | null) => HTMLElement): HTMLElement[] {
+  return g.tiers.map((tr) => {
+    const row = h("div", { class: "pv-tier" }, h("strong", {}, t("places.tier", { tier: tr.tier })));
+    for (const c of tr.cells) {
+      const open = { "data-act": "pv-cell", "data-case": g.uid, "data-cell": c.id };
+      const cell = h("div", { class: "pv-cell", "data-drop": "cell", "data-case": g.uid, "data-cell": c.id, "data-total": String(c.bookUids.length) }, h("button", { type: "button", class: "pv-no linklike", ...open, title: t("pvList.open") }, t("places.cell", { cell: c.cell })));
+      c.bookUids.slice(0, PV_CELL_MAX).forEach((u) => cell.append(bookButton(u, g.uid, c.id)));
+      if (c.bookUids.length) cell.append(h("button", { type: "button", class: `pv-more small${c.bookUids.length > PV_CELL_MAX ? "" : " pv-clip"}`, ...open }, t("places.more", { n: c.bookUids.length - PV_CELL_MAX })));
+      row.append(cell);
+    }
+    return row;
+  });
+}
+
 /** The Places view: the books of the current search, standing where they are (floor, bookcase, tier, cell). */
-function renderPlacesView(hits: Hit[]): HTMLElement {
+let caseBox: HTMLDialogElement | null = null;
+
+/** The window of one bookcase: its tiers and cells with the books in them (for the current search). */
+function drawCaseBox() {
+  if (!caseBox || !caseBoxUid) return;
+  const g = groupByPlace(state.layout, state.allCopies, new Set(lastHits.map((x) => x.book.uid)), { includeEmpty: true }).groups.find((x) => x.uid === caseBoxUid);
+  if (!g) {
+    caseBox.close();
+    return;
+  }
+  const count = g.tiers.reduce((n, tr) => n + tr.cells.reduce((m, c) => m + c.bookUids.length, 0), 0);
+  caseBox.querySelector("#cb-title")!.textContent = `${g.floorName} · ${g.bookcase} (${count})`;
+  const body = caseBox.querySelector<HTMLElement>("#cb-body")!;
+  body.replaceChildren(...renderCaseTiers(g, makeBookButton(lastHits)));
+  if (caseBox.open) clampCells(body);
+}
+
+function openCaseBox(uid: string) {
+  if (!caseBox) {
+    caseBox = document.createElement("dialog");
+    caseBox.id = "casebox-dialog";
+    caseBox.innerHTML = `<div class="dialog-body"><h2 id="cb-title"></h2><div id="cb-body" class="pv"></div></div><div class="dialog-actions"><button type="button" id="cb-close"></button></div>`;
+    document.body.append(caseBox);
+    caseBox.querySelector("#cb-close")!.addEventListener("click", () => caseBox!.close());
+    caseBox.querySelector("#cb-body")!.addEventListener("click", (e) => {
+      const btn = (e.target as HTMLElement).closest<HTMLElement>("[data-act]");
+      if (btn) handlePvAction(btn);
+    });
+  }
+  caseBox.querySelector("#cb-close")!.textContent = t("action.close");
+  caseBoxUid = uid;
+  caseBox.showModal();
+  drawCaseBox(); // after showModal: the cells can only be measured once the window is on screen
+}
+
+/** Taps in the Places view (the list, the plan, the bookcase window). Returns false when the button is not one of them. */
+function handlePvAction(btn: HTMLElement): boolean {
+  const act = btn.dataset.act;
+  if (act === "pv-arrange") {
+    pvArrange = !pvArrange;
+    caseBox?.close();
+    render();
+  } else if (act === "pv-case") {
+    openCaseBox(btn.dataset.case!);
+  } else if (act === "pv-planfloor") {
+    pvPlanFloor = btn.dataset.floor ?? "";
+    render();
+  } else if (act === "pv-editall") {
+    openPlaceList({
+      title: t("pvList.all"),
+      source: () => state.allCopies,
+      canClear: true,
+      filters: true,
+    });
+  } else if (act === "pv-cell") {
+    const { case: bookcaseUid, cell: cellUid } = btn.dataset;
+    openPlaceList({
+      title: placeText(state.layout, bookcaseUid!, cellUid!, cellLabel) ?? "",
+      source: () => state.allCopies.filter((c) => c.bookcaseUid === bookcaseUid && c.cellUid === cellUid),
+      canClear: true,
+    });
+  } else if (act === "pv-unplaced") {
+    openPlaceList({ title: t("places.unplaced"), source: () => state.allCopies.filter((c) => !c.cellUid), canClear: false });
+  } else if (act === "where") {
+    void onCardAction("where", Number(btn.dataset.id));
+  } else return false;
+  return true;
+}
+
+/** The read-only floor plan above the list: bookcases with their book counts; a tap opens the bookcase. */
+function renderPlanBlock(counts: (readonly [string, number])[]): HTMLElement | null {
+  const floors = state.layout.floors.filter((f) => f.items.length);
+  if (!floors.length) return null;
+  const floor = floors.find((f) => f.id === pvPlanFloor) ?? floors[0];
+  const openable = new Set(listBookcases(state.layout).map((b) => b.uid));
+  const box = pvDetails("plan", true, "pv-floor pv-plan", h("summary", {}, t("pv.plan")));
+  if (floors.length > 1) {
+    const tabs = h("div", { class: "po-tabs" });
+    for (const f of floors) tabs.append(h("button", { type: "button", class: `small${f.id === floor.id ? " primary" : ""}`, "data-act": "pv-planfloor", "data-floor": f.id, "aria-pressed": String(f.id === floor.id) }, f.name));
+    box.append(tabs);
+  }
+  const svg = drawPlanOverview(floor, new Map(counts), openable);
+  svg.querySelectorAll<SVGElement>("[data-case]").forEach((g) => g.setAttribute("data-act", "pv-case"));
+  box.append(svg);
+  return box;
+}
+
+function makeBookButton(hits: Hit[]) {
   const byUid = new Map(hits.map((x) => [x.book.uid, x.book]));
-  const { groups, unplaced } = groupByPlace(state.layout, state.allCopies, new Set(byUid.keys()), { includeEmpty: pvArrange });
-  const searching = !!state.query.trim() && !pvArrange; // arranging needs every bookcase, also those without a hit
-  const bookButton = (uid: string, bookcaseUid: string | null = null, cellUid: string | null = null) => {
+  return (uid: string, bookcaseUid: string | null = null, cellUid: string | null = null) => {
     const b = byUid.get(uid)!;
     const attrs: Record<string, string> = { type: "button", class: "pv-book", "data-act": "where", "data-id": String(b.id), title: b.author };
     if (pvArrange) {
@@ -336,12 +477,23 @@ function renderPlacesView(hits: Hit[]): HTMLElement {
     }
     return h("button", attrs, b.title);
   };
+}
+
+function renderPlacesView(hits: Hit[]): HTMLElement {
+  lastHits = hits;
+  const byUid = new Map(hits.map((x) => [x.book.uid, x.book]));
+  const { groups, unplaced } = groupByPlace(state.layout, state.allCopies, new Set(byUid.keys()), { includeEmpty: pvArrange });
+  const searching = !!state.query.trim() && !pvArrange; // arranging needs every bookcase, also those without a hit
+  const bookButton = makeBookButton(hits);
   const countOf = (g: (typeof groups)[number]) => g.tiers.reduce((n, tr) => n + tr.cells.reduce((m, c) => m + c.bookUids.length, 0), 0);
   const withCount = (label: string, n: number) => h("summary", {}, label, h("span", { class: "count" }, ` ${n}`));
 
   const root = h("div", { class: `pv${pvArrange ? " pv-arrange" : ""}` });
   const arrangeBtn = h("button", { type: "button", class: `small${pvArrange ? " primary" : ""}`, "data-act": "pv-arrange", "aria-pressed": String(pvArrange) }, t("pv.arrange"));
-  root.append(h("div", { class: "pv-bar" }, arrangeBtn, pvArrange ? h("span", { class: "hint" }, t("pv.arrangeHint")) : null));
+  const editAllBtn = h("button", { type: "button", class: "small", "data-act": "pv-editall" }, t("pv.editAll"));
+  root.append(h("div", { class: "pv-bar" }, arrangeBtn, editAllBtn, pvArrange ? h("span", { class: "hint" }, t("pv.arrangeHint")) : null));
+  const plan = renderPlanBlock(groups.map((g) => [g.uid, countOf(g)] as const));
+  if (plan) root.append(plan);
   const floors = new Map<string, typeof groups>();
   for (const g of groups) floors.set(g.floorId, [...(floors.get(g.floorId) ?? []), g]);
   for (const [floorId, cases] of floors) {
@@ -353,19 +505,7 @@ function renderPlacesView(hits: Hit[]): HTMLElement {
       if (!count && searching) continue;
       const box = pvDetails(`case:${g.uid}`, searching || count <= PV_CASE_OPEN_MAX, "pv-case", withCount(g.bookcase, count));
       if (!count) box.append(h("p", { class: "hint" }, t("places.empty")));
-      for (const tr of g.tiers) {
-        const row = h("div", { class: "pv-tier" }, h("strong", {}, t("places.tier", { tier: tr.tier })));
-        for (const c of tr.cells) {
-          const open = { "data-act": "pv-cell", "data-case": g.uid, "data-cell": c.id };
-          const cell = h("div", { class: "pv-cell", "data-drop": "cell", "data-case": g.uid, "data-cell": c.id }, h("button", { type: "button", class: "pv-no linklike", ...open, title: t("pvList.open") }, t("places.cell", { cell: c.cell })));
-          c.bookUids.slice(0, PV_CELL_MAX).forEach((u) => cell.append(bookButton(u, g.uid, c.id)));
-          if (c.bookUids.length > PV_CELL_MAX) {
-            cell.append(h("button", { type: "button", class: "pv-more small", ...open }, t("places.more", { n: c.bookUids.length - PV_CELL_MAX })));
-          }
-          row.append(cell);
-        }
-        box.append(row);
-      }
+      box.append(...renderCaseTiers(g, bookButton));
       floorBox.append(box);
     }
     root.append(floorBox);
@@ -1369,19 +1509,23 @@ function wire() {
       if (state.view !== "trash" && card?.dataset.id && !(e.target as HTMLElement).closest("a, .chip") && !window.getSelection()?.toString()) void onCardAction("view", Number(card.dataset.id));
       return;
     }
-    if (btn?.dataset.act === "pv-arrange") {
-      pvArrange = !pvArrange;
-      render();
-    } else if (btn?.dataset.act === "pv-cell") {
-      const { case: bookcaseUid, cell: cellUid } = btn.dataset;
-      openPlaceList({
-        title: placeText(state.layout, bookcaseUid!, cellUid!, cellLabel) ?? "",
-        source: () => state.allCopies.filter((c) => c.bookcaseUid === bookcaseUid && c.cellUid === cellUid),
-        canClear: true,
-      });
-    } else if (btn?.dataset.act === "pv-unplaced") {
-      openPlaceList({ title: t("places.unplaced"), source: () => state.allCopies.filter((c) => !c.cellUid), canClear: false });
-    } else if (btn) void onCardAction(btn.dataset.act!, Number(btn.dataset.id));
+    if (handlePvAction(btn)) return;
+    void onCardAction(btn.dataset.act!, Number(btn.dataset.id));
+  });
+  $("list").addEventListener("keydown", (e) => {
+    const g = (e.target as HTMLElement).closest<HTMLElement>("g[data-case]");
+    if (g && (e.key === "Enter" || e.key === " ")) {
+      e.preventDefault();
+      openCaseBox(g.dataset.case!);
+    }
+  });
+  let clampTimer = 0;
+  window.addEventListener("resize", () => {
+    window.clearTimeout(clampTimer);
+    clampTimer = window.setTimeout(() => {
+      if (state.view === "places") clampCells($("list"));
+      if (caseBox?.open) clampCells(caseBox);
+    }, 150);
   });
   $("btn-more").addEventListener("click", () => {
     state.limit += PAGE_SIZE;
@@ -1433,6 +1577,18 @@ function wire() {
   $("s-save").addEventListener("click", () => {
     void exportCsvMobile("save").catch((err) => setSettingsMessage(t("toast.error", { error: errorText(err) })));
   });
+  // Settings: "Full backup" and "CSV" are two left-aligned buttons; one at a time expands to the right with its options.
+  const xpairs = [["s-xbackup", "s-xbackup-opts"], ["s-xcsv", "s-xcsv-opts"]] as const;
+  for (const [btnId, optsId] of xpairs) {
+    $(btnId).addEventListener("click", () => {
+      const opening = $(optsId).hidden;
+      for (const [b, o] of xpairs) {
+        const on = opening && o === optsId;
+        $(o).hidden = !on;
+        $(b).setAttribute("aria-expanded", String(on));
+      }
+    });
+  }
   $("s-export").addEventListener("click", () => {
     if (state.settings?.mobile) {
       void exportCsvMobile().catch((err) => setSettingsMessage(t("toast.error", { error: errorText(err) })));
@@ -1514,6 +1670,7 @@ function wire() {
     books: () => new Map(state.books.map((b) => [b.uid, b])),
     updateCopy: (uid, input) => api.updateCopy(uid, input),
     refresh: reload,
+    placeLabel: (c) => placeText(state.layout, c.bookcaseUid, c.cellUid, cellLabel) ?? "",
     say: (m) => toast(m),
     fail: (err) => fail(err),
   });
