@@ -139,6 +139,7 @@
   "settings.notifyUpdates.hint": "하루에 한 번 GitHub에서 새 릴리스를 확인합니다. 요청 자체 외에 보내는 데이터는 없습니다.",
   "settings.storage.web": "기록은 서버가 아니라 이 기기의 이 브라우저에 저장됩니다. 브라우저가 사이트 데이터를 지울 수 있으니 CSV 백업을 가끔 내보내 두세요.",
   "settings.downloaded": "CSV를 내려받았습니다.",
+  "settings.savedDownloads": "다운로드 폴더에 저장했습니다.",
   "update.ready": "새 버전이 준비되었습니다.",
   "update.reload": "새로고침",
   "backup.nudge": "{days}일째 기록을 백업하지 않았습니다. 브라우저가 데이터를 지워도 안전하도록 CSV로 내보내 두세요.",

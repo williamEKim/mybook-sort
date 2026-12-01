@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- FileProvider paths: only the "share" folder inside the app cache, used by FileBridge.shareCsv. -->
+<paths>
+  <cache-path name="share" path="share/" />
+</paths>

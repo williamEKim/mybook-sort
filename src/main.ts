@@ -757,6 +757,16 @@ async function openSettings() {
 /** Mobile export: hand the CSV to the system share sheet, or copy it if sharing files is unavailable. */
 /** Returns true if the file was handed over (shared, downloaded or copied); false if the user cancelled. */
 /** Browser build: hands the CSV to the browser as a download (Android: Downloads folder). */
+interface AndroidFiles {
+  shareCsv(name: string, text: string, note: string): boolean;
+  saveCsv(name: string, text: string): boolean;
+}
+/** The Kotlin file bridge, present only in the Android app. */
+function androidFiles(): AndroidFiles | null {
+  const b = (window as unknown as { MybooksortFiles?: Partial<AndroidFiles> }).MybooksortFiles;
+  return b && typeof b.shareCsv === "function" && typeof b.saveCsv === "function" ? (b as AndroidFiles) : null;
+}
+
 function downloadCsvFile(file: File) {
   const url = URL.createObjectURL(file);
   const a = document.createElement("a");
@@ -781,6 +791,21 @@ async function exportCsvMobile(
   const partial = !!opts.ids; // a selection, not a full backup: does not silence the backup reminder
   const text = await api.exportCsvText(opts.ids);
   const file = new File([text], partial ? "mybooksort-selection.csv" : "mybooksort-export.csv", { type: "text/csv" });
+
+  // Android app: the WebView has no Web Share API, so the Kotlin FileBridge opens the system share sheet
+  // (or saves to Downloads). If it is missing or fails, fall through to the clipboard below.
+  const files = androidFiles();
+  if (files && !state.settings?.web) {
+    if (how === "save") {
+      if (files.saveCsv(file.name, text)) {
+        say(t("settings.savedDownloads"));
+        return true;
+      }
+    } else if (files.shareCsv(file.name, text, `mybooksort CSV ${partial ? "export" : "backup"} (${new Date().toISOString().slice(0, 10)})`)) {
+      say(t("settings.shared"));
+      return true;
+    }
+  }
   if (how === "share" && typeof navigator.canShare === "function" && navigator.canShare({ files: [file] })) {
     try {
       // iOS: files only, because a title or text makes it save an extra text file next to the CSV.
@@ -1058,6 +1083,7 @@ function wire() {
       .catch((err) => setSettingsMessage(t("toast.error", { error: errorText(err) })));
   });
   $("s-reveal").addEventListener("click", () => void revealLibraryFolder());
+  if (androidFiles()) $("s-save").classList.remove("web-only"); // the app can save to Downloads too
   $("s-save").addEventListener("click", () => {
     void exportCsvMobile("save").catch((err) => setSettingsMessage(t("toast.error", { error: errorText(err) })));
   });
