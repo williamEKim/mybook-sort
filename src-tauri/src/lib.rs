@@ -187,7 +187,7 @@ async fn choose_data_dir(
     }
     #[cfg(mobile)]
     {
-        let _ = (window, state, title, ids);
+        let _ = (window, state, title);
         Err(UNSUPPORTED.to_string())
     }
 }
@@ -225,7 +225,7 @@ async fn export_csv(
     }
     #[cfg(mobile)]
     {
-        let _ = (window, state, title);
+        let _ = (window, state, title, ids);
         Err(UNSUPPORTED.to_string())
     }
 }
