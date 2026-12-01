@@ -184,17 +184,23 @@
           <p class="hint web-only" id="s-backup-status"></p>
           <p class="hint web-only" id="s-persist"></p>
           <p class="hint" data-i18n="settings.backup.hint"></p>
-          <div class="btn-row">
-            <button type="button" id="s-bexport" data-i18n="settings.backup.export"></button>
-            <button type="button" id="s-bsave" class="web-only" data-i18n="settings.backup.save"></button>
-            <button type="button" id="s-bimport" data-i18n="settings.backup.import"></button>
-            <input type="file" id="s-bimport-file" accept=".json,application/json,text/plain" hidden />
+          <div class="xrow">
+            <button type="button" class="xtoggle" id="s-xbackup" aria-expanded="false" aria-controls="s-xbackup-opts" data-i18n="settings.backup.toggle"></button>
+            <div class="xopts" id="s-xbackup-opts" hidden>
+              <button type="button" id="s-bexport" data-i18n="settings.backup.export"></button>
+              <button type="button" id="s-bsave" class="web-only" data-i18n="settings.backup.save"></button>
+              <button type="button" id="s-bimport" data-i18n="settings.backup.import"></button>
+              <input type="file" id="s-bimport-file" accept=".json,application/json,text/plain" hidden />
+            </div>
           </div>
-          <div class="btn-row">
-            <button type="button" id="s-export" data-i18n="settings.export"></button>
-            <button type="button" id="s-save" class="web-only" data-i18n="settings.save"></button>
-            <button type="button" id="s-import" data-i18n="settings.import"></button>
-            <input type="file" id="s-import-file" accept=".csv,.txt,text/csv,text/plain" hidden />
+          <div class="xrow">
+            <button type="button" class="xtoggle" id="s-xcsv" aria-expanded="false" aria-controls="s-xcsv-opts" data-i18n="settings.csv.toggle"></button>
+            <div class="xopts" id="s-xcsv-opts" hidden>
+              <button type="button" id="s-export" data-i18n="settings.export"></button>
+              <button type="button" id="s-save" class="web-only" data-i18n="settings.save"></button>
+              <button type="button" id="s-import" data-i18n="settings.import"></button>
+              <input type="file" id="s-import-file" accept=".csv,.txt,text/csv,text/plain" hidden />
+            </div>
           </div>
         </section>
 

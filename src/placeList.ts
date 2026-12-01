@@ -12,6 +12,8 @@ export interface PlaceListDeps {
   updateCopy(uid: string, input: CopyInput): Promise<unknown>;
   /** Re-reads the data and redraws the page behind; the window then asks `source` again. */
   refresh(): Promise<void>;
+  /** Where a copy stands, as text ("1F · Living room · Tier 2, cell 1"); empty when it has no place. */
+  placeLabel(copy: BookCopy): string;
   say(message: string): void;
   fail(err: unknown): void;
 }
@@ -22,9 +24,12 @@ export interface PlaceListRequest {
   source(): BookCopy[];
   /** Offer "Remove place" (only for copies that have one). */
   canClear: boolean;
+  /** Show the format and place filters and each book's place (the "all books" window). */
+  filters?: boolean;
 }
 
-const MAX_ROWS = 200;
+const MAX_ROWS = 500;
+const FORMATS = ["physical", "ebook", "edoc"] as const;
 
 export function setupPlaceList(deps: PlaceListDeps): (req: PlaceListRequest) => void {
   const { t } = deps;
@@ -34,6 +39,10 @@ export function setupPlaceList(deps: PlaceListDeps): (req: PlaceListRequest) => 
     <div class="dialog-body">
       <h2 id="pl-title"></h2>
       <input id="pl-filter" type="search" autocomplete="off" />
+      <div class="pl-filters" id="pl-filters">
+        <select id="pl-format"></select>
+        <select id="pl-placed"></select>
+      </div>
       <label class="switch-row"><input id="pl-all" type="checkbox" /><span id="pl-all-text"></span></label>
       <div id="pl-list" class="pl-list"></div>
       <p id="pl-more" class="hint" hidden></p>
@@ -53,6 +62,8 @@ export function setupPlaceList(deps: PlaceListDeps): (req: PlaceListRequest) => 
   const q = <E extends HTMLElement>(sel: string) => dlg.querySelector(sel) as E;
   const filter = q<HTMLInputElement>("#pl-filter");
   const all = q<HTMLInputElement>("#pl-all");
+  const formatSel = q<HTMLSelectElement>("#pl-format");
+  const placedSel = q<HTMLSelectElement>("#pl-placed");
   const floorSel = q<HTMLSelectElement>("#pl-floor");
   const caseSel = q<HTMLSelectElement>("#pl-case");
   const cellSel = q<HTMLSelectElement>("#pl-cell");
@@ -83,6 +94,7 @@ export function setupPlaceList(deps: PlaceListDeps): (req: PlaceListRequest) => 
     q<HTMLButtonElement>("#pl-move").disabled = !ticked.size || !cellSel.value;
     q<HTMLButtonElement>("#pl-clear").disabled = !ticked.size;
     all.checked = shown.length > 0 && shown.every((u) => ticked.has(u));
+    all.indeterminate = !all.checked && shown.some((u) => ticked.has(u)); // some, not all, of the listed books are ticked
     q("#pl-all-text").textContent = ticked.size ? t("pvList.selected", { n: ticked.size }) : t("pvList.selectAll");
   }
 
@@ -97,13 +109,21 @@ export function setupPlaceList(deps: PlaceListDeps): (req: PlaceListRequest) => 
     const alive = new Set(rows.map((r) => r.copy.uid));
     for (const u of [...ticked]) if (!alive.has(u)) ticked.delete(u);
     const f = fold(filter.value.trim());
-    const matching = rows.filter((r) => !f || fold(r.book.title).includes(f) || fold(r.book.author).includes(f));
+    const fmt = req.filters ? formatSel.value : "";
+    const placed = req.filters ? placedSel.value : "";
+    const matching = rows.filter(
+      (r) =>
+        (!f || fold(r.book.title).includes(f) || fold(r.book.author).includes(f)) &&
+        (!fmt || r.book.format === fmt) &&
+        (!placed || (placed === "none") === !r.copy.cellUid),
+    );
     const visible = matching.slice(0, MAX_ROWS);
     shown = visible.map((r) => r.copy.uid);
     q("#pl-title").textContent = `${req.title} (${rows.length})`;
     const list = q("#pl-list");
     list.replaceChildren();
     if (!rows.length) list.textContent = t("pvList.none");
+    else if (!matching.length) list.textContent = t("pvList.noMatch");
     for (const r of visible) {
       const box = Object.assign(document.createElement("input"), { type: "checkbox", checked: ticked.has(r.copy.uid) });
       box.dataset.uid = r.copy.uid;
@@ -113,9 +133,18 @@ export function setupPlaceList(deps: PlaceListDeps): (req: PlaceListRequest) => 
       const by = document.createElement("span");
       by.className = "pl-by";
       by.textContent = r.book.author;
+      const text = document.createElement("span");
+      text.className = "pl-text";
+      text.append(name, by);
+      if (req.filters) {
+        const where = document.createElement("span");
+        where.className = "pl-where";
+        where.textContent = deps.placeLabel(r.copy) || t("pvList.placeNone");
+        text.append(where);
+      }
       const row = document.createElement("label");
       row.className = "pl-row";
-      row.append(box, name, by);
+      row.append(box, text);
       list.append(row);
     }
     const more = q("#pl-more");
@@ -140,6 +169,8 @@ export function setupPlaceList(deps: PlaceListDeps): (req: PlaceListRequest) => 
     draw();
   });
   filter.addEventListener("input", draw);
+  formatSel.addEventListener("change", draw);
+  placedSel.addEventListener("change", draw);
   floorSel.addEventListener("change", pickFloor);
   caseSel.addEventListener("change", pickCase);
   cellSel.addEventListener("change", syncButtons);
@@ -166,6 +197,10 @@ export function setupPlaceList(deps: PlaceListDeps): (req: PlaceListRequest) => 
     req = request;
     ticked.clear();
     filter.value = "";
+    q("#pl-filters").hidden = !request.filters;
+    const opt = (value: string, text: string) => Object.assign(document.createElement("option"), { value, textContent: text });
+    formatSel.replaceChildren(opt("", t("pvList.formatAll")), ...FORMATS.map((f) => opt(f, t(`format.${f}`))));
+    placedSel.replaceChildren(opt("", t("pvList.placeAll")), opt("some", t("pvList.placeSome")), opt("none", t("pvList.placeNone")));
     filter.placeholder = t("pvList.filter");
     q("#pl-moveto").textContent = t("pvList.moveTo");
     q("#pl-move").textContent = t("pvList.move");
