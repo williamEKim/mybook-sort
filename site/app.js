@@ -31,6 +31,7 @@
       verTitle: "Check that the file is genuine (optional)", verBody: "Every release has a SHA256SUMS.txt and signed build provenance. Compare the checksum before you open the file:",
       verSha: "SHA256SUMS.txt", verMore: "Details", f1t: "Your data stays with you", f1d: "No account, no cloud. Records are stored on your device.", f2t: "Search that forgives typos", f2d: "Titles, authors, tags. Korean initial consonants work too.", f3t: "Move data with CSV", f3d: "Export and import for backups and for switching devices.",
       allReleases: "All releases", source: "Source code", security: "Security",
+      signing: "Windows code signing: this project has applied to the SignPath Foundation for free open-source code signing. The installer is not signed yet.", signingLink: "Code signing policy",
       privacy: "This page asks GitHub for the latest version number. Nothing about you is sent anywhere else. The hosting provider keeps ordinary request logs."
     },
     ko: {
@@ -57,6 +58,7 @@
       verTitle: "파일이 진짜인지 확인하기 (선택)", verBody: "모든 릴리스에는 SHA256SUMS.txt와 서명된 빌드 출처 증명이 있습니다. 파일을 열기 전에 체크섬을 비교해 보세요:",
       verSha: "SHA256SUMS.txt", verMore: "자세히", f1t: "데이터는 내 기기에", f1d: "계정도 클라우드도 없습니다. 기록은 기기 안에 저장됩니다.", f2t: "오타에도 찾아 주는 검색", f2d: "제목, 저자, 태그. 한글 초성 검색도 됩니다.", f3t: "CSV로 옮기기", f3d: "백업과 기기 이동을 위한 내보내기와 가져오기.",
       allReleases: "모든 릴리스", source: "소스 코드", security: "보안",
+      signing: "Windows 코드 서명: 이 프로젝트는 SignPath Foundation의 무료 오픈소스 코드 서명을 신청했습니다. 설치 파일은 아직 서명되어 있지 않습니다.", signingLink: "코드 서명 정책",
       privacy: "이 페이지는 최신 버전 번호를 GitHub에 요청합니다. 그 외에는 아무것도 전송하지 않습니다. 호스팅 업체는 일반적인 요청 로그를 보관합니다."
     }
   };
