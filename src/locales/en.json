@@ -26,6 +26,7 @@
   "sort.author": "Author A–Z",
   "search.placeholder": "Search title, author, tags…  (try author:kim or #novel)",
   "search.help": "Search tips",
+  "search.clear": "Clear search",
   "search.results": "{shown} of {total}",
   "search.matchedIn": "Matched in: {fields}",
   "tags.label": "Tags",

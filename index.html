@@ -9,8 +9,13 @@
     <div id="app">
       <header class="topbar">
         <div class="search-wrap">
-          <input id="search" type="search" autocomplete="off" autocapitalize="off" spellcheck="false"
-                 data-i18n-placeholder="search.placeholder" data-i18n-aria="search.placeholder" />
+          <div class="search-field">
+            <input id="search" type="search" autocomplete="off" autocapitalize="off" spellcheck="false"
+                   data-i18n-placeholder="search.placeholder" data-i18n-aria="search.placeholder" />
+            <button id="btn-clear" class="search-clear" type="button" tabindex="-1" data-i18n-aria="search.clear">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" /></svg>
+            </button>
+          </div>
           <button id="btn-help" class="icon-btn" type="button" data-i18n-title="search.help" data-i18n-aria="search.help">?</button>
         </div>
         <button id="btn-add" class="primary" type="button" data-i18n-aria="action.add"><span aria-hidden="true">＋</span> <span class="add-label" data-i18n="action.add"></span></button>
