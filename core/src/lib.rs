@@ -8,6 +8,12 @@ use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
+mod backup;
+mod locations;
+
+pub use backup::{BackupMode, BackupPreview, BackupSummary, BACKUP_FORMAT, BACKUP_VERSION};
+pub use locations::{BookCopy, CopyInput, Layout};
+
 /// File name of the library database inside the data directory.
 pub const DB_FILE_NAME: &str = "mybooksort.db";
 
@@ -33,6 +39,36 @@ const MIGRATIONS: &[&str] = &[
     "ALTER TABLE books ADD COLUMN uid TEXT;
      UPDATE books SET uid = lower(hex(randomblob(16))) WHERE uid IS NULL;
      CREATE UNIQUE INDEX idx_books_uid ON books(uid);",
+    // v2 -> v3: "where is it". `templates` and `floors` hold the bookcase layouts as JSON documents
+    // (the shapes the layout editors produce); `copies` are the physical copies of a book (every
+    // book always has at least one) with an optional place: (bookcase uid, cell uid).
+    "CREATE TABLE templates (
+        uid        TEXT    PRIMARY KEY,
+        position   INTEGER NOT NULL,
+        doc        TEXT    NOT NULL,
+        updated_at INTEGER NOT NULL
+    );
+    CREATE TABLE floors (
+        uid        TEXT    PRIMARY KEY,
+        position   INTEGER NOT NULL,
+        doc        TEXT    NOT NULL,
+        updated_at INTEGER NOT NULL
+    );
+    CREATE TABLE copies (
+        uid          TEXT    PRIMARY KEY,
+        book_uid     TEXT    NOT NULL REFERENCES books(uid) ON DELETE CASCADE,
+        bookcase_uid TEXT,
+        cell_uid     TEXT,
+        note         TEXT    NOT NULL DEFAULT '',
+        created_at   INTEGER NOT NULL,
+        updated_at   INTEGER NOT NULL,
+        CHECK ((bookcase_uid IS NULL) = (cell_uid IS NULL))
+    );
+    CREATE INDEX idx_copies_book ON copies(book_uid);
+    CREATE INDEX idx_copies_cell ON copies(bookcase_uid, cell_uid);
+    CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+    INSERT INTO copies (uid, book_uid, created_at, updated_at)
+        SELECT lower(hex(randomblob(16))), uid, created_at, updated_at FROM books;",
 ];
 
 /// Schema version this build understands.
@@ -299,6 +335,7 @@ impl Db {
         conn.query_row("PRAGMA journal_mode = DELETE", [], |r| r.get::<_, String>(0))?;
         let db = Db { conn, path };
         db.migrate()?;
+        db.ensure_copies()?;
         Ok(db)
     }
 
@@ -359,12 +396,35 @@ impl Db {
     pub fn add(&self, input: &BookInput) -> Result<Book> {
         let i = clean_input(input)?;
         let now = now_ms();
-        self.conn.execute(
-            "INSERT INTO books (uid, title, author, publisher, tags, description, format, created_at, updated_at)
-             VALUES (lower(hex(randomblob(16))), ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7)",
-            params![i.title, i.author, i.publisher, i.tags.join(" "), i.description, i.format, now],
-        )?;
-        self.get(self.conn.last_insert_rowid())
+        self.atomically(|| {
+            self.conn.execute(
+                "INSERT INTO books (uid, title, author, publisher, tags, description, format, created_at, updated_at)
+                 VALUES (lower(hex(randomblob(16))), ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7)",
+                params![i.title, i.author, i.publisher, i.tags.join(" "), i.description, i.format, now],
+            )?;
+            let book = self.get(self.conn.last_insert_rowid())?;
+            // Every book always has at least one copy.
+            self.conn.execute(
+                "INSERT INTO copies (uid, book_uid, created_at, updated_at) VALUES (lower(hex(randomblob(16))), ?1, ?2, ?2)",
+                params![book.uid, now],
+            )?;
+            Ok(book)
+        })
+    }
+
+    /// Runs `f` as one unit: all of its writes happen or none do. Safe to nest and to call inside a transaction.
+    fn atomically<T>(&self, f: impl FnOnce() -> Result<T>) -> Result<T> {
+        self.conn.execute_batch("SAVEPOINT mybooksort_unit")?;
+        match f() {
+            Ok(v) => {
+                self.conn.execute_batch("RELEASE mybooksort_unit")?;
+                Ok(v)
+            }
+            Err(e) => {
+                let _ = self.conn.execute_batch("ROLLBACK TO mybooksort_unit; RELEASE mybooksort_unit");
+                Err(e)
+            }
+        }
     }
 
     pub fn update(&self, id: i64, input: &BookInput) -> Result<Book> {
@@ -399,16 +459,26 @@ impl Db {
 
     /// Permanently deletes a record. Only records already in the trash can be purged.
     pub fn purge(&self, id: i64) -> Result<()> {
-        let n = self
-            .conn
-            .execute("DELETE FROM books WHERE id = ?1 AND deleted_at IS NOT NULL", [id])?;
-        if n == 0 { Err(Error::NotFound) } else { Ok(()) }
+        self.atomically(|| {
+            self.conn.execute(
+                "DELETE FROM copies WHERE book_uid = (SELECT uid FROM books WHERE id = ?1 AND deleted_at IS NOT NULL)",
+                [id],
+            )?;
+            let n = self
+                .conn
+                .execute("DELETE FROM books WHERE id = ?1 AND deleted_at IS NOT NULL", [id])?;
+            if n == 0 { Err(Error::NotFound) } else { Ok(()) }
+        })
     }
 
     pub fn empty_trash(&self) -> Result<usize> {
-        Ok(self
-            .conn
-            .execute("DELETE FROM books WHERE deleted_at IS NOT NULL", [])?)
+        self.atomically(|| {
+            self.conn.execute(
+                "DELETE FROM copies WHERE book_uid IN (SELECT uid FROM books WHERE deleted_at IS NOT NULL)",
+                [],
+            )?;
+            Ok(self.conn.execute("DELETE FROM books WHERE deleted_at IS NOT NULL", [])?)
+        })
     }
 
     /// CSV (UTF-8 with BOM so Excel shows Korean correctly) of all live records.

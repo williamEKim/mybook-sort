@@ -24,7 +24,9 @@ import {
 } from "./appearance";
 import { PALETTES } from "./palettes";
 import { search, snippet, type Hit, type Range } from "./search";
-import type { Book, BookInput, ImportMode, ImportPreview, Settings } from "./types";
+import type { BackupMode, BackupPreview, Book, BookCopy, BookInput, ImportMode, ImportPreview, Layout, Settings } from "./types";
+import { cellOptions, firstCopyByBook, listBookcases, placeText } from "./places";
+import { setupLayoutDialog } from "./layoutDialog";
 import { checkForUpdate, type PendingUpdate } from "./updater";
 import { registerServiceWorker, currentInstallEnv, needsInstallHint, requestPersistentStorage } from "./pwa";
 import { backupStatus, getLastBackup, getSnoozeUntil, markBackedUp, snoozeBackupNudge } from "./backup";
@@ -45,6 +47,9 @@ const state = {
   /** Multi-select mode: `selected` holds ids, and is always limited to what the search currently shows. */
   selecting: false,
   selected: new Set<number>(),
+  /** Where things are: the layout, and each book's first copy by book uid. */
+  layout: { templates: [], floors: [] } as Layout,
+  copies: new Map<string, BookCopy>(),
 };
 
 let api: Api;
@@ -103,6 +108,13 @@ const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "bas
 
 async function reload() {
   [state.books, state.trashed] = await Promise.all([api.listBooks(false), api.listBooks(true)]);
+  try {
+    const [layout, copies] = await Promise.all([api.getLayout(), api.listCopies()]);
+    state.layout = layout;
+    state.copies = firstCopyByBook(copies);
+  } catch {
+    /* places are optional: the list still works without them */
+  }
   render();
   updateBackupBanner();
 }
@@ -251,6 +263,8 @@ function renderTagbar(list: Book[]) {
   bar.scrollLeft = scrollLeft; // phones show one scrollable row; keep the position across re-renders
 }
 
+const cellLabel = (tier: number, cell: number) => t("place.cell", { tier, cell });
+
 function renderCard(hit: Hit, inTrash: boolean): HTMLElement {
   const b = hit.book;
   const title = setHighlighted(h("h3"), b.title, hit.ranges.title);
@@ -277,6 +291,10 @@ function renderCard(hit: Hit, inTrash: boolean): HTMLElement {
   if (state.query.trim() && hit.matched.length) {
     main.append(h("div", { class: "matched" }, t("search.matchedIn", { fields: hit.matched.map((f) => t(`field.${f}`)).join(", ") })));
   }
+
+  const copy = state.copies.get(b.uid);
+  const where = copy ? placeText(state.layout, copy.bookcaseUid, copy.cellUid, cellLabel) : null;
+  if (where) main.append(h("div", { class: "place" }, `📍 ${where}`));
 
   if (state.selecting) {
     const on = state.selected.has(b.id);
@@ -505,6 +523,38 @@ async function importCsvFlow(text: string): Promise<void> {
   );
 }
 
+/** Asks how to apply a full backup. Replace needs a second, explicit confirmation. */
+async function chooseBackupMode(preview: BackupPreview): Promise<BackupMode | null> {
+  const dlg = $<HTMLDialogElement>("backup-dialog");
+  $("backup-counts").textContent = t("backupImport.counts", {
+    books: preview.books,
+    newBooks: preview.newBooks,
+    copies: preview.copies,
+    templates: preview.templates,
+    floors: preview.floors,
+  });
+  dlg.returnValue = "";
+  const picked = await new Promise<string>((resolve) => {
+    dlg.addEventListener("close", () => resolve(dlg.returnValue), { once: true });
+    dlg.showModal();
+  });
+  if (picked === "merge") return "merge";
+  if (picked === "replace") return (await confirmDialog(t("backupImport.replaceConfirm"), t("backupImport.replaceOk"))) ? "replace" : null;
+  return null;
+}
+
+/** Previews a full backup, asks merge or replace, applies it and reloads the list. */
+async function importBackupFlow(text: string): Promise<void> {
+  const preview = await api.previewBackup(text);
+  const mode = await chooseBackupMode(preview);
+  if (!mode) return;
+  const sum = await api.importBackupText(text, mode);
+  await reload();
+  const { replaced, clearedLocations: _c, ...counts } = sum;
+  const base = replaced ? t("settings.backup.replaced", counts) : t("settings.backup.merged", counts);
+  setSettingsMessage(sum.clearedLocations ? `${base} ${t("settings.backup.cleared", { cleared: sum.clearedLocations })}` : base);
+}
+
 // ---------------------------------------------------------------------------------------------
 // Add / edit dialog
 // ---------------------------------------------------------------------------------------------
@@ -601,6 +651,70 @@ function setDuplicateWarning(show: boolean) {
   $("book-save").textContent = t(show ? "action.saveAnyway" : "action.save");
 }
 
+// ---- place picker in the book dialog: floor, bookcase, cell (+ a note) for the book's first copy ----
+
+const LAST_PLACE_KEY = "mybooksort.lastPlace";
+function readLastPlace(): { bookcaseUid: string; cellUid: string } | null {
+  try {
+    const v = JSON.parse(localStorage.getItem(LAST_PLACE_KEY) ?? "null") as { bookcaseUid?: string; cellUid?: string } | null;
+    return v?.bookcaseUid && v.cellUid ? { bookcaseUid: v.bookcaseUid, cellUid: v.cellUid } : null;
+  } catch {
+    return null;
+  }
+}
+
+function fillOptions(sel: HTMLSelectElement, items: { value: string; text: string }[], blank: string, value: string) {
+  sel.replaceChildren(h("option", { value: "" }, blank), ...items.map((i) => h("option", { value: i.value }, i.text)));
+  sel.value = items.some((i) => i.value === value) ? value : "";
+}
+
+function placeFloorChanged(bookcaseUid = "", cellUid = "") {
+  const floorId = $<HTMLSelectElement>("f-floor").value;
+  const cases = listBookcases(state.layout).filter((b) => b.floorId === floorId);
+  fillOptions($<HTMLSelectElement>("f-case"), cases.map((b) => ({ value: b.uid, text: b.label })), t("place.none"), bookcaseUid);
+  placeCaseChanged(cellUid);
+}
+
+function placeCaseChanged(cellUid = "") {
+  const bc = listBookcases(state.layout).find((b) => b.uid === $<HTMLSelectElement>("f-case").value);
+  const cells = bc ? cellOptions(bc.template) : [];
+  fillOptions($<HTMLSelectElement>("f-cell"), cells.map((c) => ({ value: c.id, text: cellLabel(c.tier, c.cell) })), t("place.none"), cellUid);
+  $<HTMLSelectElement>("f-cell").disabled = !bc;
+}
+
+/** Shows the picker for a book's copy; a new book starts at the place used last. */
+function fillPlace(copy?: BookCopy) {
+  const cases = listBookcases(state.layout);
+  $("f-place").hidden = cases.length === 0;
+  $("f-place-empty").hidden = cases.length > 0;
+  if (!cases.length) return;
+  const start = copy ? { bookcaseUid: copy.bookcaseUid ?? "", cellUid: copy.cellUid ?? "" } : (readLastPlace() ?? { bookcaseUid: "", cellUid: "" });
+  const bc = cases.find((b) => b.uid === start.bookcaseUid);
+  const floors = [...new Map(cases.map((b) => [b.floorId, b.floorName])).entries()].map(([value, text]) => ({ value, text }));
+  fillOptions($<HTMLSelectElement>("f-floor"), floors, t("place.none"), bc?.floorId ?? "");
+  placeFloorChanged(bc ? start.bookcaseUid : "", bc ? start.cellUid : "");
+  $<HTMLInputElement>("f-place-note").value = copy?.note ?? "";
+}
+
+/** Writes the picker's choice to the book's first copy (only when it differs), and remembers it. */
+async function savePlace(book: Book) {
+  if ($("f-place").hidden) return;
+  const cell = $<HTMLSelectElement>("f-cell").value;
+  const bookcaseUid = cell ? $<HTMLSelectElement>("f-case").value : null;
+  const note = $<HTMLInputElement>("f-place-note").value.trim();
+  const copy = (await api.listCopies()).find((c) => c.bookUid === book.uid);
+  if (!copy) return;
+  if ((copy.bookcaseUid ?? null) === bookcaseUid && (copy.cellUid ?? null) === (cell || null) && copy.note === note) return;
+  await api.updateCopy(copy.uid, { bookcaseUid, cellUid: cell || null, note });
+  if (cell && bookcaseUid) {
+    try {
+      localStorage.setItem(LAST_PLACE_KEY, JSON.stringify({ bookcaseUid, cellUid: cell }));
+    } catch {
+      /* remembering is a convenience */
+    }
+  }
+}
+
 function openBookDialog(book?: Book) {
   editing = book ?? null;
   $("book-dialog-title").textContent = t(book ? "dialog.edit" : "dialog.add");
@@ -610,6 +724,7 @@ function openBookDialog(book?: Book) {
   $<HTMLTextAreaElement>("f-desc").value = book?.description ?? "";
   $<HTMLSelectElement>("f-format").value = book?.format ?? "";
   tagInput.set(book?.tags ?? []);
+  fillPlace(book ? state.copies.get(book.uid) : undefined);
   const options = $("tag-options");
   options.textContent = "";
   const all = new Set<string>();
@@ -644,6 +759,7 @@ async function submitBook(e: Event) {
   }
   try {
     const saved = editing ? await api.updateBook(editing.id, input) : await api.addBook(input);
+    await savePlace(saved);
     $<HTMLDialogElement>("book-dialog").close();
     await reload();
     toast(t(editing ? "toast.saved" : "toast.added", { title: saved.title }));
@@ -785,12 +901,16 @@ function downloadCsvFile(file: File) {
  */
 async function exportCsvMobile(
   how: "share" | "save" = "share",
-  opts: { ids?: number[]; say?: (message: string) => void } = {},
+  opts: { ids?: number[]; say?: (message: string) => void; json?: boolean } = {},
 ): Promise<boolean> {
   const say = opts.say ?? setSettingsMessage;
   const partial = !!opts.ids; // a selection, not a full backup: does not silence the backup reminder
-  const text = await api.exportCsvText(opts.ids);
-  const file = new File([text], partial ? "mybooksort-selection.csv" : "mybooksort-export.csv", { type: "text/csv" });
+  const json = !!opts.json; // the full backup (JSON) instead of the CSV
+  const text = json ? await api.exportBackupText() : await api.exportCsvText(opts.ids);
+  const file = new File([text], json ? "mybooksort-backup.json" : partial ? "mybooksort-selection.csv" : "mybooksort-export.csv", {
+    type: json ? "application/json" : "text/csv",
+  });
+  const kind = json ? "JSON" : "CSV";
 
   // Android app: the WebView has no Web Share API, so the Kotlin FileBridge opens the system share sheet
   // (or saves to Downloads). If it is missing or fails, fall through to the clipboard below.
@@ -801,7 +921,7 @@ async function exportCsvMobile(
         say(t("settings.savedDownloads"));
         return true;
       }
-    } else if (files.shareCsv(file.name, text, `mybooksort CSV ${partial ? "export" : "backup"} (${new Date().toISOString().slice(0, 10)})`)) {
+    } else if (files.shareCsv(file.name, text, `mybooksort ${kind} ${partial ? "export" : "backup"} (${new Date().toISOString().slice(0, 10)})`)) {
       say(t("settings.shared"));
       return true;
     }
@@ -814,7 +934,7 @@ async function exportCsvMobile(
       const android = !!state.settings?.web && /android/i.test(navigator.userAgent);
       await navigator.share(
         android
-          ? { files: [file], title: "mybooksort", text: `mybooksort CSV ${partial ? "export" : "backup"} (${new Date().toISOString().slice(0, 10)})` }
+          ? { files: [file], title: "mybooksort", text: `mybooksort ${kind} ${partial ? "export" : "backup"} (${new Date().toISOString().slice(0, 10)})` }
           : { files: [file] },
       );
       say(t("settings.shared"));
@@ -826,12 +946,12 @@ async function exportCsvMobile(
   }
   if (state.settings?.web) {
     downloadCsvFile(file);
-    say(t("settings.downloaded"));
+    say(json ? t("settings.backup.downloaded") : t("settings.downloaded"));
     if (!partial) noteBackup();
     return true;
   }
   await navigator.clipboard.writeText(text);
-  say(t("settings.copied"));
+  say(json ? t("settings.backup.copied") : t("settings.copied"));
   return true;
 }
 
@@ -1116,6 +1236,57 @@ function wire() {
       .pickCsv(t("settings.import.pick"))
       .then((text) => (text === null ? undefined : importCsvFlow(text)))
       .catch((err) => setSettingsMessage(t("toast.error", { error: errorText(err) })));
+  });
+  const showErr = (err: unknown) => setSettingsMessage(t("toast.error", { error: errorText(err) }));
+  if (androidFiles()) $("s-bsave").classList.remove("web-only");
+  $("s-bsave").addEventListener("click", () => {
+    void exportCsvMobile("save", { json: true }).catch(showErr);
+  });
+  $("s-bexport").addEventListener("click", () => {
+    if (state.settings?.mobile) {
+      void exportCsvMobile("share", { json: true }).catch(showErr);
+      return;
+    }
+    void api
+      .exportBackup(t("settings.backup.exportPick"), "mybooksort-backup.json")
+      .then((path) => path && setSettingsMessage(t("settings.exported", { path })))
+      .catch(showErr);
+  });
+  $<HTMLInputElement>("s-bimport-file").addEventListener("change", (e) => {
+    const input = e.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = "";
+    if (!file) return;
+    void file.text().then(importBackupFlow).catch(showErr);
+  });
+  $("s-bimport").addEventListener("click", () => {
+    if (state.settings?.mobile) {
+      $<HTMLInputElement>("s-bimport-file").click();
+      return;
+    }
+    void api
+      .pickBackup(t("settings.backup.importPick"))
+      .then((text) => (text === null ? undefined : importBackupFlow(text)))
+      .catch(showErr);
+  });
+  $("f-floor").addEventListener("change", () => placeFloorChanged());
+  $("f-case").addEventListener("change", () => placeCaseChanged());
+  const openLayout = setupLayoutDialog({
+    getLayout: () => api.getLayout(),
+    saveLayout: (l) => api.saveLayout(l),
+    listCopies: () => api.listCopies(),
+    t,
+    korean: () => currentLanguage().startsWith("ko"),
+    confirm: confirmDialog,
+    onSaved: (cleared) => {
+      void reload().then(() =>
+        setSettingsMessage(cleared ? `${t("layout.saved")} ${t("settings.backup.cleared", { cleared })}` : t("layout.saved")),
+      );
+    },
+  });
+  $("s-layout").addEventListener("click", () => {
+    $<HTMLDialogElement>("settings-dialog").close();
+    void openLayout().catch((err) => fail(err));
   });
   $("s-update").addEventListener("click", () => void manualUpdateCheck());
 

@@ -48,6 +48,9 @@ class FileBridge(private val activity: Activity) {
   private fun safeName(name: String): String = name.replace(Regex("[^A-Za-z0-9._-]"), "_").ifEmpty { "mybooksort.csv" }
 
   /** Writes the CSV to the app cache and opens the system share sheet for it. True if the sheet was opened. */
+  /** CSV exports and JSON backups go through the same two functions; the file name tells which. */
+  private fun mimeOf(name: String): String = if (name.endsWith(".json", ignoreCase = true)) "application/json" else "text/csv"
+
   @JavascriptInterface
   fun shareCsv(name: String, text: String, @Suppress("UNUSED_PARAMETER") note: String): Boolean {
     return try {
@@ -58,7 +61,7 @@ class FileBridge(private val activity: Activity) {
       file.writeText(text, Charsets.UTF_8)
       val uri = FileProvider.getUriForFile(activity, activity.packageName + ".fileprovider", file)
       val send = Intent(Intent.ACTION_SEND).apply {
-        type = "text/csv"
+        type = mimeOf(name)
         putExtra(Intent.EXTRA_STREAM, uri)
         putExtra(Intent.EXTRA_SUBJECT, "mybooksort")
         // No EXTRA_TEXT on purpose: with both a stream and text, apps such as Quick Share send only the text.
@@ -79,7 +82,7 @@ class FileBridge(private val activity: Activity) {
     return try {
       val values = ContentValues().apply {
         put(MediaStore.Downloads.DISPLAY_NAME, safeName(name))
-        put(MediaStore.Downloads.MIME_TYPE, "text/csv")
+        put(MediaStore.Downloads.MIME_TYPE, mimeOf(name))
         put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
         put(MediaStore.Downloads.IS_PENDING, 1)
       }

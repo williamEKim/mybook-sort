@@ -1,7 +1,10 @@
 //! Tauri shell for mybooksort. All storage logic lives in `mybooksort-core`;
 //! this file only wires it to the UI and remembers where the library is stored.
 
-use mybooksort_core::{Book, BookInput, Db, ImportMode, ImportPreview, ImportSummary, DB_FILE_NAME};
+use mybooksort_core::{
+    BackupMode, BackupPreview, BackupSummary, Book, BookCopy, BookInput, CopyInput, Db, ImportMode, ImportPreview, ImportSummary, Layout,
+    DB_FILE_NAME,
+};
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard};
@@ -274,6 +277,121 @@ fn import_csv_text(state: State<'_, AppState>, text: String, mode: ImportMode) -
     lock(&state.db).import_csv(&text, mode).map_err(err)
 }
 
+// ----- full backup (JSON) and "where is it" -------------------------------------------------------
+
+/// Asks where to save, then writes the whole library (books, copies, places, layouts) as JSON.
+/// Returns the saved path; `Ok(None)` means the dialog was cancelled.
+#[tauri::command]
+async fn export_backup(
+    window: tauri::WebviewWindow,
+    state: State<'_, AppState>,
+    title: Option<String>,
+    file_name: Option<String>,
+) -> Result<Option<String>, String> {
+    #[cfg(desktop)]
+    {
+        let json = lock(&state.db).export_backup().map_err(err)?;
+        let mut dialog = rfd::AsyncFileDialog::new()
+            .set_parent(&window)
+            .set_file_name(file_name.as_deref().unwrap_or("mybooksort-backup.json"))
+            .add_filter("JSON", &["json"]);
+        if let Some(t) = title {
+            dialog = dialog.set_title(t);
+        }
+        let Some(file) = dialog.save_file().await else {
+            return Ok(None);
+        };
+        std::fs::write(file.path(), json).map_err(err)?;
+        Ok(Some(file.path().to_string_lossy().into_owned()))
+    }
+    #[cfg(mobile)]
+    {
+        let _ = (window, state, title, file_name);
+        Err(UNSUPPORTED.to_string())
+    }
+}
+
+/// Asks for a backup file and returns its text. `Ok(None)` means the dialog was cancelled.
+#[tauri::command]
+async fn pick_backup(window: tauri::WebviewWindow, title: Option<String>) -> Result<Option<String>, String> {
+    #[cfg(desktop)]
+    {
+        let mut dialog = rfd::AsyncFileDialog::new()
+            .set_parent(&window)
+            .add_filter("JSON", &["json", "txt"]);
+        if let Some(t) = title {
+            dialog = dialog.set_title(t);
+        }
+        let Some(file) = dialog.pick_file().await else {
+            return Ok(None);
+        };
+        let bytes = std::fs::read(file.path()).map_err(err)?;
+        String::from_utf8(bytes).map(Some).map_err(|_| NOT_UTF8.to_string())
+    }
+    #[cfg(mobile)]
+    {
+        let _ = (window, title);
+        Err(UNSUPPORTED.to_string())
+    }
+}
+
+/// The whole library as backup JSON text (mobile hands it to the share sheet, the browser downloads it).
+#[tauri::command]
+fn export_backup_text(state: State<'_, AppState>) -> Result<String, String> {
+    lock(&state.db).export_backup().map_err(err)
+}
+
+#[tauri::command]
+fn preview_backup(state: State<'_, AppState>, text: String) -> Result<BackupPreview, String> {
+    lock(&state.db).preview_backup(&text).map_err(err)
+}
+
+#[tauri::command]
+fn import_backup_text(state: State<'_, AppState>, text: String, mode: BackupMode) -> Result<BackupSummary, String> {
+    lock(&state.db).import_backup(&text, mode).map_err(err)
+}
+
+#[tauri::command]
+fn get_layout(state: State<'_, AppState>) -> Result<Layout, String> {
+    lock(&state.db).get_layout().map_err(err)
+}
+
+/// Replaces the layout; returns how many copies lost their place because it no longer exists.
+#[tauri::command]
+fn save_layout(state: State<'_, AppState>, layout: Layout) -> Result<usize, String> {
+    lock(&state.db).save_layout(&layout).map_err(err)
+}
+
+#[tauri::command]
+fn list_copies(state: State<'_, AppState>) -> Result<Vec<BookCopy>, String> {
+    lock(&state.db).list_copies().map_err(err)
+}
+
+#[tauri::command]
+fn add_copy(state: State<'_, AppState>, book_uid: String) -> Result<BookCopy, String> {
+    lock(&state.db).add_copy(&book_uid).map_err(err)
+}
+
+#[tauri::command]
+fn update_copy(state: State<'_, AppState>, uid: String, input: CopyInput) -> Result<BookCopy, String> {
+    lock(&state.db).update_copy(&uid, &input).map_err(err)
+}
+
+#[tauri::command]
+fn delete_copy(state: State<'_, AppState>, uid: String) -> Result<(), String> {
+    lock(&state.db).delete_copy(&uid).map_err(err)
+}
+
+#[tauri::command]
+fn get_librarian_mode(state: State<'_, AppState>) -> Result<bool, String> {
+    lock(&state.db).librarian_mode().map_err(err)
+}
+
+#[tauri::command]
+fn set_librarian_mode(state: State<'_, AppState>, on: bool) -> Result<(), String> {
+    lock(&state.db).set_librarian_mode(on).map_err(err)
+}
+
 // ---------------------------------------------------------------------------------------------
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -331,6 +449,19 @@ pub fn run() {
             export_csv_text,
             preview_import_csv,
             import_csv_text,
+            export_backup,
+            pick_backup,
+            export_backup_text,
+            preview_backup,
+            import_backup_text,
+            get_layout,
+            save_layout,
+            list_copies,
+            add_copy,
+            update_copy,
+            delete_copy,
+            get_librarian_mode,
+            set_librarian_mode,
         ])
         .run(tauri::generate_context!())
         .expect("error while running mybooksort");

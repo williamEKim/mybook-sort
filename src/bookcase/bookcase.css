@@ -1,0 +1,25 @@
+/* Bookcase template editor. Colours come from the app palette variables. */
+.bc { display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; max-width: 100%; }
+.bc-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.bc-warn { color: var(--warn); font-size: 0.9em; margin-left: auto; }
+.bc-body { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr)); align-items: start; }
+.bc-side, .bc-form { min-width: 0; display: grid; gap: 0.6rem; }
+.bc-hint { margin: 0; color: var(--muted); font-size: 0.85em; }
+.bc-preview { display: grid; gap: 0; border: 3px solid var(--muted); border-radius: 8px; background: var(--panel); padding: 0.3rem; max-width: 24rem; width: 100%; box-sizing: border-box; }
+.bc-tier { display: grid; grid-template-columns: 1.8rem minmax(0, 1fr); align-items: stretch; min-height: 3.4rem; border-top: 3px solid var(--muted); }
+.bc-tier:first-child { border-top: 0; }
+.bc-tier-n { display: grid; place-items: center; color: var(--muted); font-size: 0.85em; font-variant-numeric: tabular-nums; }
+.bc-cells { display: flex; min-width: 0; }
+.bc-cell { flex: 1 1 0; min-width: 0; position: relative; display: grid; place-items: center; border-left: 2px solid var(--muted); background: var(--chip); color: var(--text); font-size: 0.9em; }
+.bc-cell:first-child { border-left: 0; }
+.bc-cell.used { background: color-mix(in srgb, var(--accent) 24%, var(--panel)); }
+.bc-cell small { position: absolute; right: 0.25rem; bottom: 0.1rem; color: var(--muted); font-size: 0.75em; }
+.bc-field { display: grid; gap: 0.2rem; font-size: 0.9em; }
+.bc-field span { color: var(--muted); }
+.bc-tiers { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
+.bc-tier-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; border: 1px solid var(--border); border-radius: 10px; padding: 0.4rem 0.6rem; }
+.bc-tier-name { flex: 1 1 4.5rem; min-width: 0; }
+.bc-count { display: inline-flex; align-items: center; gap: 0.25rem; }
+.bc-count input { width: 3.6rem; text-align: center; }
+.bc-tools { display: inline-flex; gap: 0.25rem; margin-left: auto; }
+.bc button.icon-btn { min-width: 2.2rem; }

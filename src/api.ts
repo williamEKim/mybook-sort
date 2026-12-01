@@ -2,7 +2,7 @@
 // without Tauri) an in-memory/localStorage mock with sample books is used so the UI can still be developed.
 // Production browser builds (the PWA) use IndexedDB instead; in dev, add ?idb=1 to try it.
 
-import type { Book, BookInput, ImportMode, ImportPreview, ImportSummary, Relocated, Settings } from "./types";
+import type { BackupMode, BackupPreview, BackupSummary, Book, BookCopy, BookInput, CopyInput, ImportMode, ImportPreview, ImportSummary, Layout, Relocated, Settings } from "./types";
 import { createWebApi } from "./webdb";
 import { exportCsvText } from "./library";
 
@@ -28,6 +28,32 @@ export interface Api {
   /** Counts what importing `text` would do, without changing anything. */
   previewImportCsv(text: string): Promise<ImportPreview>;
   importCsvText(text: string, mode: ImportMode): Promise<ImportSummary>;
+
+  // ----- "where is it": bookcase layouts, copies and their places -----
+  getLayout(): Promise<Layout>;
+  /** Replaces the whole layout. Resolves to how many copies lost their place because it no longer exists. */
+  saveLayout(layout: Layout): Promise<number>;
+  /** Every copy, also those of trashed books. */
+  listCopies(): Promise<BookCopy[]>;
+  /** Another, unplaced copy of a book (librarian mode). */
+  addCopy(bookUid: string): Promise<BookCopy>;
+  /** Sets a copy's place and note; the place must exist in the layout. */
+  updateCopy(uid: string, input: CopyInput): Promise<BookCopy>;
+  /** A book's last copy cannot be deleted. */
+  deleteCopy(uid: string): Promise<void>;
+  getLibrarianMode(): Promise<boolean>;
+  setLibrarianMode(on: boolean): Promise<void>;
+
+  // ----- full backup (JSON): books, copies, places and layouts together -----
+  /** Desktop: asks where to save, then writes the full backup; resolves to the path, or `null` if cancelled. */
+  exportBackup(title: string, fileName: string): Promise<string | null>;
+  /** Desktop: asks for a backup file and returns its text; `null` if cancelled. */
+  pickBackup(title: string): Promise<string | null>;
+  /** Backup text in and out; the UI layer deals with sharing and file choosing (mobile, browser). */
+  exportBackupText(): Promise<string>;
+  /** Counts what is in a backup file, without changing anything. Rejects when it is not a valid backup. */
+  previewBackup(text: string): Promise<BackupPreview>;
+  importBackupText(text: string, mode: BackupMode): Promise<BackupSummary>;
 }
 
 async function tauriApi(): Promise<Api> {
@@ -48,6 +74,19 @@ async function tauriApi(): Promise<Api> {
     exportCsvText: (ids) => invoke("export_csv_text", { ids: ids ?? null }),
     previewImportCsv: (text) => invoke("preview_import_csv", { text }),
     importCsvText: (text, mode) => invoke("import_csv_text", { text, mode }),
+    getLayout: () => invoke("get_layout"),
+    saveLayout: (layout) => invoke("save_layout", { layout }),
+    listCopies: () => invoke("list_copies"),
+    addCopy: (bookUid) => invoke("add_copy", { bookUid }),
+    updateCopy: (uid, input) => invoke("update_copy", { uid, input }),
+    deleteCopy: (uid) => invoke("delete_copy", { uid }),
+    getLibrarianMode: () => invoke("get_librarian_mode"),
+    setLibrarianMode: (on) => invoke("set_librarian_mode", { on }),
+    exportBackup: (title, fileName) => invoke("export_backup", { title, fileName }),
+    pickBackup: (title) => invoke("pick_backup", { title }),
+    exportBackupText: () => invoke("export_backup_text"),
+    previewBackup: (text) => invoke("preview_backup", { text }),
+    importBackupText: (text, mode) => invoke("import_backup_text", { text, mode }),
   };
 }
 
@@ -107,6 +146,20 @@ function mockApi(): Api {
     exportCsvText: async (ids) => exportCsvText(books.filter((b) => b.deletedAt === null && (!ids || ids.includes(b.id)))),
     previewImportCsv: unavailable,
     importCsvText: unavailable,
+    // The browser preview only has the book list; the layout, copies and backup need the real storage (?idb=1).
+    getLayout: async () => ({ templates: [], floors: [] }),
+    saveLayout: unavailable,
+    listCopies: async () => [],
+    addCopy: unavailable,
+    updateCopy: unavailable,
+    deleteCopy: unavailable,
+    getLibrarianMode: async () => false,
+    setLibrarianMode: unavailable,
+    exportBackup: unavailable,
+    pickBackup: unavailable,
+    exportBackupText: unavailable,
+    previewBackup: unavailable,
+    importBackupText: unavailable,
   };
 }
 

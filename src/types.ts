@@ -1,3 +1,5 @@
+import type { Template } from "./bookcase/types";
+import type { Floor } from "./floorplan/types";
 export type Format = "" | "physical" | "ebook" | "edoc";
 
 export interface Book {
@@ -56,4 +58,54 @@ export interface ImportSummary {
   updated: number;
   unchanged: number;
   skipped: number;
+}
+
+// ----- "where is it": copies, layouts, full backup ----------------------------------------------
+
+/** One physical copy of a book. Every book always has at least one. */
+export interface BookCopy {
+  uid: string;
+  bookUid: string;
+  /** `FloorItem.id` of the bookcase and the cell id inside its type; both set or both null. */
+  bookcaseUid: string | null;
+  cellUid: string | null;
+  note: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface CopyInput {
+  bookcaseUid: string | null;
+  cellUid: string | null;
+  note: string;
+}
+
+/** Bookcase types and floors, in display order. */
+export interface Layout {
+  templates: Template[];
+  floors: Floor[];
+}
+
+/** Merge adds what the file has and the library lacks; replace makes the library exactly the file. */
+export type BackupMode = "merge" | "replace";
+
+/** What is in a backup file, counted before anything is written. */
+export interface BackupPreview {
+  books: number;
+  copies: number;
+  templates: number;
+  floors: number;
+  /** Books of the file that the library does not have yet (matched by uid). */
+  newBooks: number;
+}
+
+export interface BackupSummary {
+  booksAdded: number;
+  booksSkipped: number;
+  copiesAdded: number;
+  templatesAdded: number;
+  floorsAdded: number;
+  /** Copies that lost their place because the layout does not contain it. */
+  clearedLocations: number;
+  replaced: boolean;
 }
