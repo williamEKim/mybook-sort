@@ -32,6 +32,22 @@ activity="$(find src-tauri/gen/android -name MainActivity.kt -path '*/src/main/*
 [ -n "$activity" ] || { echo "MainActivity.kt not found in the generated project" >&2; exit 1; }
 cp scripts/android/MainActivity.kt "$activity"
 
+# FileBridge.shareCsv hands the CSV to other apps through a FileProvider: declare it in the manifest
+# (once) and give it the folder it may serve.
+manifest=src-tauri/gen/android/app/src/main/AndroidManifest.xml
+[ -f "$manifest" ] || { echo "AndroidManifest.xml not found in the generated project" >&2; exit 1; }
+if ! grep -q 'FILE_PROVIDER_PATHS' "$manifest"; then
+  python3 - "$manifest" scripts/android/provider.xml <<'PY'
+import sys
+path, snippet = sys.argv[1], open(sys.argv[2]).read()
+text = open(path, encoding="utf-8").read()
+assert text.count("</application>") == 1, "unexpected AndroidManifest.xml"
+open(path, "w", encoding="utf-8").write(text.replace("</application>", snippet + "</application>"))
+PY
+fi
+mkdir -p "$res/xml"
+cp scripts/android/file_paths.xml "$res/xml/file_paths.xml"
+
 if [ "$mode" = "debug" ]; then
   npm run tauri -- android build --apk --debug --target aarch64 --ci
 else

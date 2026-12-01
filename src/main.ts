@@ -42,6 +42,9 @@ const state = {
   sort: "relevance",
   limit: PAGE_SIZE,
   settings: null as Settings | null,
+  /** Multi-select mode: `selected` holds ids, and is always limited to what the search currently shows. */
+  selecting: false,
+  selected: new Set<number>(),
 };
 
 let api: Api;
@@ -171,6 +174,17 @@ function render() {
   const list = currentList();
   const inTrash = state.view === "trash";
 
+  if (state.selecting && !list.length) state.selecting = false; // nothing left to select
+  if (state.selecting) {
+    // keep only what is visible with the current search and filter, so an action never touches hidden records
+    const visibleIds = new Set(hits.map((x) => x.book.id));
+    for (const id of state.selected) if (!visibleIds.has(id)) state.selected.delete(id);
+  } else {
+    state.selected.clear();
+  }
+  document.getElementById("app")?.classList.toggle("selecting", state.selecting);
+  $("btn-select").hidden = state.selecting || list.length === 0;
+
   $("count-library").textContent = String(state.books.length);
   $("count-trash").textContent = state.trashed.length ? String(state.trashed.length) : "";
   document.querySelectorAll<HTMLElement>(".tab").forEach((tab) => {
@@ -194,6 +208,7 @@ function render() {
   const frag = document.createDocumentFragment();
   for (const hit of visible) frag.append(renderCard(hit, inTrash));
   container.append(frag);
+  updateSelectionBar(hits);
   $("btn-more").hidden = hits.length <= state.limit;
 
   const empty = $("empty");
@@ -263,6 +278,13 @@ function renderCard(hit: Hit, inTrash: boolean): HTMLElement {
     main.append(h("div", { class: "matched" }, t("search.matchedIn", { fields: hit.matched.map((f) => t(`field.${f}`)).join(", ") })));
   }
 
+  if (state.selecting) {
+    const on = state.selected.has(b.id);
+    const box = h("input", { type: "checkbox", class: "sel-box", "aria-label": t("select.item", { title: b.title }) });
+    box.checked = on;
+    return h("article", { class: `card selectable${on ? " selected" : ""}`, "data-id": String(b.id) }, box, main);
+  }
+
   const actions = h("div", { class: "card-actions" });
   if (inTrash) {
     actions.append(
@@ -276,6 +298,129 @@ function renderCard(hit: Hit, inTrash: boolean): HTMLElement {
     );
   }
   return h("article", { class: "card" }, main, actions);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Selection mode
+// ---------------------------------------------------------------------------------------------
+
+function updateSelectionBar(hits: Hit[]) {
+  const bar = $("selbar");
+  bar.hidden = !state.selecting;
+  if (!state.selecting) return;
+  const inTrash = state.view === "trash";
+  const n = state.selected.size;
+  const all = hits.length > 0 && hits.every((x) => state.selected.has(x.book.id));
+  $("sel-count").textContent = n ? t("select.count", { n }) : t("select.countNone");
+  $("sel-all").textContent = all ? t("select.none") : t("select.all");
+  $<HTMLButtonElement>("sel-all").disabled = hits.length === 0;
+  $("sel-export").hidden = inTrash;
+  $("sel-restore").hidden = !inTrash;
+  $("sel-delete").textContent = inTrash ? t("select.purge") : t("select.delete");
+  for (const id of ["sel-export", "sel-restore", "sel-delete"]) $<HTMLButtonElement>(id).disabled = n === 0;
+}
+
+function enterSelection() {
+  state.selecting = true;
+  state.selected.clear();
+  render();
+}
+
+function exitSelection() {
+  state.selecting = false;
+  state.selected.clear();
+  render();
+}
+
+function toggleSelected(id: number, card: HTMLElement | null) {
+  const on = !state.selected.has(id);
+  if (on) state.selected.add(id);
+  else state.selected.delete(id);
+  if (card) {
+    card.classList.toggle("selected", on);
+    const box = card.querySelector<HTMLInputElement>(".sel-box");
+    if (box) box.checked = on;
+  }
+  updateSelectionBar(computeHits());
+}
+
+/** "Select all" always means everything the current search and filter shows, not only the first page. */
+function toggleSelectAll() {
+  const hits = computeHits();
+  const all = hits.length > 0 && hits.every((x) => state.selected.has(x.book.id));
+  state.selected.clear();
+  if (!all) for (const x of hits) state.selected.add(x.book.id);
+  render();
+}
+
+async function eachSelected(fn: (id: number) => Promise<void>): Promise<number> {
+  let done = 0;
+  for (const id of [...state.selected]) {
+    await fn(id);
+    done++;
+  }
+  return done;
+}
+
+async function selectionDelete() {
+  const ids = [...state.selected];
+  const n = ids.length;
+  if (!n) return;
+  try {
+    if (state.view === "trash") {
+      if (!(await confirmDialog(t("confirm.purgeN", { n }), t("select.purge")))) return;
+      await eachSelected((id) => api.purgeBook(id));
+      exitSelection();
+      await reload();
+      toast(t("toast.purgedN", { n }));
+    } else {
+      if (!(await confirmDialog(t("confirm.trashN", { n }), t("select.delete")))) return;
+      await eachSelected((id) => api.trashBook(id));
+      exitSelection();
+      await reload();
+      toast(t("toast.trashedN", { n }), {
+        label: t("action.undo"),
+        run: () => void Promise.all(ids.map((id) => api.restoreBook(id))).then(reload).catch(fail),
+      });
+    }
+  } catch (err) {
+    await reload().catch(() => undefined); // some records may already have been changed
+    fail(err);
+  }
+}
+
+async function selectionRestore() {
+  const n = state.selected.size;
+  if (!n) return;
+  try {
+    await eachSelected((id) => api.restoreBook(id));
+    exitSelection();
+    await reload();
+    toast(t("toast.restoredN", { n }));
+  } catch (err) {
+    await reload().catch(() => undefined);
+    fail(err);
+  }
+}
+
+async function selectionExport() {
+  const ids = [...state.selected];
+  const n = ids.length;
+  if (!n) return;
+  try {
+    if (state.settings?.mobile || state.settings?.web) {
+      const done = await exportCsvMobile("share", { ids, say: (m) => toast(m) });
+      if (done) exitSelection();
+      return;
+    }
+    const path = await api.exportCsv(t("settings.export.pick"), ids);
+    if (path) {
+      toast(t("toast.exportedTo", { n, path }));
+      exitSelection();
+    }
+  } catch (err) {
+    fail(err);
+  }
 }
 
 function rebuildLocalizedUi() {
@@ -612,6 +757,16 @@ async function openSettings() {
 /** Mobile export: hand the CSV to the system share sheet, or copy it if sharing files is unavailable. */
 /** Returns true if the file was handed over (shared, downloaded or copied); false if the user cancelled. */
 /** Browser build: hands the CSV to the browser as a download (Android: Downloads folder). */
+interface AndroidFiles {
+  shareCsv(name: string, text: string, note: string): boolean;
+  saveCsv(name: string, text: string): boolean;
+}
+/** The Kotlin file bridge, present only in the Android app. */
+function androidFiles(): AndroidFiles | null {
+  const b = (window as unknown as { MybooksortFiles?: Partial<AndroidFiles> }).MybooksortFiles;
+  return b && typeof b.shareCsv === "function" && typeof b.saveCsv === "function" ? (b as AndroidFiles) : null;
+}
+
 function downloadCsvFile(file: File) {
   const url = URL.createObjectURL(file);
   const a = document.createElement("a");
@@ -628,9 +783,29 @@ function downloadCsvFile(file: File) {
  * browser, or the clipboard in the app); "save" always downloads a file (browser build only), which
  * is the dependable way to keep a copy on the device when the share sheet has no "save" target.
  */
-async function exportCsvMobile(how: "share" | "save" = "share"): Promise<boolean> {
-  const text = await api.exportCsvText();
-  const file = new File([text], "mybooksort-export.csv", { type: "text/csv" });
+async function exportCsvMobile(
+  how: "share" | "save" = "share",
+  opts: { ids?: number[]; say?: (message: string) => void } = {},
+): Promise<boolean> {
+  const say = opts.say ?? setSettingsMessage;
+  const partial = !!opts.ids; // a selection, not a full backup: does not silence the backup reminder
+  const text = await api.exportCsvText(opts.ids);
+  const file = new File([text], partial ? "mybooksort-selection.csv" : "mybooksort-export.csv", { type: "text/csv" });
+
+  // Android app: the WebView has no Web Share API, so the Kotlin FileBridge opens the system share sheet
+  // (or saves to Downloads). If it is missing or fails, fall through to the clipboard below.
+  const files = androidFiles();
+  if (files && !state.settings?.web) {
+    if (how === "save") {
+      if (files.saveCsv(file.name, text)) {
+        say(t("settings.savedDownloads"));
+        return true;
+      }
+    } else if (files.shareCsv(file.name, text, `mybooksort CSV ${partial ? "export" : "backup"} (${new Date().toISOString().slice(0, 10)})`)) {
+      say(t("settings.shared"));
+      return true;
+    }
+  }
   if (how === "share" && typeof navigator.canShare === "function" && navigator.canShare({ files: [file] })) {
     try {
       // iOS: files only, because a title or text makes it save an extra text file next to the CSV.
@@ -639,11 +814,11 @@ async function exportCsvMobile(how: "share" | "save" = "share"): Promise<boolean
       const android = !!state.settings?.web && /android/i.test(navigator.userAgent);
       await navigator.share(
         android
-          ? { files: [file], title: "mybooksort", text: `mybooksort CSV backup (${new Date().toISOString().slice(0, 10)})` }
+          ? { files: [file], title: "mybooksort", text: `mybooksort CSV ${partial ? "export" : "backup"} (${new Date().toISOString().slice(0, 10)})` }
           : { files: [file] },
       );
-      setSettingsMessage(t("settings.shared"));
-      noteBackup();
+      say(t("settings.shared"));
+      if (!partial) noteBackup();
       return true;
     } catch (err) {
       if ((err as DOMException)?.name === "AbortError") return false; // user closed the share sheet
@@ -651,12 +826,12 @@ async function exportCsvMobile(how: "share" | "save" = "share"): Promise<boolean
   }
   if (state.settings?.web) {
     downloadCsvFile(file);
-    setSettingsMessage(t("settings.downloaded"));
-    noteBackup();
+    say(t("settings.downloaded"));
+    if (!partial) noteBackup();
     return true;
   }
   await navigator.clipboard.writeText(text);
-  setSettingsMessage(t("settings.copied"));
+  say(t("settings.copied"));
   return true;
 }
 
@@ -830,6 +1005,7 @@ function wire() {
   document.querySelectorAll<HTMLElement>(".tab").forEach((tab) =>
     tab.addEventListener("click", () => {
       state.view = tab.dataset.view as View;
+      state.selecting = false; // a selection belongs to one list
       state.limit = PAGE_SIZE;
       render();
     }),
@@ -851,6 +1027,13 @@ function wire() {
     if (chip?.dataset.tag) toggleTagInQuery(chip.dataset.tag);
   });
   $("list").addEventListener("click", (e) => {
+    if (state.selecting) {
+      const card = (e.target as HTMLElement).closest<HTMLElement>("article.card");
+      if (card?.dataset.id) {
+        toggleSelected(Number(card.dataset.id), card);
+      }
+      return;
+    }
     const btn = (e.target as HTMLElement).closest<HTMLElement>("[data-act]");
     if (btn) void onCardAction(btn.dataset.act!, Number(btn.dataset.id));
   });
@@ -859,6 +1042,12 @@ function wire() {
     render();
   });
   $("btn-empty-trash").addEventListener("click", () => void emptyTrash());
+  $("btn-select").addEventListener("click", enterSelection);
+  $("sel-done").addEventListener("click", exitSelection);
+  $("sel-all").addEventListener("click", toggleSelectAll);
+  $("sel-export").addEventListener("click", () => void selectionExport());
+  $("sel-restore").addEventListener("click", () => void selectionRestore());
+  $("sel-delete").addEventListener("click", () => void selectionDelete());
 
   $("btn-add").addEventListener("click", () => openBookDialog());
   $("book-form").addEventListener("submit", (e) => void submitBook(e));
@@ -894,6 +1083,7 @@ function wire() {
       .catch((err) => setSettingsMessage(t("toast.error", { error: errorText(err) })));
   });
   $("s-reveal").addEventListener("click", () => void revealLibraryFolder());
+  if (androidFiles()) $("s-save").classList.remove("web-only"); // the app can save to Downloads too
   $("s-save").addEventListener("click", () => {
     void exportCsvMobile("save").catch((err) => setSettingsMessage(t("toast.error", { error: errorText(err) })));
   });
@@ -964,6 +1154,8 @@ function wire() {
       e.preventDefault();
       searchBox.focus();
       searchBox.select();
+    } else if (e.key === "Escape" && state.selecting && !anyDialogOpen && !(document.activeElement === searchBox && searchBox.value)) {
+      exitSelection();
     } else if (e.key === "Escape" && document.activeElement === searchBox && searchBox.value) {
       searchBox.value = "";
       state.query = "";

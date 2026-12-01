@@ -187,7 +187,7 @@ async fn choose_data_dir(
     }
     #[cfg(mobile)]
     {
-        let _ = (window, state, title);
+        let _ = (window, state, title, ids);
         Err(UNSUPPORTED.to_string())
     }
 }
@@ -199,16 +199,17 @@ fn reset_data_dir(state: State<'_, AppState>) -> Result<Relocated, String> {
     switch_dir(&state, dir)
 }
 
-/// Asks where to save, then writes all live records as CSV. Returns the saved path.
+/// Asks where to save, then writes the live records (all, or only `ids`) as CSV. Returns the saved path.
 #[tauri::command]
 async fn export_csv(
     window: tauri::WebviewWindow,
     state: State<'_, AppState>,
     title: Option<String>,
+    ids: Option<Vec<i64>>,
 ) -> Result<Option<String>, String> {
     #[cfg(desktop)]
     {
-        let csv = lock(&state.db).export_csv().map_err(err)?;
+        let csv = lock(&state.db).export_csv_ids(ids.as_deref()).map_err(err)?;
         let mut dialog = rfd::AsyncFileDialog::new()
             .set_parent(&window)
             .set_file_name("mybooksort-export.csv")
@@ -257,8 +258,8 @@ async fn pick_csv(window: tauri::WebviewWindow, title: Option<String>) -> Result
 /// All live records as CSV text. Used on mobile, where the UI layer hands the text to the system
 /// share sheet or the clipboard instead of writing a file itself.
 #[tauri::command]
-fn export_csv_text(state: State<'_, AppState>) -> Result<String, String> {
-    lock(&state.db).export_csv().map_err(err)
+fn export_csv_text(state: State<'_, AppState>, ids: Option<Vec<i64>>) -> Result<String, String> {
+    lock(&state.db).export_csv_ids(ids.as_deref()).map_err(err)
 }
 
 /// Counts what importing CSV text would do, without changing anything.

@@ -4,6 +4,7 @@
 
 import type { Book, BookInput, ImportMode, ImportPreview, ImportSummary, Relocated, Settings } from "./types";
 import { createWebApi } from "./webdb";
+import { exportCsvText } from "./library";
 
 export const inTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 
@@ -18,11 +19,12 @@ export interface Api {
   getSettings(): Promise<Settings>;
   chooseDataDir(title: string): Promise<Relocated | null>;
   resetDataDir(): Promise<Relocated>;
-  exportCsv(title: string): Promise<string | null>;
+  /** Asks where to save, then writes the live records as CSV; `ids` limits it to those records. */
+  exportCsv(title: string, ids?: number[]): Promise<string | null>;
   /** Desktop: asks for a CSV file and returns its text; `null` if the dialog was cancelled. */
   pickCsv(title: string): Promise<string | null>;
   /** CSV text in and out; the UI layer deals with sharing and file choosing (mobile, browser). */
-  exportCsvText(): Promise<string>;
+  exportCsvText(ids?: number[]): Promise<string>;
   /** Counts what importing `text` would do, without changing anything. */
   previewImportCsv(text: string): Promise<ImportPreview>;
   importCsvText(text: string, mode: ImportMode): Promise<ImportSummary>;
@@ -41,9 +43,9 @@ async function tauriApi(): Promise<Api> {
     getSettings: () => invoke("get_settings"),
     chooseDataDir: (title) => invoke("choose_data_dir", { title }),
     resetDataDir: () => invoke("reset_data_dir"),
-    exportCsv: (title) => invoke("export_csv", { title }),
+    exportCsv: (title, ids) => invoke("export_csv", { title, ids: ids ?? null }),
     pickCsv: (title) => invoke("pick_csv", { title }),
-    exportCsvText: () => invoke("export_csv_text"),
+    exportCsvText: (ids) => invoke("export_csv_text", { ids: ids ?? null }),
     previewImportCsv: (text) => invoke("preview_import_csv", { text }),
     importCsvText: (text, mode) => invoke("import_csv_text", { text, mode }),
   };
@@ -102,7 +104,7 @@ function mockApi(): Api {
     resetDataDir: unavailable,
     exportCsv: unavailable,
     pickCsv: unavailable,
-    exportCsvText: unavailable,
+    exportCsvText: async (ids) => exportCsvText(books.filter((b) => b.deletedAt === null && (!ids || ids.includes(b.id)))),
     previewImportCsv: unavailable,
     importCsvText: unavailable,
   };

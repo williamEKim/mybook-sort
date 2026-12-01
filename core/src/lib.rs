@@ -413,9 +413,20 @@ impl Db {
 
     /// CSV (UTF-8 with BOM so Excel shows Korean correctly) of all live records.
     pub fn export_csv(&self) -> Result<String> {
+        self.export_csv_ids(None)
+    }
+
+    /// Same CSV, limited to the live records whose id is in `ids` (`None` = all). Ids that are
+    /// unknown or in the Trash are skipped; the order is the same as in the full export.
+    pub fn export_csv_ids(&self, ids: Option<&[i64]>) -> Result<String> {
         let mut w = csv::Writer::from_writer(Vec::new());
         w.write_record(["title", "author", "publisher", "tags", "description", "format"])?;
         for b in self.list(false)? {
+            if let Some(ids) = ids {
+                if !ids.contains(&b.id) {
+                    continue;
+                }
+            }
             let tags = b.tags.iter().map(|t| format!("#{t}")).collect::<Vec<_>>().join(" ");
             w.write_record([
                 csv_safe(&b.title),
@@ -990,6 +1001,27 @@ mod tests {
     /// `tests/fixtures/export-golden.csv` is what the desktop/Android export writes for the records in
     /// import-basic.expected.json (newest first = list order). The browser build must write the same
     /// bytes. Regenerate with `UPDATE_FIXTURES=1 cargo test -p mybooksort-core golden`.
+    #[test]
+    fn export_selected_ids_only_and_skips_trashed() {
+        let db = Db::open_in_memory().unwrap();
+        let mk = |t: &str| BookInput {
+            title: t.into(), author: "A".into(), publisher: String::new(), tags: vec![], description: String::new(), format: String::new(),
+        };
+        let a = db.add(&mk("One")).unwrap();
+        let b = db.add(&mk("Two")).unwrap();
+        let c = db.add(&mk("Three")).unwrap();
+        db.trash(c.id).unwrap();
+        let all = db.export_csv().unwrap();
+        assert_eq!(db.export_csv_ids(None).unwrap(), all);
+        let only_a = db.export_csv_ids(Some(&[a.id])).unwrap();
+        assert!(only_a.contains("One") && !only_a.contains("Two") && !only_a.contains("Three"));
+        // trashed and unknown ids are ignored; the header row is always there
+        let some = db.export_csv_ids(Some(&[b.id, c.id, 9999])).unwrap();
+        assert!(some.contains("Two") && !some.contains("Three"));
+        let none = db.export_csv_ids(Some(&[])).unwrap();
+        assert_eq!(none.lines().count(), 1);
+    }
+
     #[test]
     fn export_matches_shared_golden_file() {
         let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../tests/fixtures/");

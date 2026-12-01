@@ -173,8 +173,12 @@ export function createWebApi(factory: IDBFactory = indexedDB): Api {
     exportCsv: unavailable,
     pickCsv: unavailable,
 
-    exportCsvText: () =>
-      transact<string>("readonly", (s, done, fail) => getAll(s, fail, (all) => done(exportCsvText(sortLive(all.filter((b) => b.deletedAt === null)))))),
+    exportCsvText: (ids) =>
+      transact<string>("readonly", (s, done, fail) =>
+        getAll(s, fail, (all) => {
+          const pick = ids ? new Set(ids) : null;
+          done(exportCsvText(sortLive(all.filter((b) => b.deletedAt === null && (!pick || pick.has(b.id))))));
+        })),
 
     previewImportCsv: (text): Promise<ImportPreview> =>
       transact<ImportPreview>("readonly", (s, done, fail) =>
