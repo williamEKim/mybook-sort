@@ -19,7 +19,7 @@
       andTitle: "Android", andSub: "Download the APK and open it. Android may ask you to allow installs from this browser.", andObt: "Want automatic updates? Add the repository to Obtainium: ", andNote: "Updates: the app tells you when a new version is out.",
       iosTitle: "iPhone / iPad", iosSub: "There is no App Store app. Add the web version to your Home Screen. It works offline.", iosBtn: "Open mybooksort", iosBtnSub: "in Safari",
       iosS1: "Open the link above in <b>Safari</b>.", iosS2: "Tap the <b>Share</b> button, then <b>Add to Home Screen</b>.", iosS3: "From now on, open mybooksort from that Home Screen icon.",
-      iosWarn: "Records saved in a normal Safari tab are not carried over to the Home Screen app. Your records live inside the browser on your phone and iOS can clear them, so use Settings → Export CSV now and then.",
+      iosWarn: "Records saved in a normal Safari tab are not carried over to the Home Screen app. Your records live inside the browser on your phone and iOS can clear them, so use Settings → Export full backup (or CSV) now and then.",
       warnTitle: "A warning appeared when opening it?",
       macW1: "The app isn't signed by Apple yet, so macOS may say the file is damaged or from an unidentified developer.",
       macW2: "Drag mybooksort to Applications, then run this once in Terminal:",
@@ -29,9 +29,9 @@
       linW1: "Open a terminal in your Downloads folder:", linW2: "AppImage: right-click → Properties → allow running as a program, or run chmod +x.",
       andW1: "Android shows a warning for apps installed outside Google Play. This is normal for APK files.",
       verTitle: "Check that the file is genuine (optional)", verBody: "Every release has a SHA256SUMS.txt and signed build provenance. Compare the checksum before you open the file:",
-      verSha: "SHA256SUMS.txt", verMore: "Details", f1t: "Your data stays with you", f1d: "No account, no cloud. Records are stored on your device.", f2t: "Search that forgives typos", f2d: "Titles, authors, tags. Korean initial consonants work too.", f3t: "Move data with CSV", f3d: "Export and import for backups and for switching devices.",
+      verSha: "SHA256SUMS.txt", verMore: "Details", f1t: "Your data stays with you", f1d: "No account, no cloud. Records are stored on your device.", f2t: "Search that forgives typos", f2d: "Titles, authors, tags. Korean initial consonants work too.", f3t: "Move data with CSV", f3d: "Export and import a plain book list for spreadsheets and for switching devices.",
+      f4t: "Know where every book is", f4d: "Draw your floors and bookcases, then see which shelf and cell a book is in on the floor plan.", f5t: "Full backup in one file", f5d: "Books, copies, places and your layout together. Add what is missing, or restore everything.",
       allReleases: "All releases", source: "Source code", security: "Security",
-      signing: "Windows code signing: this project has applied to the SignPath Foundation for free open-source code signing. The installer is not signed yet.", signingLink: "Code signing policy",
       privacy: "This page asks GitHub for the latest version number. Nothing about you is sent anywhere else. The hosting provider keeps ordinary request logs."
     },
     ko: {
@@ -46,7 +46,7 @@
       andTitle: "Android", andSub: "APK를 받아 열어 주세요. 이 브라우저에서 설치를 허용하라는 안내가 나올 수 있습니다.", andObt: "자동 업데이트를 원하면 Obtainium에 저장소를 추가하세요: ", andNote: "새 버전이 나오면 앱 안에서 알려 줍니다.",
       iosTitle: "iPhone / iPad", iosSub: "App Store 앱은 없고, 웹 버전을 홈 화면에 추가해 쓰며 오프라인에서도 동작합니다.", iosBtn: "mybooksort 열기", iosBtnSub: "Safari에서",
       iosS1: "위 버튼의 링크를 <b>Safari</b>에서 엽니다.", iosS2: "<b>공유</b> 버튼 → <b>홈 화면에 추가</b>를 누릅니다.", iosS3: "이후에는 항상 홈 화면의 아이콘으로 여세요.",
-      iosWarn: "일반 Safari 탭에 저장한 기록은 홈 화면 앱으로 옮겨지지 않습니다. 기록은 폰의 브라우저 안에 저장되고 iOS가 지울 수 있으니, 가끔 설정 → CSV 내보내기로 백업하세요.",
+      iosWarn: "일반 Safari 탭에 저장한 기록은 홈 화면 앱으로 옮겨지지 않습니다. 기록은 폰의 브라우저 안에 저장되고 iOS가 지울 수 있으니, 가끔 설정 → 전체 백업 내보내기(또는 CSV)로 백업하세요.",
       warnTitle: "열 때 경고가 나왔나요?",
       macW1: "아직 Apple 서명이 없어서 “손상되었다”거나 “확인되지 않은 개발자”라는 안내가 나올 수 있습니다.",
       macW2: "mybooksort를 응용 프로그램 폴더로 옮긴 뒤 터미널에서 한 번만 실행하세요:",
@@ -56,9 +56,9 @@
       linW1: "다운로드 폴더에서 터미널을 열고:", linW2: "AppImage: 우클릭 → 속성 → 프로그램으로 실행 허용, 또는 chmod +x.",
       andW1: "Google Play 밖에서 설치하는 앱이라 Android가 경고를 보여 줍니다. APK 설치에서는 정상입니다.",
       verTitle: "파일이 진짜인지 확인하기 (선택)", verBody: "모든 릴리스에는 SHA256SUMS.txt와 서명된 빌드 출처 증명이 있습니다. 파일을 열기 전에 체크섬을 비교해 보세요:",
-      verSha: "SHA256SUMS.txt", verMore: "자세히", f1t: "데이터는 내 기기에", f1d: "계정도 클라우드도 없습니다. 기록은 기기 안에 저장됩니다.", f2t: "오타에도 찾아 주는 검색", f2d: "제목, 저자, 태그. 한글 초성 검색도 됩니다.", f3t: "CSV로 옮기기", f3d: "백업과 기기 이동을 위한 내보내기와 가져오기.",
+      verSha: "SHA256SUMS.txt", verMore: "자세히", f1t: "데이터는 내 기기에", f1d: "계정도 클라우드도 없습니다. 기록은 기기 안에 저장됩니다.", f2t: "오타에도 찾아 주는 검색", f2d: "제목, 저자, 태그. 한글 초성 검색도 됩니다.", f3t: "CSV로 옮기기", f3d: "스프레드시트용 책 목록을 내보내고 가져옵니다. 기기를 옮길 때도 쓸 수 있습니다.",
+      f4t: "책이 어디 있는지 한눈에", f4d: "층과 책장을 그려 두면, 책이 어느 책장 몇 번 칸에 있는지 평면도에서 바로 볼 수 있습니다.", f5t: "전체 백업 한 파일로", f5d: "책, 소장본, 위치, 서고 배치를 한꺼번에. 없는 것만 추가하거나 통째로 복원할 수 있습니다.",
       allReleases: "모든 릴리스", source: "소스 코드", security: "보안",
-      signing: "Windows 코드 서명: 이 프로젝트는 SignPath Foundation의 무료 오픈소스 코드 서명을 신청했습니다. 설치 파일은 아직 서명되어 있지 않습니다.", signingLink: "코드 서명 정책",
       privacy: "이 페이지는 최신 버전 번호를 GitHub에 요청합니다. 그 외에는 아무것도 전송하지 않습니다. 호스팅 업체는 일반적인 요청 로그를 보관합니다."
     }
   };
