@@ -188,3 +188,37 @@ describe("snippet", () => {
     expect(s.text).toBe("x".repeat(100) + "…");
   });
 });
+
+describe("loc: operator", () => {
+  const mk = (id: number, title: string): Book => ({ id, uid: `u${id}`, title, author: "A", publisher: "", tags: [], description: "", format: "", createdAt: 0, updatedAt: 0, deletedAt: null });
+  const books = [mk(1, "Alpha"), mk(2, "Beta"), mk(3, "Gamma")];
+  const where: Record<string, string[]> = {
+    u1: ["1F · Living room · tier 3 cell 1 · 3단 1번 칸"],
+    u2: ["2F · Bedroom · tier 1 cell 2 · 1단 2번 칸 · back row"],
+  };
+  const places = (b: Book) => where[b.uid] ?? [];
+  const ids = (q: string) => search(books, q, { places }).map((h) => h.book.id);
+
+  it("matches floor, bookcase, tier and note at word starts", () => {
+    expect(ids("loc:1F")).toEqual([1]);
+    expect(ids("loc:bed")).toEqual([2]);
+    expect(ids("loc:3단")).toEqual([1]);
+    expect(ids("위치:back")).toEqual([2]);
+    expect(ids('loc:"living room"')).toEqual([1]);
+  });
+  it("does not match inside a word", () => {
+    expect(ids("loc:F")).toEqual([]);
+  });
+  it("combines with words and negation", () => {
+    expect(ids("alpha loc:1F")).toEqual([1]);
+    expect(ids("beta loc:1F")).toEqual([]);
+    expect(ids("-loc:1F")).toEqual([2, 3]);
+  });
+  it("loc:none finds books without a place, -loc:none the placed ones", () => {
+    expect(ids("loc:none")).toEqual([3]);
+    expect(ids("-loc:none")).toEqual([1, 2]);
+  });
+  it("finds nothing when no places are supplied", () => {
+    expect(search(books, "loc:1F").length).toBe(0);
+  });
+});

@@ -2251,7 +2251,7 @@ dependencies = [
 
 [[package]]
 name = "mybooksort"
-version = "0.3.3"
+version = "0.3.0"
 dependencies = [
  "mybooksort-core",
  "rfd",

@@ -44,6 +44,7 @@
       <div class="toolbar">
         <div class="tabs" role="tablist">
           <button class="tab active" type="button" role="tab" data-view="library"><span data-i18n="tab.library"></span> <span class="count" id="count-library"></span></button>
+          <button class="tab" type="button" role="tab" id="tab-places" data-view="places" hidden><span data-i18n="tab.places"></span></button>
           <button class="tab" type="button" role="tab" data-view="trash"><span data-i18n="tab.trash"></span> <span class="count" id="count-trash"></span></button>
         </div>
         <div class="segmented" id="format-filter" role="group">
@@ -113,8 +114,20 @@
               <option value="ebook" data-i18n="format.ebook"></option>
               <option value="edoc" data-i18n="format.edoc"></option>
             </select></label>
+          <fieldset class="field place-field" id="f-place" hidden>
+            <legend><span data-i18n="place.legend"></span> <em data-i18n="form.optional"></em></legend>
+            <div class="place-row">
+              <select id="f-floor" aria-label="" data-i18n-aria="place.floor"></select>
+              <select id="f-case" aria-label="" data-i18n-aria="place.case"></select>
+              <select id="f-cell" aria-label="" data-i18n-aria="place.cell.label"></select>
+            </div>
+            <input id="f-place-note" maxlength="500" autocomplete="off" data-i18n-placeholder="place.note" />
+          </fieldset>
+          <fieldset class="place-field copies-field" id="f-copies" hidden></fieldset>
+          <p class="hint" id="f-place-empty" data-i18n="place.empty" hidden></p>
           <label class="field"><span><span data-i18n="form.description"></span> <em data-i18n="form.optional"></em></span>
             <textarea id="f-desc" rows="4" maxlength="5000"></textarea></label>
+          <div id="f-where" hidden></div>
         </div>
         <div class="dialog-actions">
           <button type="button" id="book-cancel" data-i18n="action.cancel"></button>
@@ -157,11 +170,26 @@
         </section>
 
         <section>
+          <h3 data-i18n="layout.title"></h3>
+          <p class="hint" data-i18n="layout.settingsHint"></p>
+          <div class="btn-row"><button type="button" id="s-layout" data-i18n="layout.open"></button></div>
+          <label class="switch-row"><input type="checkbox" id="s-librarian" /><span data-i18n="librarian.label"></span></label>
+          <p class="hint" data-i18n="librarian.hint"></p>
+        </section>
+
+        <section>
           <h3 data-i18n="settings.data"></h3>
           <p class="hint mobile-only no-web" data-i18n="settings.storage.mobile"></p>
           <p class="hint web-only" data-i18n="settings.storage.web"></p>
           <p class="hint web-only" id="s-backup-status"></p>
           <p class="hint web-only" id="s-persist"></p>
+          <p class="hint" data-i18n="settings.backup.hint"></p>
+          <div class="btn-row">
+            <button type="button" id="s-bexport" data-i18n="settings.backup.export"></button>
+            <button type="button" id="s-bsave" class="web-only" data-i18n="settings.backup.save"></button>
+            <button type="button" id="s-bimport" data-i18n="settings.backup.import"></button>
+            <input type="file" id="s-bimport-file" accept=".json,application/json,text/plain" hidden />
+          </div>
           <div class="btn-row">
             <button type="button" id="s-export" data-i18n="settings.export"></button>
             <button type="button" id="s-save" class="web-only" data-i18n="settings.save"></button>
@@ -194,6 +222,8 @@
           <tr><td><code>author:kim</code></td><td data-i18n="help.field"></td></tr>
           <tr><td><code>#philosophy</code></td><td data-i18n="help.tag"></td></tr>
           <tr><td><code>fmt:ebook</code></td><td data-i18n="help.fmt"></td></tr>
+          <tr><td><code>loc:1F</code></td><td data-i18n="help.loc"></td></tr>
+          <tr><td><code>loc:none</code></td><td data-i18n="help.locNone"></td></tr>
           <tr><td><code>ㅎㄱ</code></td><td data-i18n="help.cho"></td></tr>
         </table>
         <p class="hint" data-i18n="help.note"></p>
@@ -222,6 +252,22 @@
             <button value="skip" class="choice"><strong data-i18n="import.skip"></strong><span class="hint" data-i18n="import.skip.hint"></span></button>
             <button value="merge" class="choice"><strong data-i18n="import.merge"></strong><span class="hint" data-i18n="import.merge.hint"></span></button>
             <button value="overwrite" class="choice"><strong data-i18n="import.overwrite"></strong><span class="hint" data-i18n="import.overwrite.hint"></span></button>
+          </div>
+        </div>
+        <div class="dialog-actions">
+          <button value="cancel" data-i18n="action.cancel"></button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="backup-dialog">
+      <form method="dialog">
+        <div class="dialog-body">
+          <h2 data-i18n="backupImport.title"></h2>
+          <p id="backup-counts"></p>
+          <div class="import-options">
+            <button value="merge" class="choice"><strong data-i18n="backupImport.merge"></strong><span class="hint" data-i18n="backupImport.merge.hint"></span></button>
+            <button value="replace" class="choice"><strong data-i18n="backupImport.replace"></strong><span class="hint" data-i18n="backupImport.replace.hint"></span></button>
           </div>
         </div>
         <div class="dialog-actions">

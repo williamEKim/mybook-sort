@@ -1,0 +1,116 @@
+{
+  "format": "mybooksort-backup",
+  "version": 1,
+  "exportedAt": 1700000100000,
+  "books": [
+    {
+      "uid": "b1000000000000000000000000000001",
+      "title": "Meditations",
+      "author": "Marcus Aurelius",
+      "publisher": "Penguin Classics",
+      "tags": [
+        "philosophy",
+        "stoic"
+      ],
+      "description": "Notes of a Roman emperor.",
+      "format": "physical",
+      "createdAt": 1700000000000,
+      "updatedAt": 1700000001000,
+      "deletedAt": null
+    },
+    {
+      "uid": "b2000000000000000000000000000002",
+      "title": "채식주의자",
+      "author": "한강",
+      "publisher": "창비",
+      "tags": [
+        "소설"
+      ],
+      "description": "",
+      "format": "",
+      "createdAt": 1700000002000,
+      "updatedAt": 1700000003000,
+      "deletedAt": 1700000009000
+    }
+  ],
+  "copies": [
+    {
+      "uid": "c1000000000000000000000000000001",
+      "bookUid": "b1000000000000000000000000000001",
+      "bookcaseUid": "case-1",
+      "cellUid": "cell-1b",
+      "note": "2nd shelf from the window",
+      "createdAt": 1700000000000,
+      "updatedAt": 1700000004000
+    },
+    {
+      "uid": "c3000000000000000000000000000003",
+      "bookUid": "b2000000000000000000000000000002",
+      "bookcaseUid": null,
+      "cellUid": null,
+      "note": "",
+      "createdAt": 1700000002000,
+      "updatedAt": 1700000002000
+    },
+    {
+      "uid": "c2000000000000000000000000000002",
+      "bookUid": "b1000000000000000000000000000001",
+      "bookcaseUid": null,
+      "cellUid": null,
+      "note": "",
+      "createdAt": 1700000005000,
+      "updatedAt": 1700000005000
+    }
+  ],
+  "templates": [
+    {
+      "id": "tpl-1",
+      "name": "3-tier (2,1)",
+      "numbering": "bottom-up",
+      "tiers": [
+        {
+          "id": "tier-a",
+          "cells": [
+            {
+              "id": "cell-1a"
+            },
+            {
+              "id": "cell-1b"
+            }
+          ]
+        },
+        {
+          "id": "tier-b",
+          "cells": [
+            {
+              "id": "cell-2a"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "floors": [
+    {
+      "id": "floor-1",
+      "name": "1F",
+      "cols": 12,
+      "rows": 14,
+      "items": [
+        {
+          "id": "case-1",
+          "label": "Living room",
+          "x": 1,
+          "y": 1,
+          "w": 4,
+          "h": 1,
+          "rot": 0,
+          "templateId": "tpl-1"
+        }
+      ]
+    }
+  ],
+  "settings": {
+    "librarianMode": true
+  }
+}
