@@ -5,56 +5,75 @@
 [![security audit](https://img.shields.io/github/actions/workflow/status/williamEKim/mybook-sort/security.yml?branch=main&label=audit)](https://github.com/williamEKim/mybook-sort/actions/workflows/security.yml)
 [![release](https://img.shields.io/badge/release-manual%20approval-blue)](SECURITY.md)
 [![provenance](https://img.shields.io/badge/build-attested%20%2B%20SHA256-green)](SECURITY.md#verifying-a-download)
+[![install](https://img.shields.io/badge/install-installmybooksort.wkim.dev-brightgreen)](https://installmybooksort.wkim.dev)
 [![license](https://img.shields.io/github/license/williamEKim/mybook-sort)](LICENSE)
 
-A small desktop app to keep a searchable record of your books and documents: physical books, e-books and e-docs. Everything is stored in a single file on your own computer. It runs on macOS, Windows and Linux.
+A small app to keep a searchable record of your books and documents: physical books, e-books and e-docs. Everything is stored on your own device, with no account and no cloud. It runs on macOS, Windows, Linux and Android, and as a web app (offline-capable) on iPhone, iPad and any browser.
+
+**Easiest way to install: <https://installmybooksort.wkim.dev>**. The page detects your device and links the newest release. No GitHub knowledge needed.
 
 - **Fields:** title, author, publisher, hashtags, short description, format (physical book / e-book / e-doc). Only title and author are required.
 - **Search:** one box, filters as you type, highlights what matched and where. Typos, accents and Korean initial consonants (초성) are handled. See [Search](#search).
-- **Safe delete:** "Delete" moves a record to the Trash (with Undo). "Delete forever" only works from the Trash.
-- **Your data stays local:** no account, no cloud. The only network request is a version check against GitHub Releases (desktop: the updater; Android: a once-a-day lookup you can switch off in Settings). Nothing from your records is ever sent. (The browser version is served as static files from Vercel, which keeps ordinary request logs such as IP addresses; your records stay in your browser.)
+- **Select several at once:** **Select** (next to the search box) shows a checkbox on every record. **Select all** picks every record the current search and filters show, not only the ones on screen. Then move them to the Trash, or export only those records as CSV. See [Selecting records](#selecting-records).
+- **Safe delete:** "Delete" moves records to the Trash (with Undo). "Delete forever" only works from the Trash.
+- **Your data stays local:** the only network request is a version check against GitHub Releases (desktop: the updater; Android: a once-a-day lookup you can switch off in Settings). Nothing from your records is ever sent. The browser version is served as static files from Vercel, which keeps ordinary request logs such as IP addresses; your records stay in your browser.
 - **English and Korean UI**, switchable in Settings. More languages are one file each ([Adding a language](#adding-a-language)).
-- **CSV export and import** for backups and for moving data in from a spreadsheet.
-- **Choose where the library lives** (Settings → Library folder).
+- **CSV export and import** for backups and for moving data between devices. On Android, export opens the share sheet (KakaoTalk, Gmail, Drive, ...) or saves to Downloads.
+- **Choose where the library lives** on desktop (Settings → Library folder).
 
 ## Install
 
-Download the installer for your system from the [Releases](https://github.com/williamEKim/mybook-sort/releases) page:
+The [install page](https://installmybooksort.wkim.dev) picks the right file for you. Or download by hand from the [Releases](https://github.com/williamEKim/mybook-sort/releases) page:
 
 | System | File |
 |---|---|
 | macOS (Apple Silicon or Intel) | `.dmg` |
 | Windows | `.msi` or `-setup.exe` |
 | Linux | `.AppImage`, `.deb` or `.rpm` |
+| Android | `-android-arm64.apk` |
+| iPhone / iPad | no download: use the [web app](#iphone--ipad-web-app) |
+
+Every release lists `SHA256SUMS.txt`; see [SECURITY.md](SECURITY.md#verifying-a-download) to check a download.
 
 ### Android (APK)
 
-Download `mybooksort-<version>-android-arm64.apk` from the release page and open it on the phone. Android asks to allow installing apps from this source (your browser or file manager); on Samsung phones, **Auto Blocker** can block this and has to be turned off in Settings first. The APK works on 64-bit ARM phones (nearly all current ones) and on Apple-silicon Android emulators.
+Download `mybooksort-<version>-android-arm64.apk` and open it on the phone. Android asks to allow installing apps from this source (your browser or file manager); on Samsung phones, **Auto Blocker** can block this and has to be turned off in Settings first. The APK works on 64-bit ARM phones (nearly all current ones) and on Apple-silicon Android emulators.
 
 On Android the app cannot install updates itself. With **Settings → Notify me about new versions** on (the default), it looks up the latest GitHub release once a day and shows a banner with a button to the release page; install the newer APK over the old one (same signing key, your records are kept). Only the version number is fetched, nothing is sent.
 
-**Optional: automatic updates with [Obtainium](https://obtainium.imranr.dev/).** Obtainium is an open-source app that installs and updates apps straight from GitHub releases. Install it, tap **Add app**, paste `https://github.com/williamEKim/mybook-sort`, and install. It then tells you about each new release and updates the app in place. If you use it, you can turn the in-app notification off.
+**Optional: automatic updates with [Obtainium](https://obtainium.imranr.dev/).** Obtainium is an open-source app that installs and updates apps straight from GitHub releases. Install it, tap **Add app**, paste `https://github.com/williamEKim/mybook-sort`, and install. If you use it, you can turn the in-app notification off.
 
-Records are stored only on the phone. Use **Settings → Export CSV** to back up or to move records to another device, and **Import CSV** on the other side.
+Records are stored only on the phone. **Settings → Export CSV…** opens the share sheet, and **Save CSV to device** saves the file to Downloads; **Import CSV** reads the file on the other side.
 
 ### iPhone / iPad (web app)
 
-There is no App Store app yet. The browser version works offline once installed:
+There is no App Store app. The browser version installs to the Home Screen and then works offline.
 
-1. Open <https://mybooksort.wkim.dev> in **Safari**.
-2. Tap **Share**, then **Add to Home Screen**, and open mybooksort from the new icon. Always use that icon: records saved in a Safari tab live in a different place than the Home Screen app and are not carried over.
-3. Records are stored inside the browser on your phone. A browser can clear a site's data (low storage, removing the app icon), so use **Settings → Export CSV** now and then; the app reminds you after a week. **Import CSV** restores the file, and the same CSV works in the desktop and Android apps.
+1. Open <https://mybooksort.wkim.dev> in **Safari**. (Other iOS browsers can do it too, but Safari is the one this guide describes.)
+2. Tap **Share** (the square with an arrow), scroll down and tap **Add to Home Screen**, then **Add**.
+3. **Close Safari and open mybooksort from the new Home Screen icon**, and use that icon from now on.
 
-The page also works in desktop browsers and on Android (Chrome: menu → Install app). New versions install in the background and the app shows a **Reload** banner when one is ready.
+> **Important: the Safari tab and the Home Screen app keep separate data.** iOS stores a website's data separately for the Safari tab and for the installed Home Screen app. If you add records in a Safari tab and then open the Home Screen icon, the icon starts empty. Nothing is lost; the records are still in the Safari tab. To move them, use **Settings → Export CSV** in one and **Import CSV** in the other. Easiest: install the Home Screen app first, and only ever use that.
 
-### First launch (the app is not code-signed)
+Records live inside the browser on your phone. iOS can clear a site's data (low storage, removing the icon, or about a week of not opening a Safari-tab site), so use **Settings → Export CSV** now and then; the app reminds you after a week. The same CSV works in the desktop and Android apps. New versions install in the background and the app shows a **Reload** banner when one is ready.
 
-Signing requires paid developer accounts, so the first launch shows a warning. The app is open source and you can read or build it yourself.
+The web app also works in desktop browsers and on Android (Chrome: menu → Install app).
+
+### First launch (the app is not code-signed yet)
+
+Signing needs a paid certificate or a signing service, so the first launch of the macOS and Windows apps shows a warning. The app is open source, and you can check the download against `SHA256SUMS.txt` and the build attestation first ([how](SECURITY.md#verifying-a-download)). Signing plans are in [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md).
 
 - **macOS:** drag the app to Applications and open it. If macOS refuses, open **System Settings → Privacy & Security**, scroll down and click **Open Anyway**. (On older macOS: right-click the app → Open → Open.) If macOS says the app is "damaged and can't be opened", run this once in Terminal, then open it again: `xattr -dr com.apple.quarantine /Applications/mybooksort.app`
 - **Windows:** if SmartScreen says "Windows protected your PC", click **More info → Run anyway**.
 
 After that it opens normally, and updates install from inside the app.
+
+## Selecting records
+
+1. Tap **Select**. Every record gets a checkbox; tap a record to tick it.
+2. **Select all** (then **Deselect all**) ticks every record that matches the current search and filters. Changing the search or filter drops anything that is no longer shown from the selection, so an action only ever touches what you can see.
+3. Use **Export selected** (CSV of only the selected records; the file is named `mybooksort-selection.csv`) or **Move to Trash** (with Undo). In the Trash view the actions are **Restore** and **Delete forever**.
+4. **Done** (or Esc) leaves selection mode.
 
 ## Where is my data?
 
@@ -148,6 +167,8 @@ Layout:
 core/        Rust crate: SQLite storage, migrations, CSV, folder relocation (unit-tested)
 src-tauri/   Tauri shell: commands, remembered library folder, updater wiring
 src/         TypeScript UI: search engine (search.ts), i18n, locales/, main.ts
+site/        static install page (installmybooksort.wkim.dev)
+scripts/     bump, Android build + native share bridge (scripts/android/), checksums
 tests/       vitest tests for search and translations
 ```
 
@@ -185,12 +206,19 @@ Then, for each release:
 
 ```bash
 npm run bump -- 0.2.0                 # updates package.json, Cargo.toml, tauri.conf.json
-git commit -am "v0.2.0" && git tag v0.2.0 && git push && git push --tags
+git commit -am "v0.2.0" && git push   # then wait for the CI checks on main to go green
+git tag v0.2.0 && git push origin v0.2.0
 ```
 
-The `release` workflow builds macOS (Apple Silicon and Intel), Windows and Linux installers and creates a **draft** release. The loose `.sig` files are packed into `signatures-<tag>.zip` (inside a `signature/` folder) to keep the asset list short; the updater reads the signatures from `latest.json`, so it does not need them. To tidy an older release, run the `pack-signatures` workflow by hand with the tag. When all jobs are green, open the draft and click **Publish**. Installed apps then offer the update. If you lose the signing key, installed apps can no longer verify new updates, and users would have to reinstall manually once.
+Pushing the tag starts the `release` and `web-release` workflows. Both wait for a manual **Review deployments** approval of the `release` environment (GitHub → Actions → the run). Tags are protected by a repository ruleset (no deletion, no force-push). The `release` workflow builds macOS (Apple Silicon and Intel), Windows and Linux installers and creates a **draft** release. The loose `.sig` files are packed into `signatures-<tag>.zip` (inside a `signature/` folder) to keep the asset list short; the updater reads the signatures from `latest.json`, so it does not need them. To tidy an older release, run the `pack-signatures` workflow by hand with the tag. When all jobs are green, open the draft and click **Publish**. Installed apps then offer the update. If you lose the signing key, installed apps can no longer verify new updates, and users would have to reinstall manually once.
 
-Optional later: code signing and notarization (Apple Developer account for macOS, a certificate or a signing service for Windows) removes the first-launch warnings. `tauri-action` supports it through additional secrets.
+After the installers and the APK are built, a final job attaches `SHA256SUMS.txt` and signed build provenance (`gh attestation verify`) to the draft release.
+
+Code signing (Apple Developer ID and notarization for macOS, a signing service for Windows) would remove the first-launch warnings. The plan and the rules around it are in [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md).
+
+## Install page
+
+`site/` is a static page (no build step) deployed as its own Vercel project with **Root Directory** set to `site`. It reads the newest release from the GitHub API in the visitor's browser, links only to assets under this repository's release download URL, and caches the answer for 10 minutes.
 
 ## License
 
