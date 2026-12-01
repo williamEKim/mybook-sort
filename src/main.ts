@@ -817,6 +817,16 @@ function wire() {
     render();
   });
 
+  const clearBtn = $<HTMLButtonElement>("btn-clear");
+  clearBtn.addEventListener("mousedown", (e) => e.preventDefault()); // keep the keyboard open
+  clearBtn.addEventListener("click", () => {
+    searchBox.value = "";
+    state.query = "";
+    state.limit = PAGE_SIZE;
+    render();
+    searchBox.focus();
+  });
+
   document.querySelectorAll<HTMLElement>(".tab").forEach((tab) =>
     tab.addEventListener("click", () => {
       state.view = tab.dataset.view as View;
