@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { makeTemplate } from "../src/bookcase/model";
-import { cellOptions, firstCopyByBook, listBookcases, placeText, usageByCell } from "../src/places";
+import { cellOptions, firstCopyByBook, groupByPlace, listBookcases, placeText, usageByCell } from "../src/places";
 import type { BookCopy, Layout } from "../src/types";
 
 let n = 0;
@@ -34,5 +34,42 @@ describe("places", () => {
     const cs = [cp("x1", "b1", c1), cp("x2", "b1", null), cp("x3", "b2", c1)];
     expect(usageByCell(cs)).toEqual({ [c1]: 2 });
     expect(firstCopyByBook(cs).get("b1")?.uid).toBe("x1");
+  });
+  it("groups books by bookcase, tier and cell, and lists the rest as unplaced", () => {
+    const cs = [cp("x1", "b1", c1), cp("x2", "b2", c1), cp("x3", "b3", null)];
+    const { groups, unplaced } = groupByPlace(layout, cs, new Set(["b1", "b2", "b3", "b4"]));
+    expect(groups).toHaveLength(1);
+    expect(groups[0].uid).toBe("a");
+    expect(groups[0].tiers[0].cells[0]).toMatchObject({ id: c1, bookUids: ["b1", "b2"] });
+    expect(unplaced).toEqual(["b3", "b4"]);
+  });
+});
+
+import { findPlace } from "../src/places";
+import { whereGeometry, UNIT } from "../src/where";
+
+describe("findPlace / whereGeometry", () => {
+  it("finds floor, bookcase and numbers of a place", () => {
+    const f = findPlace(layout, "a", tpl.tiers[1].cells[0].id);
+    expect(f?.floor.id).toBe("f1");
+    expect(f?.item.id).toBe("a");
+    expect([f?.tier, f?.cell]).toEqual([1, 1]);
+    expect(findPlace(layout, "b", c1)).toBeNull(); // bookcase without a type
+    expect(findPlace(layout, "a", "zzz")).toBeNull();
+  });
+  it("marks the target and puts the callout above it, or below at the top edge", () => {
+    const floor = layout.floors[0]; // item a is at y 0: no room above
+    const g = whereGeometry(floor, floor.items[0], 20);
+    expect(g.rects.filter((r) => r.target)).toHaveLength(1);
+    expect(g.callout.y).toBeGreaterThanOrEqual(UNIT); // below the bookcase
+    const lower = { ...floor, items: [{ ...floor.items[0], y: 6 }] };
+    const g2 = whereGeometry(lower, lower.items[0], 20);
+    expect(g2.callout.y + g2.callout.h).toBeLessThan(6 * UNIT);
+  });
+  it("keeps the callout inside the plan", () => {
+    const floor = { ...layout.floors[0], items: [{ ...layout.floors[0].items[0], x: 11, y: 5 }] };
+    const g = whereGeometry(floor, floor.items[0], 30);
+    expect(g.callout.x + g.callout.w).toBeLessThanOrEqual(g.width);
+    expect(g.callout.x).toBeGreaterThanOrEqual(0);
   });
 });

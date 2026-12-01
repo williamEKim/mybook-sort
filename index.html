@@ -44,6 +44,7 @@
       <div class="toolbar">
         <div class="tabs" role="tablist">
           <button class="tab active" type="button" role="tab" data-view="library"><span data-i18n="tab.library"></span> <span class="count" id="count-library"></span></button>
+          <button class="tab" type="button" role="tab" id="tab-places" data-view="places" hidden><span data-i18n="tab.places"></span></button>
           <button class="tab" type="button" role="tab" data-view="trash"><span data-i18n="tab.trash"></span> <span class="count" id="count-trash"></span></button>
         </div>
         <div class="segmented" id="format-filter" role="group">
@@ -122,9 +123,11 @@
             </div>
             <input id="f-place-note" maxlength="500" autocomplete="off" data-i18n-placeholder="place.note" />
           </fieldset>
+          <fieldset class="place-field copies-field" id="f-copies" hidden></fieldset>
           <p class="hint" id="f-place-empty" data-i18n="place.empty" hidden></p>
           <label class="field"><span><span data-i18n="form.description"></span> <em data-i18n="form.optional"></em></span>
             <textarea id="f-desc" rows="4" maxlength="5000"></textarea></label>
+          <div id="f-where" hidden></div>
         </div>
         <div class="dialog-actions">
           <button type="button" id="book-cancel" data-i18n="action.cancel"></button>
@@ -170,6 +173,8 @@
           <h3 data-i18n="layout.title"></h3>
           <p class="hint" data-i18n="layout.settingsHint"></p>
           <div class="btn-row"><button type="button" id="s-layout" data-i18n="layout.open"></button></div>
+          <label class="switch-row"><input type="checkbox" id="s-librarian" /><span data-i18n="librarian.label"></span></label>
+          <p class="hint" data-i18n="librarian.hint"></p>
         </section>
 
         <section>
@@ -217,6 +222,8 @@
           <tr><td><code>author:kim</code></td><td data-i18n="help.field"></td></tr>
           <tr><td><code>#philosophy</code></td><td data-i18n="help.tag"></td></tr>
           <tr><td><code>fmt:ebook</code></td><td data-i18n="help.fmt"></td></tr>
+          <tr><td><code>loc:1F</code></td><td data-i18n="help.loc"></td></tr>
+          <tr><td><code>loc:none</code></td><td data-i18n="help.locNone"></td></tr>
           <tr><td><code>ㅎㄱ</code></td><td data-i18n="help.cho"></td></tr>
         </table>
         <p class="hint" data-i18n="help.note"></p>

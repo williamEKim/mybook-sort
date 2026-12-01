@@ -191,16 +191,34 @@ export interface ParsedQuery {
   terms: Term[];
   excluded: Term[];
   formats: string[];
+  /** `loc:` words: every one must start a word of some place of the book (floor, bookcase, tier/cell, note). */
+  locs: string[];
+  locsExcluded: string[];
+  /** `loc:none` (only books without a place) / `-loc:none` (only books with a place). */
+  unplaced: boolean;
+  placedOnly: boolean;
 }
 
-const OPERATORS: Record<string, MatchField | "format"> = {
+const OPERATORS: Record<string, MatchField | "format" | "loc"> = {
   title: "title", 제목: "title",
   author: "author", 저자: "author", by: "author",
   publisher: "publisher", pub: "publisher", 출판사: "publisher",
   desc: "description", description: "description", 설명: "description",
   tag: "tags", tags: "tags", 태그: "tags",
   fmt: "format", format: "format", 형식: "format",
+  loc: "loc", place: "loc", 위치: "loc",
 };
+
+const NO_PLACE = new Set(["none", "unplaced", "없음", "미지정"]);
+const flat = (s: string) => s.replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+
+/** True when `q` occurs in `text` starting at a word start. Both are already normalized and flattened. */
+function hasWordStart(text: string, q: string): boolean {
+  for (let i = text.indexOf(q); i >= 0; i = text.indexOf(q, i + 1)) {
+    if (i === 0 || text[i - 1] === " ") return true;
+  }
+  return false;
+}
 
 /** Same spellings as the Rust side (`normalize_format`). */
 export function normalizeFormat(raw: string): string {
@@ -214,7 +232,7 @@ export function normalizeFormat(raw: string): string {
 const TOKEN = /(-)?(?:([\p{L}]+):)?(?:"([^"]*)"|(\S+))/gu;
 
 export function parseQuery(input: string): ParsedQuery {
-  const parsed: ParsedQuery = { terms: [], excluded: [], formats: [] };
+  const parsed: ParsedQuery = { terms: [], excluded: [], formats: [], locs: [], locsExcluded: [], unplaced: false, placedOnly: false };
   const src = input.normalize("NFC");
   let m: RegExpExecArray | null;
   TOKEN.lastIndex = 0;
@@ -237,6 +255,14 @@ export function parseQuery(input: string): ParsedQuery {
     } else if (op === "format") {
       const f = normalizeFormat(body);
       if (f && !negated) parsed.formats.push(f);
+      continue;
+    } else if (op === "loc") {
+      const q = flat(normalize(body.replace(/^"+|"+$/g, "")).norm);
+      if (!q) continue;
+      if (NO_PLACE.has(q)) {
+        if (negated) parsed.placedOnly = true;
+        else parsed.unplaced = true;
+      } else (negated ? parsed.locsExcluded : parsed.locs).push(q);
       continue;
     } else if (op) {
       field = op;
@@ -285,7 +311,7 @@ function addRanges(target: Range[], add: Range[]) {
 }
 
 /** Returns hits sorted by relevance. An empty query returns every book in its original order. */
-export function search(books: Book[], query: string, opts: { format?: string } = {}): Hit[] {
+export function search(books: Book[], query: string, opts: { format?: string; places?: (book: Book) => string[] } = {}): Hit[] {
   const pq = parseQuery(query);
   const hits: Hit[] = [];
 
@@ -293,6 +319,12 @@ export function search(books: Book[], query: string, opts: { format?: string } =
     // `fmt:` operators are alternatives (fmt:ebook fmt:edoc = either); the UI filter narrows further.
     if (pq.formats.length && !pq.formats.includes(book.format)) continue;
     if (opts.format && book.format !== opts.format) continue;
+    if (pq.locs.length || pq.locsExcluded.length || pq.unplaced || pq.placedOnly) {
+      const ps = (opts.places?.(book) ?? []).map((x) => flat(normalize(x).norm));
+      if ((pq.unplaced && ps.length) || (pq.placedOnly && !ps.length)) continue;
+      if (!pq.locs.every((q) => ps.some((p) => hasWordStart(p, q)))) continue;
+      if (pq.locsExcluded.some((q) => ps.some((p) => hasWordStart(p, q)))) continue;
+    }
     const hit: Hit = { book, score: 0, ranges: {}, tagRanges: {}, matched: [] };
     if (!pq.terms.length && !pq.excluded.length) {
       hits.push(hit);

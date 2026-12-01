@@ -294,3 +294,65 @@ body { word-break: keep-all; overflow-wrap: break-word; }
 #layout-dialog { width: min(960px, 96vw); }
 #layout-dialog .dialog-body > section { margin-bottom: 0.6rem; }
 @media (max-width: 480px) { .place-row { grid-template-columns: 1fr; } }
+
+/* Places view */
+.pv { display: grid; gap: 0.8rem; }
+.pv summary { cursor: pointer; font-weight: 600; padding: 0.3rem 0; }
+.pv-case > summary { font-size: 1em; }
+.pv-case { border: 1px solid var(--border); border-radius: 12px; padding: 0.6rem 0.8rem; margin: 0.4rem 0; background: var(--panel); }
+.pv-tier { display: grid; gap: 0.3rem; margin: 0.4rem 0; }
+.pv-cell { display: flex; flex-wrap: wrap; gap: 0.3rem; align-items: center; }
+.pv-no { color: var(--muted); font-size: 0.85em; min-width: 4.5rem; }
+.pv-book { border-radius: 999px; padding: 0.2rem 0.7rem; font-size: 0.9em; }
+
+/* "Books here" window */
+#placelist-dialog { width: min(560px, 96vw); }
+.pl-list { display: grid; gap: 0.1rem; max-height: 40vh; overflow-y: auto; margin: 0.5rem 0; border: 1px solid var(--border); border-radius: 10px; padding: 0.3rem; }
+.pl-row { display: flex; gap: 0.5rem; align-items: baseline; padding: 0.3rem 0.4rem; border-radius: 8px; cursor: pointer; min-width: 0; }
+.pl-row:hover { background: var(--field); }
+.pl-row input { flex: none; width: 1.25rem; height: 1.25rem; padding: 0; margin: 0; accent-color: var(--accent); }
+.pl-name { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+.pl-by { color: var(--muted); font-size: 0.85em; min-width: 0; overflow-wrap: anywhere; }
+button.linklike { border: 0; background: transparent; padding: 0; text-align: left; text-decoration: underline dotted; cursor: pointer; }
+#pl-filter { width: 100%; box-sizing: border-box; }
+
+/* Places view: arrange mode (drag and drop) */
+.pv-bar { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+.pv-arrange .pv-book { cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.pv-arrange .pv-cell { min-height: 2.2rem; border: 1px dashed var(--border); border-radius: 10px; padding: 0.2rem 0.4rem; }
+.pv-cell.drop-hot { background: var(--field); border-color: var(--accent); border-style: solid; box-shadow: 0 0 0 2px var(--accent) inset; }
+.pv-book.pv-dragging { opacity: 0.35; }
+.pv-ghost { position: fixed; z-index: 1000; pointer-events: none; transform: translate(-50%, -120%); box-shadow: 0 8px 22px rgba(0, 0, 0, 0.3); background: var(--panel); touch-action: none; }
+body.pv-drag-on { user-select: none; -webkit-user-select: none; cursor: grabbing; }
+.card .places { display: grid; justify-items: start; gap: 0.1rem; margin-top: 0.25rem; }
+button.place { display: block; border: 0; background: transparent; padding: 0.1rem 0; text-align: left; font-size: 0.9em; color: var(--muted); cursor: pointer; text-decoration: none; }
+
+/* "Where is it" window */
+#where-dialog { width: min(640px, 96vw); }
+.wh-sec { margin-bottom: 1.2rem; }
+.wh-plan { display: block; width: 100%; height: auto; max-height: 55vh; border: 1px solid var(--border); border-radius: 10px; background: var(--panel); }
+.wh-floor { fill: var(--panel); }
+.wh-grid { stroke: var(--border); stroke-width: 1; opacity: 0.5; }
+.wh-case { fill: var(--field); stroke: var(--border); stroke-width: 1.5; }
+.wh-target { fill: var(--text); stroke: var(--text); stroke-width: 2.5; }
+.wh-leader { stroke: var(--text); stroke-width: 2; }
+.wh-callout { fill: var(--text); }
+.wh-text { fill: var(--bg, var(--panel)); font-weight: 700; }
+.wh-bookcase { display: grid; gap: 0.25rem; margin-top: 0.7rem; max-width: 26rem; }
+.wh-tier { display: flex; gap: 0.25rem; align-items: stretch; }
+.wh-tier-no { flex: none; width: 3.4rem; color: var(--muted); font-size: 0.85em; align-self: center; }
+.wh-cell { flex: 1; min-width: 0; text-align: center; padding: 0.4rem 0; border: 1px solid var(--border); border-radius: 6px; background: var(--field); }
+.wh-cell.wh-here { background: var(--text); color: var(--bg, var(--panel)); border-color: var(--text); font-weight: 700; }
+
+/* read-only book view */
+.card.viewable { cursor: pointer; }
+.tag-input.readonly input { display: none; }
+.tag-input.readonly .chip button { display: none; }
+#book-dialog.viewing .field input, #book-dialog.viewing textarea { cursor: default; }
+#f-where { margin-top: 0.4rem; }
+.field[hidden], fieldset[hidden], #f-where[hidden] { display: none; }
+
+/* librarian mode: copy rows in the book dialog */
+.copies-field .copy-row { border: 1px solid var(--border); border-radius: 12px; padding: 0.5rem 0.6rem; margin-bottom: 0.5rem; display: grid; gap: 0.4rem; }
+.copy-head { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
+.copies-field[hidden] { display: none; }
