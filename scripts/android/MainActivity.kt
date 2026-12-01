@@ -49,7 +49,7 @@ class FileBridge(private val activity: Activity) {
 
   /** Writes the CSV to the app cache and opens the system share sheet for it. True if the sheet was opened. */
   @JavascriptInterface
-  fun shareCsv(name: String, text: String, note: String): Boolean {
+  fun shareCsv(name: String, text: String, @Suppress("UNUSED_PARAMETER") note: String): Boolean {
     return try {
       val dir = File(activity.cacheDir, "share")
       dir.mkdirs()
@@ -61,7 +61,7 @@ class FileBridge(private val activity: Activity) {
         type = "text/csv"
         putExtra(Intent.EXTRA_STREAM, uri)
         putExtra(Intent.EXTRA_SUBJECT, "mybooksort")
-        putExtra(Intent.EXTRA_TEXT, note)
+        // No EXTRA_TEXT on purpose: with both a stream and text, apps such as Quick Share send only the text.
         clipData = ClipData.newRawUri("", uri)
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
       }
