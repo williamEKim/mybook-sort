@@ -50,6 +50,7 @@ pre { background: var(--chip); padding: 0.7rem 0.8rem; border-radius: 9px; overf
 .feats b { display: block; }
 footer { margin-top: 1.6rem; color: var(--muted); font-size: 0.85rem; text-align: center; }
 footer a { margin: 0 0.4rem; }
+.notice { margin: 0.9rem 0 0; padding: 0.7rem 1rem; border: 1px solid var(--warn); border-left-width: 5px; border-radius: 12px; background: var(--panel); font-size: 0.92rem; }
 .note { color: var(--muted); font-size: 0.85rem; margin: 0.7rem 0 0; }
 [hidden] { display: none !important; }
 </style>
@@ -63,6 +64,9 @@ footer a { margin: 0 0.4rem; }
       <button type="button" data-lang="en">EN</button><button type="button" data-lang="ko">한국어</button>
     </div>
   </header>
+
+  <!-- TEMP NOTICE: to take it down, delete this <p> (the "notice" texts in app.js can stay or go). To change it, edit "notice" in app.js. -->
+  <p class="notice" role="status" data-i18n="notice"></p>
 
   <nav id="tabs" role="tablist" aria-label="Platform"></nav>
   <main id="panel" class="panel" role="tabpanel"></main>
