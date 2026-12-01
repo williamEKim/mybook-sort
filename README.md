@@ -18,7 +18,8 @@ A small app to keep a searchable record of your books and documents: physical bo
 - **Safe delete:** "Delete" moves records to the Trash (with Undo). "Delete forever" only works from the Trash.
 - **Your data stays local:** the only network request is a version check against GitHub Releases (desktop: the updater; Android: a once-a-day lookup you can switch off in Settings). Nothing from your records is ever sent. The browser version is served as static files from Vercel, which keeps ordinary request logs such as IP addresses; your records stay in your browser.
 - **English and Korean UI**, switchable in Settings. More languages are one file each ([Adding a language](#adding-a-language)).
-- **CSV export and import** for backups and for moving data between devices. On Android, export opens the share sheet (KakaoTalk, Gmail, Drive, ...) or saves to Downloads.
+- **Where is it:** draw your floors and bookcases, give every bookcase a type (tiers and cells), and record where each book stands. Tap a book to see its floor plan with the bookcase and cell marked, or open the **Places** tab. See [Locations](#locations).
+- **Full backup (JSON)** keeps everything: records, Trash, copies, bookcase layouts and where each book stands. **CSV export and import** is the plain book list for spreadsheets. Both work for backups and for moving data between devices. On Android, export opens the share sheet (KakaoTalk, Gmail, Drive, ...) or saves to Downloads. See [Backups](#backups).
 - **Choose where the library lives** on desktop (Settings → Library folder).
 
 ## Install
@@ -106,10 +107,30 @@ Plain words just work: every word has to match somewhere (title, author, tags, p
 | `author:kim` | only in one field: `title:`, `author:`, `pub:`, `desc:` |
 | `#philosophy` | tag starting with "philosophy" (click a tag chip to toggle the same thing) |
 | `fmt:ebook` | format: `physical`, `ebook`, `edoc` |
+| `loc:1F`, `loc:"1F study"` | where it stands: floor, bookcase, tier (`3단`), cell or note, matched at word starts (`위치:`, `place:` also work) |
+| `loc:none` / `-loc:none` | books that have no place yet / only books that have one |
 | `ㅎㄱ` | Korean initial consonants, finds 한강 |
 | `저자:한강`, `태그:소설` | Korean operator names also work |
 
 Search ignores case and accents, and tolerates a typo in longer words (a single typo from 4 letters, two from 8). Words in quotes are always exact.
+
+## Locations
+
+Settings → **Edit library layout…** opens the layout editor. Nothing changes until you press Save.
+
+- **Bookcase types:** a type is the shape of one kind of bookcase: tiers (shelves) and the cells on each tier. Type `3,2,3` in "Quick layout" for three tiers with 3, 2 and 3 cells from the top, or add and remove tiers and cells one by one. Tier numbers count from the bottom shelf (or the top, your choice); cell numbers count from the left.
+- **Floors:** draw each floor as a grid. Add bookcases, drag them, resize by the corner, rotate, and choose a type for each. On a phone, tap a bookcase for the small Rotate and Remove bar. 12 columns is the default because it fits a phone comfortably.
+- **Placing a book:** the book form has Location (floor → bookcase → cell) and a note. A new book starts at the place you used last.
+- **Where is it:** tap a book to open its read-only details with the floor plan underneath: the bookcase is dark, a label above it names the cell, and a small drawing of the bookcase marks the cell. **Edit** switches the same window to editing.
+- **Places tab:** the books of the current search by floor, bookcase, tier and cell. Big bookcases start closed, long cells show "N more" and open a list where you can filter, tick books and move them to another cell or clear their place. **Arrange** turns on drag and drop: every cell is a drop target (on a phone, press and hold a book first, so scrolling still works), and dropping on "Not placed" clears the place. Moves can be undone from the toast.
+- **Librarian mode** (Settings): a book can have several copies, each with its own place and note. Switching it off keeps every copy; the book form then edits only the first one.
+
+Deleting a bookcase type, a floor or a cell asks first when books stand there. If a saved layout no longer contains a place, the books there lose that place (you are told how many).
+
+## Backups
+
+- **Full backup (JSON):** Settings → **Export full backup…** writes `mybooksort-backup.json` with every record (also those in the Trash), all copies and places, the bookcase types, the floors and the librarian-mode setting. **Import full backup…** asks how to apply it: *Add what is missing* never changes or removes anything you have; *Replace everything* makes the library exactly the file (the desktop app keeps the old library file next to it as `.bak-import`; in the browser and on a phone this cannot be undone, so it asks twice). Records are matched by their `uid`.
+- **CSV:** the plain book list below. It carries no copies and no places, and an older CSV imports as before; every imported book starts with one unplaced copy. To move places between devices, use the full backup.
 
 ## CSV format
 
@@ -125,7 +146,7 @@ The language is picked up automatically and shows in Settings → Language. Miss
 
 ## Records and devices
 
-Every record has a random id (`uid`) that never changes and is the same on every device; library files from v0.2.x are upgraded automatically on first start (a backup copy `mybooksort.db.bak-v1` is saved next to the library first). Moving records between devices is manual for now: export CSV on one, import on the other (records with the same title and author are skipped). The id is the groundwork for later, automatic sync.
+Every record has a random id (`uid`) that never changes and is the same on every device; library files from v0.2.x are upgraded automatically on first start (a backup copy `mybooksort.db.bak-v1` is saved next to the library first). Moving records between devices is manual for now: use a [full backup](#backups) (books, places and layouts) or export CSV (books only) on one device and import on the other (CSV skips records with the same title and author; a full backup matches by `uid`). The id is the groundwork for later, automatic sync.
 
 ## Appearance
 
@@ -159,18 +180,20 @@ cargo test -p mybooksort-core   # storage tests (no GUI libraries needed)
 npm run tauri build      # local installer for your OS
 ```
 
-`npm run dev` alone opens the UI in a normal browser with a throwaway localStorage backend. Folder switching, CSV and updates are disabled there.
+`npm run dev` alone opens the UI in a normal browser with a throwaway localStorage backend and a sample library layout (two bookcase types, floors 1F and 2F, three placed books and one unplaced). Folder switching, CSV, full backup and updates are disabled there; add `?idb=1` to use the real browser storage (IndexedDB), where full backup works too. The editors also run alone at `/dev/floorplan.html` and `/dev/bookcase.html`.
 
 Layout:
 
 ```
-core/        Rust crate: SQLite storage, migrations, CSV, folder relocation (unit-tested)
+core/        Rust crate: SQLite storage, migrations, CSV, copies and places, full backup, folder relocation (unit-tested)
 src-tauri/   Tauri shell: commands, remembered library folder, updater wiring
-src/         TypeScript UI: search engine (search.ts), i18n, locales/, main.ts
+src/         TypeScript UI: search engine (search.ts), i18n, locales/, main.ts; floorplan/ and bookcase/ (the two editors), places.ts, where*.ts, placeList.ts, copyEditor.ts, pvDrag.ts (locations); backupfile.ts and webdb.ts (full backup, browser storage)
 site/        static install page (installmybooksort.wkim.dev)
 scripts/     bump, Android build + native share bridge (scripts/android/), checksums
-tests/       vitest tests for search and translations
+tests/       vitest tests for search, translations, editors, places and the backup file (shared fixture in tests/fixtures/, also read by the Rust tests)
 ```
+
+The library is schema v3: `books`, `copies` (every book always has at least one; a copy's place is the pair bookcase id + cell id), `templates` and `floors` (layout documents as JSON) and `settings`. The backup file format (`"format": "mybooksort-backup"`, version 1) is written and read by both `core/src/backup.rs` and `src/backupfile.ts`; change them together and keep `tests/fixtures/backup-v1.json` passing in both.
 
 Changing the database layout: append a new SQL string to `MIGRATIONS` in `core/src/lib.rs` (never edit an old one). Existing libraries are backed up and upgraded on next launch.
 
