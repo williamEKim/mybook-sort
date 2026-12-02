@@ -10,8 +10,11 @@ Draft release notes. Replace the date and fill in the download links when the re
 - **Copy a prompt for an AI** (Settings → CSV). Paste it with photos of your shelves; the AI lists the books it reads, asks once how to classify them and where they stand, and returns a CSV for import. Optionally includes your bookshelf layout.
 - **`#loc:` place tags in CSV.** A tag such as `#loc:1F/Living_room/3-1` puts the book on that shelf on import. Tags that cannot be matched are kept, not shown, and tried again later. The import message says how many were placed.
 
+- **Pin a book.** A pin button on each card puts the book in a folding **Pinned** section above the list (open or closed is remembered) and out of the list below it. Pinned books are drawn darker in the Places tab. A pin is the tag `status:pinned`: it is not shown as a chip, works in search (`#status:pinned`), and travels with backups and CSV like any tag. Pinning counts as an edit, so the book moves up under "Relevance / recent".
+
 ## Changed
 
+- **Messages on wide screens are a banner.** "Moved to the Trash … Undo" and the like now appear as a full-width banner under the top bar that pushes the list down instead of covering it, and disappear after a few seconds. On phones they stay in the top banner. Messages from inside a window still appear inside that window.
 - **Unknown author.** The author may be blank, or `N/A`; both import and save as an unknown author (shown as "Unknown author" / "저자 미상"). Rows are skipped only when the title is missing. Records with the same title and an unknown author count as the same record when importing.
 
 ## Upgrade notes

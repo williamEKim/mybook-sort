@@ -70,6 +70,12 @@ textarea { resize: vertical; }
   display: flex; gap: 0.6667rem; align-items: center; padding: 0.8rem 1.2rem;
   background: var(--panel); border-bottom: 1px solid var(--border);
 }
+.pin-btn { opacity: 0.55; }
+.pin-btn.pinned { opacity: 1; border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, var(--panel)); }
+.pin-section { margin: 0 0 0.8rem; border: 1px solid var(--accent); border-radius: 12px; padding: 0.3rem 0.6rem 0.6rem; background: color-mix(in srgb, var(--accent) 6%, transparent); }
+.pin-section > summary { cursor: pointer; font-weight: 600; padding: 0.3rem 0; }
+.pin-section > .card { margin-top: 0.5rem; }
+.pv-book.pinned, .cb-book.pinned { background: color-mix(in srgb, var(--accent) 32%, var(--chip)); border-color: var(--accent); font-weight: 700; }
 .author.unknown { color: var(--muted); font-style: italic; }
 .menu-wrap { position: relative; display: none; }
 .topmenu { position: absolute; right: 0; top: calc(100% + 0.3rem); z-index: 30; min-width: 10rem; display: grid; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18); padding: 0.25rem; }
@@ -196,6 +202,15 @@ code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3); max-width: min(90vw, 37.3333rem);
 }
 .toast[hidden] { display: none; }
+/* Wide screens: a banner under the top bar that pushes the list down instead of covering it (like the update banner). */
+@media (min-width: 641px) {
+  .toast {
+    position: sticky; top: 0.5rem; left: auto; transform: none; width: auto; max-width: none; margin: 0.5333rem 1.2rem 0; padding: 0.5333rem 0.8rem;
+    justify-content: space-between; border-radius: 10px; border: 1px solid var(--border); box-shadow: none;
+    background: color-mix(in srgb, var(--accent) 12%, var(--panel)); color: var(--text);
+  }
+  #toast button { color: var(--accent); }
+}
 .toast button { background: transparent; color: var(--toast-action); border: 0; padding: 0; font-weight: 600; }
 
 /* ---- platform switches (data-platform is set from the Rust side at start-up) ---- */

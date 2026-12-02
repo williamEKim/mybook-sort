@@ -33,6 +33,7 @@ import { preferredFloor, rememberFloor } from "./lastFloor";
 import { installHistoryBack, installNativeBack } from "./backNav";
 import { SORT_MODES, loadSorts, saveSort, sortUids, type SortMode } from "./cellSort";
 import { setupMoveAll } from "./moveAll";
+import { isHiddenTag, isPinned, withPin } from "./pin";
 import { applyLocTags, isLocTag, layoutForPrompt, locCases, type LocResult } from "./locTag";
 import { buildPrompt } from "./llmPrompt";
 import { createCopyEditor, type CopyEditor } from "./copyEditor";
@@ -236,6 +237,29 @@ function computeHits(): Hit[] {
   return hits;
 }
 
+const PINS_OPEN_KEY = "mybooksort.pinsOpen";
+
+/** The folding "Pinned" section; whether it is open is remembered on the device. */
+function renderPinSection(pinned: Hit[]): HTMLElement {
+  let open = true;
+  try {
+    open = localStorage.getItem(PINS_OPEN_KEY) !== "0";
+  } catch {
+    /* storage unavailable: start open */
+  }
+  const box = h("details", { class: "pin-section" }, h("summary", {}, `📌 ${t("pin.section")}`, h("span", { class: "count" }, ` ${pinned.length}`)));
+  (box as HTMLDetailsElement).open = open;
+  for (const hit of pinned) box.append(renderCard(hit, false));
+  box.addEventListener("toggle", () => {
+    try {
+      localStorage.setItem(PINS_OPEN_KEY, (box as HTMLDetailsElement).open ? "1" : "0");
+    } catch {
+      /* ignore */
+    }
+  });
+  return box;
+}
+
 function render() {
   const hits = computeHits();
   const list = currentList();
@@ -279,12 +303,15 @@ function render() {
     updateSelectionBar(hits);
     $("btn-more").hidden = true;
   } else {
-    const visible = hits.slice(0, state.limit);
+    // Pinned books sit in their own folding section above the list (not in the Trash), and are left out of the list below it.
+    const pinned = inTrash ? [] : hits.filter((x) => isPinned(x.book));
+    const rest = inTrash ? hits : hits.filter((x) => !isPinned(x.book));
     const frag = document.createDocumentFragment();
-    for (const hit of visible) frag.append(renderCard(hit, inTrash));
+    if (pinned.length) frag.append(renderPinSection(pinned));
+    for (const hit of rest.slice(0, state.limit)) frag.append(renderCard(hit, inTrash));
     container.append(frag);
     updateSelectionBar(hits);
-    $("btn-more").hidden = hits.length <= state.limit;
+    $("btn-more").hidden = rest.length <= state.limit;
   }
 
   const empty = $("empty");
@@ -626,6 +653,7 @@ function makeBookButton(hits: Hit[]) {
       const copy = state.allCopies.find((c) => c.bookUid === uid && (c.bookcaseUid ?? null) === bookcaseUid && (c.cellUid ?? null) === cellUid);
       if (copy) attrs["data-copy"] = copy.uid;
     }
+    if (isPinned(b)) attrs.class += " pinned"; // pinned books stand out in the bookcase views
     return h("button", attrs, b.title);
   };
 }
@@ -682,7 +710,7 @@ function renderTagbar(list: Book[]) {
   const counts = new Map<string, { tag: string; n: number }>();
   for (const b of list) {
     for (const tag of b.tags) {
-      if (isLocTag(tag)) continue; // place tags are not shown
+      if (isHiddenTag(tag)) continue; // place and status tags are not shown
       const key = tag.toLowerCase();
       const e = counts.get(key);
       if (e) e.n++;
@@ -713,10 +741,10 @@ function renderCard(hit: Hit, inTrash: boolean): HTMLElement {
 
   const main = h("div", { class: "card-main" }, title, meta);
 
-  if (b.tags.some((tag) => !isLocTag(tag))) {
+  if (b.tags.some((tag) => !isHiddenTag(tag))) {
     const chips = h("div", { class: "chips" });
     b.tags.forEach((tag, i) => {
-      if (isLocTag(tag)) return; // place tags are not shown
+      if (isHiddenTag(tag)) return; // place and status tags are not shown
       const shifted = (hit.tagRanges[i] ?? []).map(([s, e]): Range => [s + 1, e + 1]);
       chips.append(setHighlighted(h("span", { class: "chip" }), `#${tag}`, shifted));
     });
@@ -755,7 +783,10 @@ function renderCard(hit: Hit, inTrash: boolean): HTMLElement {
       h("button", { type: "button", class: "danger small", "data-act": "purge", "data-id": String(b.id) }, t("action.deleteForever")),
     );
   } else {
+    const on = isPinned(b);
+    const pin = h("button", { type: "button", class: `small pin-btn${on ? " pinned" : ""}`, "data-act": "pin", "data-id": String(b.id), title: t(on ? "action.unpin" : "action.pin"), "aria-label": t(on ? "action.unpin" : "action.pin"), "aria-pressed": String(on) }, "📌");
     actions.append(
+      pin,
       h("button", { type: "button", class: "small", "data-act": "edit", "data-id": String(b.id) }, t("action.edit")),
       h("button", { type: "button", class: "danger small", "data-act": "trash", "data-id": String(b.id) }, t("action.delete")),
     );
@@ -1233,7 +1264,7 @@ function openBookDialog(book?: Book, view = false) {
   const options = $("tag-options");
   options.textContent = "";
   const all = new Set<string>();
-  for (const b of state.books) b.tags.forEach((tag) => !isLocTag(tag) && all.add(tag));
+  for (const b of state.books) b.tags.forEach((tag) => !isHiddenTag(tag) && all.add(tag));
   [...all].sort(collator.compare).forEach((tag) => options.append(h("option", { value: tag })));
   setDuplicateWarning(false);
   setViewing(view && !!book);
@@ -1291,6 +1322,9 @@ async function onCardAction(act: string, id: number) {
       openBookDialog(book);
     } else if (act === "where" || act === "view") {
       openBookDialog(book, true);
+    } else if (act === "pin") {
+      await api.updateBook(id, { title: book.title, author: book.author, publisher: book.publisher, tags: withPin(book.tags, !isPinned(book)), description: book.description, format: book.format });
+      await reload();
     } else if (act === "trash") {
       await api.trashBook(id);
       await reload();
