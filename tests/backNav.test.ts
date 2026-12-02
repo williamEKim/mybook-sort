@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { decideBack } from "../src/backNav";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createBackHandler, decideBack, EXIT_WINDOW_MS } from "../src/backNav";
 
 const base = { dialogOpen: false, selecting: false, view: "library", armed: false };
 
@@ -17,5 +17,51 @@ describe("decideBack", () => {
   it("needs two presses at the library to exit", () => {
     expect(decideBack(base)).toBe("armExit");
     expect(decideBack({ ...base, armed: true })).toBe("exit");
+  });
+});
+
+describe("createBackHandler", () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  function make(over: Partial<{ dialogOpen: boolean; selecting: boolean; view: string }> = {}) {
+    const calls: string[] = [];
+    const st = { dialogOpen: false, selecting: false, view: "library", ...over };
+    const handle = createBackHandler({
+      state: () => st,
+      closeTopDialog: () => calls.push("close"),
+      exitSelection: () => calls.push("select"),
+      toLibrary: () => calls.push("library"),
+      hint: () => calls.push("hint"),
+    });
+    return { handle, calls, st };
+  }
+
+  it("handles window, selection and tab presses without exiting", () => {
+    const { handle, calls, st } = make({ dialogOpen: true });
+    expect(handle()).toBe("handled");
+    st.dialogOpen = false;
+    st.selecting = true;
+    expect(handle()).toBe("handled");
+    st.selecting = false;
+    st.view = "places";
+    expect(handle()).toBe("handled");
+    expect(calls).toEqual(["close", "select", "library"]);
+  });
+
+  it("exits on the second press within two seconds, not on the first", () => {
+    const { handle, calls } = make();
+    expect(handle()).toBe("handled");
+    expect(calls).toEqual(["hint"]);
+    vi.advanceTimersByTime(EXIT_WINDOW_MS - 1);
+    expect(handle()).toBe("exit");
+  });
+
+  it("asks again after the two seconds have passed", () => {
+    const { handle, calls } = make();
+    handle();
+    vi.advanceTimersByTime(EXIT_WINDOW_MS + 1);
+    expect(handle()).toBe("handled");
+    expect(calls).toEqual(["hint", "hint"]);
   });
 });

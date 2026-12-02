@@ -232,6 +232,7 @@
   "where.none": "This book has no place yet. Use Edit to give it one.",
   "settings.backup.toggle": "Full backup",
   "settings.csv.toggle": "CSV",
+  "cb.more": "Show {n} more",
   "back.again": "Press back again to exit.",
   "pv.editAll": "Edit all",
   "pv.plan": "Floor plan",

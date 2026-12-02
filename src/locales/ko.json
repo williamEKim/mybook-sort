@@ -232,6 +232,7 @@
   "where.none": "이 책에는 아직 위치가 없습니다. 수정에서 지정하세요.",
   "settings.backup.toggle": "전체 백업",
   "settings.csv.toggle": "CSV",
+  "cb.more": "{n}권 더보기",
   "back.again": "한 번 더 누르면 종료됩니다.",
   "pv.editAll": "전체 편집",
   "pv.plan": "평면도",

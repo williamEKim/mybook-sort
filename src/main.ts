@@ -30,7 +30,7 @@ import { setupLayoutDialog } from "./layoutDialog";
 import { setupPlaceList } from "./placeList";
 import { drawPlanOverview } from "./planOverview";
 import { preferredFloor, rememberFloor } from "./lastFloor";
-import { installBackNav } from "./backNav";
+import { installHistoryBack, installNativeBack } from "./backNav";
 import { createCopyEditor, type CopyEditor } from "./copyEditor";
 import { setupWhere } from "./whereDialog";
 import { setupDrag } from "./pvDrag";
@@ -379,6 +379,9 @@ function renderCaseTiers(g: PlaceGroup, bookButton: (uid: string, bookcaseUid?: 
 }
 
 /** The Places view: the books of the current search, standing where they are (floor, bookcase, tier, cell). */
+const CB_BOOKS_SHOWN = 6; // a cell block in the bookcase window shows this many books; "show more" opens the rest of that cell
+const cbExpanded = new Set<string>(); // cells (by id) opened with "show more" in the bookcase window
+
 /** One bookcase as a piece of furniture: tiers stacked, each tier a row of cell blocks, the books standing inside their cell. */
 function renderCaseBlocks(g: PlaceGroup, bookButton: (uid: string, bookcaseUid?: string | null, cellUid?: string | null) => HTMLElement): HTMLElement {
   const frame = h("div", { class: "cb-case" });
@@ -388,11 +391,17 @@ function renderCaseBlocks(g: PlaceGroup, bookButton: (uid: string, bookcaseUid?:
     for (const c of tr.cells) {
       // A tap on the block (not on a book) opens the same list as "N more"; a tap on a book opens the book.
       const cell = h("div", { class: "cb-cell", role: "button", tabindex: "0", "data-act": "pv-cell", "data-case": g.uid, "data-cell": c.id, "data-drop": "cell", title: t("pvList.open") }, h("span", { class: "cb-no" }, t("places.cell", { cell: c.cell })));
-      for (const u of c.bookUids) {
+      const open = cbExpanded.has(c.id);
+      const shown = open ? c.bookUids : c.bookUids.slice(0, CB_BOOKS_SHOWN);
+      for (const u of shown) {
         const b = bookButton(u, g.uid, c.id);
         b.classList.replace("pv-book", "cb-book");
         b.replaceChildren(h("span", { class: "cb-title" }, b.textContent ?? "")); // the title clamps inside the button
         cell.append(b);
+      }
+      if (c.bookUids.length > CB_BOOKS_SHOWN) {
+        const label = open ? t("places.less") : t("cb.more", { n: c.bookUids.length - CB_BOOKS_SHOWN });
+        cell.append(h("button", { type: "button", class: "linklike cb-more", "data-act": "cb-expand", "data-cell": c.id }, label));
       }
       row.append(cell);
     }
@@ -431,6 +440,7 @@ function openCaseBox(uid: string) {
     });
   }
   caseBox.querySelector("#cb-close")!.textContent = t("action.close");
+  cbExpanded.clear(); // every opening starts folded
   caseBoxUid = uid;
   caseBox.showModal();
   drawCaseBox(); // after showModal: the cells can only be measured once the window is on screen
@@ -445,6 +455,10 @@ function handlePvAction(btn: HTMLElement): boolean {
     render();
   } else if (act === "pv-layout") {
     void openLayoutFn?.().catch((err) => fail(err));
+  } else if (act === "cb-expand") {
+    const id = btn.dataset.cell!;
+    if (!cbExpanded.delete(id)) cbExpanded.add(id);
+    drawCaseBox();
   } else if (act === "pv-case") {
     openCaseBox(btn.dataset.case!);
   } else if (act === "pv-planfloor") {
@@ -1788,7 +1802,7 @@ function startBackNav() {
     }
   }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["open"] });
   document.querySelectorAll("dialog[open]").forEach((d) => stack.push(d as HTMLDialogElement));
-  installBackNav({
+  const deps = {
     state: () => ({ dialogOpen: stack.length > 0, selecting: state.selecting, view: state.view }),
     closeTopDialog: () => {
       const d = stack[stack.length - 1];
@@ -1802,8 +1816,11 @@ function startBackNav() {
       render();
     },
     hint: () => toast(t("back.again")),
-    exit: () => (window as unknown as { MybooksortAndroid?: { exitApp?: () => void } }).MybooksortAndroid?.exitApp?.(),
-  });
+  };
+  // In the APK the activity owns the back button and asks us; in a browser the history guard does it.
+  const native = typeof (window as unknown as { MybooksortAndroid?: { handlesBack?: unknown } }).MybooksortAndroid?.handlesBack === "function";
+  if (native) installNativeBack(deps);
+  else installHistoryBack(deps);
 }
 
 async function main() {

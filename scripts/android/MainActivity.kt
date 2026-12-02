@@ -10,6 +10,7 @@ import android.os.Environment
 import android.provider.MediaStore
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
 import androidx.core.content.FileProvider
 import androidx.core.view.WindowCompat
@@ -22,12 +23,30 @@ import java.io.File
 // It also exposes FileBridge: open the Android share sheet for a CSV file, or save one to Downloads,
 // because the WebView has no working Web Share API and no download handler.
 class MainActivity : TauriActivity() {
+  private var page: WebView? = null
+
   override fun onCreate(savedInstanceState: Bundle?) {
     enableEdgeToEdge()
     super.onCreate(savedInstanceState)
+    // Back button: ask the page first (close a window, leave selection, back to the library, "press again to exit").
+    // The page answers "handled" or "exit"; only "exit" (or no answer) finishes the app. This callback is added after
+    // the stock one, so it runs first.
+    onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+      override fun handleOnBackPressed() {
+        val wv = page
+        if (wv == null) {
+          this@MainActivity.finish()
+          return
+        }
+        wv.evaluateJavascript("(window.__mybooksortBack ? window.__mybooksortBack() : 'exit')") { answer ->
+          if (answer == null || answer.contains("exit")) this@MainActivity.finish()
+        }
+      }
+    })
   }
 
   override fun onWebViewCreate(webView: WebView) {
+    page = webView
     webView.addJavascriptInterface(AppearanceBridge(this), "MybooksortAndroid")
     webView.addJavascriptInterface(FileBridge(this), "MybooksortFiles")
   }
@@ -43,11 +62,9 @@ class AppearanceBridge(private val activity: Activity) {
     }
   }
 
-  /** Second back press in a row at the library (the web layer decides): leave the app. */
+  /** Tells the page that the activity owns the back button (see MainActivity), so it must not use history entries. */
   @JavascriptInterface
-  fun exitApp() {
-    activity.runOnUiThread { activity.finish() }
-  }
+  fun handlesBack(): Boolean = true
 }
 
 class FileBridge(private val activity: Activity) {
