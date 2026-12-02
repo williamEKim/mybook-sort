@@ -233,6 +233,7 @@
   "pvList.cleared": "{n}권의 위치를 지웠습니다.",
   "pvList.none": "책이 없습니다.",
   "pvList.limited": "처음 {n}권만 보입니다. 위 입력란으로 좁혀 보세요.",
+  "pvList.scoped": "현재 필터에 맞는 책만 표시합니다: {filter}. 전체를 보려면 위쪽 필터를 해제하세요.",
   "pvList.open": "목록 열기",
   "where.open": "어디 있는지 보기",
   "where.none": "이 책에는 아직 위치가 없습니다. 수정에서 지정하세요.",

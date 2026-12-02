@@ -1,4 +1,5 @@
-// Read-only book view: tapping a value shows a small "Copy" button just above it. The button copies that one value
+// Read-only book view: tapping a value shows a small "Copy" button inside the same box, at its side (tapping the box
+// again hides it). The button copies that one value
 // (a tag copies only itself). Nothing is shown while text is selected, so selecting and copying by hand keeps working.
 
 export interface CopyMenuDeps {
@@ -6,7 +7,7 @@ export interface CopyMenuDeps {
   /** The scrolling container the button lives in (it moves with the content). */
   host: HTMLElement;
   /** The text a tapped element stands for, or null when it has none. Only asked while `active()`. */
-  resolve(target: HTMLElement): { text: string; anchor: HTMLElement } | null;
+  resolve(target: HTMLElement): { text: string; anchor: HTMLElement; instant?: boolean } | null;
   active(): boolean;
 }
 
@@ -45,6 +46,7 @@ export function setupCopyMenu(deps: CopyMenuDeps): { hide(): void } {
 
   const hide = () => {
     window.clearTimeout(timer);
+    anchor?.classList.remove("copy-pad");
     pop?.remove();
     pop = null;
     anchor = null;
@@ -54,7 +56,8 @@ export function setupCopyMenu(deps: CopyMenuDeps): { hide(): void } {
   document.addEventListener(
     "pointerdown",
     (e) => {
-      if (pop && !pop.contains(e.target as Node)) hide();
+      const t = e.target as Node;
+      if (pop && !pop.contains(t) && !anchor?.contains(t)) hide(); // a tap on the same box toggles in the click handler
     },
     true,
   );
@@ -64,10 +67,19 @@ export function setupCopyMenu(deps: CopyMenuDeps): { hide(): void } {
     const target = e.target as HTMLElement;
     if (pop?.contains(target)) return;
     // give a selection started by this tap a moment to settle, then decide
-    window.setTimeout(() => {
+    window.setTimeout(async () => {
       if (hasSelection(target)) return hide();
       const hit = deps.resolve(target);
       if (!hit || !hit.text) return hide();
+      if (hit.instant) {
+        // copies at once (no button, so nothing around it moves); the box flashes "Copied"
+        hide();
+        const ok = await copyText(hit.text);
+        hit.anchor.dataset.done = t(ok ? "copy.done" : "copy.failed");
+        hit.anchor.classList.add("copied");
+        window.setTimeout(() => hit.anchor.classList.remove("copied"), 1000);
+        return;
+      }
       if (anchor === hit.anchor) return hide();
       hide();
       anchor = hit.anchor;
@@ -83,17 +95,21 @@ export function setupCopyMenu(deps: CopyMenuDeps): { hide(): void } {
         window.clearTimeout(timer);
         timer = window.setTimeout(hide, 900);
       });
-      host.append(button);
       pop = button;
-      const hr = host.getBoundingClientRect();
-      const ar = hit.anchor.getBoundingClientRect();
-      const bw = button.offsetWidth;
-      const bh = button.offsetHeight;
-      let top = ar.top - hr.top + host.scrollTop - bh - 4;
-      if (ar.top - hr.top < bh + 6) top = ar.bottom - hr.top + host.scrollTop + 4; // no room above: below
-      const left = Math.min(Math.max(ar.left - hr.left + host.scrollLeft, 4), Math.max(4, host.clientWidth - bw - 4));
-      button.style.top = `${top}px`;
-      button.style.left = `${left}px`;
+      if (hit.anchor instanceof HTMLInputElement || hit.anchor instanceof HTMLTextAreaElement) {
+        // a text box: the button sits at its right end (top right for a multi-line box), inside the field's own frame
+        const field = hit.anchor.closest<HTMLElement>(".field") ?? host;
+        button.classList.add("copy-over");
+        field.append(button);
+        hit.anchor.classList.add("copy-pad");
+        const multi = hit.anchor instanceof HTMLTextAreaElement;
+        const top = hit.anchor.offsetTop + (multi ? 6 : Math.max(0, (hit.anchor.offsetHeight - button.offsetHeight) / 2));
+        button.style.top = `${top}px`;
+      } else {
+        // plain text (heading, place line): the button follows the text on the same line
+        button.classList.add("copy-inline");
+        hit.anchor.append(" ", button);
+      }
     }, 30);
   });
   return { hide };
