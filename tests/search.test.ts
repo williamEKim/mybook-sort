@@ -222,3 +222,18 @@ describe("loc: operator", () => {
     expect(search(books, "loc:1F").length).toBe(0);
   });
 });
+
+describe("spacing-insensitive matching", () => {
+  it("finds a title typed without or with extra spaces", () => {
+    const b = [book({ title: "해리 포터와 마법사의 돌", author: "J.K. 롤링" }), book({ title: "Dune", author: "Frank Herbert" })];
+    expect(search(b, "해리포터").map((h) => h.book.title)).toEqual(["해리 포터와 마법사의 돌"]);
+    expect(search([book({ title: "해리포터", author: "롤링" })], "해리 포터")).toHaveLength(1);
+    expect(search(b, "frankherbert")).toHaveLength(1);
+  });
+
+  it("ranks exact matches above loose ones", () => {
+    const loose = book({ title: "해리 포터", author: "A" });
+    const exact = book({ title: "해리포터", author: "B" });
+    expect(search([loose, exact], "해리포터")[0].book).toBe(exact);
+  });
+});

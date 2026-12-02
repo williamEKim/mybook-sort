@@ -39,6 +39,16 @@
             <circle cx="12" cy="12" r="2.6" stroke-width="2" />
           </svg>
         </button>
+        <!-- Phones: "?" and Settings move into this menu; wider screens keep the two buttons. -->
+        <div class="menu-wrap">
+          <button id="btn-menu" class="icon-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="topmenu" data-i18n-title="action.menu" data-i18n-aria="action.menu">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+          </button>
+          <div id="topmenu" class="topmenu" role="menu" hidden>
+            <button type="button" role="menuitem" data-menu="help" data-i18n="search.help"></button>
+            <button type="button" role="menuitem" data-menu="settings" data-i18n="action.settings"></button>
+          </div>
+        </div>
       </header>
 
       <div class="toolbar">
@@ -98,8 +108,8 @@
           <h2 id="book-dialog-title"></h2>
           <label class="field"><span><span data-i18n="form.title"></span> *</span>
             <input id="f-title" required maxlength="500" autocomplete="off" /></label>
-          <label class="field"><span><span data-i18n="form.author"></span> *</span>
-            <input id="f-author" required maxlength="500" autocomplete="off" /></label>
+          <label class="field"><span data-i18n="form.author"></span>
+            <input id="f-author" maxlength="500" autocomplete="off" /></label>
           <div id="dup-warning" class="inline-warning" role="alert" hidden data-i18n="form.duplicate"></div>
           <label class="field"><span><span data-i18n="form.publisher"></span> <em data-i18n="form.optional"></em></span>
             <input id="f-publisher" maxlength="500" autocomplete="off" /></label>
@@ -199,6 +209,9 @@
               <button type="button" id="s-save" class="web-only" data-i18n="settings.save"></button>
               <button type="button" id="s-import" data-i18n="settings.import"></button>
               <input type="file" id="s-import-file" accept=".csv,.txt,text/csv,text/plain" hidden />
+              <button type="button" id="s-prompt" data-i18n="settings.prompt"></button>
+              <label class="switch-row xprompt-layout" id="s-prompt-layout-row" hidden><input type="checkbox" id="s-prompt-layout" checked /><span data-i18n="settings.prompt.layout"></span></label>
+              <p class="hint xprompt-hint" data-i18n="settings.prompt.hint"></p>
             </div>
           </div>
         </section>

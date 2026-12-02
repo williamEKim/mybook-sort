@@ -159,13 +159,13 @@ function mockApi(): Api {
   };
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(books)); } catch { /* ignore */ } };
   const clean = (i: BookInput): BookInput => {
-    if (!i.title.trim() || !i.author.trim()) throw new Error("title and author are required");
+    if (!i.title.trim()) throw new Error("title is required");
     const tags: string[] = [];
     for (const raw of i.tags) {
       const tg = raw.trim().replace(/^#+/, "").replace(/\s+/g, "-");
       if (tg && !tags.some((x) => x.toLowerCase() === tg.toLowerCase())) tags.push(tg);
     }
-    return { ...i, title: i.title.trim(), author: i.author.trim(), publisher: i.publisher.trim(), description: i.description.trim(), tags };
+    return { ...i, title: i.title.trim(), author: /^n\/a$/i.test(i.author.trim()) ? "" : i.author.trim(), publisher: i.publisher.trim(), description: i.description.trim(), tags };
   };
   const find = (id: number) => { const b = books.find((x) => x.id === id); if (!b) throw new Error("not found"); return b; };
   const unavailable = () => Promise.reject(new Error("Not available in the browser preview."));

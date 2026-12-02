@@ -35,12 +35,11 @@ export function canonicalFormat(raw: string): string {
   }
 }
 
-/** Trims, validates and normalises user input (throws if title or author is missing). */
+/** Trims, validates and normalises user input (throws if the title is missing). A blank author or "N/A" means "unknown author". */
 export function cleanInput(input: BookInput): BookInput {
   const title = input.title.trim();
-  const author = input.author.trim();
+  const author = /^n\/a$/i.test(input.author.trim()) ? "" : input.author.trim();
   if (!title) throw new Error("title is required");
-  if (!author) throw new Error("author is required");
   return {
     title,
     author,
@@ -177,7 +176,7 @@ export function planImport(text: string, existingLive: Book[], mode: ImportMode)
       description: cell(ciDesc),
       format: cell(ciFmt),
     };
-    if (!raw.title.trim() || !raw.author.trim()) {
+    if (!raw.title.trim()) {
       plan.ignored++;
       continue;
     }

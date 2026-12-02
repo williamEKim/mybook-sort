@@ -1,5 +1,6 @@
 import { preferredFloor, rememberFloor } from "./lastFloor";
 import { cellOptions, listBookcases } from "./places";
+import { search } from "./search";
 import type { Book, BookCopy, CopyInput, Layout } from "./types";
 
 // "Books here" window: lists the copies of one cell (or all that have no place), lets the user filter them,
@@ -73,7 +74,6 @@ export function setupPlaceList(deps: PlaceListDeps): (req: PlaceListRequest) => 
   let rows: { copy: BookCopy; book: Book }[] = [];
   let shown: string[] = []; // copy uids currently listed (after filter)
   const ticked = new Set<string>();
-  const fold = (s: string) => s.normalize("NFC").toLowerCase();
   const cellText = (tier: number, cell: number) => t("place.cell", { tier, cell });
 
   function fill(sel: HTMLSelectElement, items: { value: string; text: string }[], value = "") {
@@ -109,15 +109,19 @@ export function setupPlaceList(deps: PlaceListDeps): (req: PlaceListRequest) => 
       .sort((a, b) => a.book.title.localeCompare(b.book.title));
     const alive = new Set(rows.map((r) => r.copy.uid));
     for (const u of [...ticked]) if (!alive.has(u)) ticked.delete(u);
-    const f = fold(filter.value.trim());
+    const f = filter.value.trim();
+    // The same forgiving search as the library: ignores case, spacing and small typos; best matches first.
+    const scores = new Map<string, number>();
+    if (f) for (const h of search(rows.map((r) => r.book), f)) scores.set(h.book.uid, h.score);
     const fmt = req.filters ? formatSel.value : "";
     const placed = req.filters ? placedSel.value : "";
     const matching = rows.filter(
       (r) =>
-        (!f || fold(r.book.title).includes(f) || fold(r.book.author).includes(f)) &&
+        (!f || scores.has(r.book.uid)) &&
         (!fmt || r.book.format === fmt) &&
         (!placed || (placed === "none") === !r.copy.cellUid),
     );
+    if (f) matching.sort((a, b) => (scores.get(b.book.uid) ?? 0) - (scores.get(a.book.uid) ?? 0));
     const visible = matching.slice(0, MAX_ROWS);
     shown = visible.map((r) => r.copy.uid);
     q("#pl-title").textContent = `${req.title} (${rows.length})`;

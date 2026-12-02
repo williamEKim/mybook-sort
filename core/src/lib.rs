@@ -211,12 +211,13 @@ pub fn normalize_format(raw: &str) -> String {
 
 fn clean_input(input: &BookInput) -> Result<BookInput> {
     let title = input.title.trim().to_string();
-    let author = input.author.trim().to_string();
+    // The author may be unknown: blank, or "N/A" as an AI-made list writes it, both mean "unknown author".
+    let mut author = input.author.trim().to_string();
+    if author.eq_ignore_ascii_case("n/a") {
+        author.clear();
+    }
     if title.is_empty() {
         return Err(Error::Invalid("title is required".into()));
-    }
-    if author.is_empty() {
-        return Err(Error::Invalid("author is required".into()));
     }
     Ok(BookInput {
         title,
@@ -700,7 +701,7 @@ mod tests {
     fn validation() {
         let db = Db::open_in_memory().unwrap();
         assert!(matches!(db.add(&input("  ", "x")), Err(Error::Invalid(_))));
-        assert!(matches!(db.add(&input("x", " ")), Err(Error::Invalid(_))));
+        assert_eq!(db.add(&input("x", " ")).unwrap().author, "", "an unknown author is allowed");
         assert!(matches!(db.update(42, &input("a", "b")), Err(Error::NotFound)));
     }
 
@@ -748,6 +749,22 @@ mod tests {
 
         // Importing the same file again skips the duplicate.
         assert_eq!(db2.import_csv(&csv, ImportMode::Skip).unwrap(), ImportSummary { added: 0, updated: 0, unchanged: 0, skipped: 1 });
+    }
+
+    #[test]
+    fn unknown_author_is_blank_or_na_and_still_imports() {
+        let db = Db::open_in_memory().unwrap();
+        let s = db
+            .import_csv("title,author\nOne,\nTwo,N/A\nThree,n/a\nFour,Kim\n", ImportMode::Skip)
+            .unwrap();
+        // "One", "Two" and "Three" are different titles with an unknown author: all are added.
+        assert_eq!(s, ImportSummary { added: 4, updated: 0, unchanged: 0, skipped: 0 });
+        let mut authors: Vec<String> = db.list(false).unwrap().into_iter().map(|b| b.author).collect();
+        authors.sort();
+        assert_eq!(authors, vec!["", "", "", "Kim"]);
+        // The same title with an unknown author is the same record, however it is written.
+        let again = db.import_csv("title,author\none,N/A\n", ImportMode::Skip).unwrap();
+        assert_eq!(again, ImportSummary { added: 0, updated: 0, unchanged: 0, skipped: 1 });
     }
 
     #[test]
