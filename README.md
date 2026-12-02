@@ -1,6 +1,7 @@
 # mybooksort
 
 [![version](https://img.shields.io/github/v/release/williamEKim/mybook-sort?label=version)](https://github.com/williamEKim/mybook-sort/releases)
+[![downloads](https://img.shields.io/github/downloads/williamEKim/mybook-sort/total?label=downloads)](https://github.com/williamEKim/mybook-sort/releases)
 [![CI](https://img.shields.io/github/actions/workflow/status/williamEKim/mybook-sort/ci.yml?branch=main&label=CI)](https://github.com/williamEKim/mybook-sort/actions/workflows/ci.yml)
 [![security audit](https://img.shields.io/github/actions/workflow/status/williamEKim/mybook-sort/security.yml?branch=main&label=audit)](https://github.com/williamEKim/mybook-sort/actions/workflows/security.yml)
 [![release](https://img.shields.io/badge/release-manual%20approval-blue)](SECURITY.md)
