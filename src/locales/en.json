@@ -30,6 +30,7 @@
   "sort.title": "Title A–Z",
   "sort.author": "Author A–Z",
   "search.placeholder": "Search title, author, tags…  (try author:kim or #novel)",
+  "search.placeholder.short": "Search title, author, tags…",
   "search.help": "Search tips",
   "search.clear": "Clear search",
   "search.results": "{shown} of {total}",

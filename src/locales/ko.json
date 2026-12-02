@@ -30,6 +30,7 @@
   "sort.title": "제목순",
   "sort.author": "저자순",
   "search.placeholder": "제목, 저자, 태그 검색…  (예: 저자:한강, #소설)",
+  "search.placeholder.short": "제목, 저자, 태그 검색…",
   "search.help": "검색 팁",
   "search.clear": "검색어 지우기",
   "search.results": "{total}건 중 {shown}건",

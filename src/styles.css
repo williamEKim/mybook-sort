@@ -96,7 +96,7 @@ textarea { resize: vertical; }
 .search-clear svg { width: 0.9rem; height: 0.9rem; display: block; }
 #search:placeholder-shown + .search-clear { display: none; }
 .topbar #search, .topbar #btn-add, .topbar .icon-btn { height: 2.75rem; }
-#search::placeholder { text-overflow: ellipsis; }
+#search::placeholder { text-overflow: clip; }
 .topbar .icon-btn { min-width: 2.75rem; padding: 0; display: inline-grid; place-items: center; }
 #btn-settings { margin-left: auto; }
 #btn-settings svg, #btn-menu svg { width: 1.45rem; height: 1.45rem; display: block; }

@@ -917,8 +917,47 @@ async function selectionExport() {
   }
 }
 
+// Pick a search placeholder that fits the box: full tip, else short label, else the short label cut
+// at a character boundary and closed with a single "…" (never a dangling fragment after it).
+let phCanvas: CanvasRenderingContext2D | null = null;
+function fitSearchPlaceholder() {
+  const el = $<HTMLInputElement>("search");
+  const cs = getComputedStyle(el);
+  const avail = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 2;
+  const full = t("search.placeholder").replace(/\s+/g, " ");
+  const short = t("search.placeholder.short");
+  if (avail <= 0) {
+    el.placeholder = full;
+    return;
+  }
+  phCanvas ??= document.createElement("canvas").getContext("2d");
+  const ctx = phCanvas;
+  if (!ctx) {
+    el.placeholder = short;
+    return;
+  }
+  ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+  const fits = (s: string) => ctx.measureText(s).width <= avail;
+  if (fits(full)) el.placeholder = full;
+  else if (fits(short)) el.placeholder = short;
+  else {
+    // Prefer cutting at a word boundary ("Search title, author,…"); fall back to characters.
+    const closed = (s: string) => s.replace(/[\s,.;:、，]+$/, "") + "…";
+    const words = short.replace(/…$/, "").trim().split(" ");
+    while (words.length > 1 && !fits(closed(words.join(" ")))) words.pop();
+    let out = closed(words.join(" "));
+    if (!fits(out)) {
+      const chars = Array.from(words[0]);
+      while (chars.length > 1 && !fits(closed(chars.join("")))) chars.pop();
+      out = closed(chars.join(""));
+    }
+    el.placeholder = out;
+  }
+}
+
 function rebuildLocalizedUi() {
   applyStaticTranslations();
+  fitSearchPlaceholder();
   const sort = $<HTMLSelectElement>("sort");
   sort.textContent = "";
   for (const [value, key] of [["relevance", "sort.relevance"], ["title", "sort.title"], ["author", "sort.author"]] as const) {
@@ -1780,7 +1819,10 @@ function wire() {
   });
   $<HTMLSelectElement>("s-mode").addEventListener("change", (e) => setModePreference((e.target as HTMLSelectElement).value as ModePref));
   $<HTMLSelectElement>("s-palette").addEventListener("change", (e) => setPalette((e.target as HTMLSelectElement).value));
-  $<HTMLSelectElement>("s-size").addEventListener("change", (e) => setTextSize((e.target as HTMLSelectElement).value as TextSize));
+  $<HTMLSelectElement>("s-size").addEventListener("change", (e) => {
+    setTextSize((e.target as HTMLSelectElement).value as TextSize);
+    fitSearchPlaceholder();
+  });
   $("s-change").addEventListener("click", () => {
     void api
       .chooseDataDir(t("settings.folder.pick"))
@@ -2021,6 +2063,8 @@ async function main() {
   enhanceAllSelects();
   api = await apiPromise;
   rebuildLocalizedUi();
+  window.addEventListener("resize", fitSearchPlaceholder);
+  void document.fonts?.ready.then(fitSearchPlaceholder);
   wire();
   try {
     state.settings = await api.getSettings();
