@@ -31,6 +31,11 @@ import { setupPlaceList } from "./placeList";
 import { drawPlanOverview } from "./planOverview";
 import { preferredFloor, rememberFloor } from "./lastFloor";
 import { installHistoryBack, installNativeBack } from "./backNav";
+import { SORT_MODES, loadSorts, saveSort, sortUids, type SortMode } from "./cellSort";
+import { setupMoveAll } from "./moveAll";
+import { isHiddenTag, isPinned, withPin } from "./pin";
+import { applyLocTags, isLocTag, layoutForPrompt, locCases, type LocResult } from "./locTag";
+import { buildPrompt } from "./llmPrompt";
 import { createCopyEditor, type CopyEditor } from "./copyEditor";
 import { setupWhere } from "./whereDialog";
 import { setupDrag } from "./pvDrag";
@@ -132,8 +137,31 @@ async function reload() {
   } catch {
     /* places are optional: the list still works without them */
   }
+  if (await sweepLocTags()) return reload(); // books were placed or tidied: load the new state once more
   render();
   updateBackupBanner();
+}
+
+/** Books carrying a `#loc:` place tag (see locTag.ts); set while an import is running to report what happened to them. */
+let locReport: LocResult | null = null;
+let sweepingLoc = false;
+
+/** Applies pending `#loc:` tags to the layout. True when something changed, so the caller reloads. */
+async function sweepLocTags(): Promise<boolean> {
+  if (sweepingLoc || !state.books.some((b) => b.tags.some(isLocTag))) return false;
+  sweepingLoc = true;
+  try {
+    const r = await applyLocTags({ books: state.books, copies: state.allCopies, layout: state.layout, updateCopy: (uid, input) => api.updateCopy(uid, input), updateBook: (id, input) => api.updateBook(id, input) });
+    if (locReport) {
+      locReport.placed += r.placed;
+      locReport.cleared += r.cleared;
+    }
+    return r.placed + r.cleared > 0;
+  } catch {
+    return false; // the tags stay; the next reload tries again
+  } finally {
+    sweepingLoc = false;
+  }
 }
 
 // ---- browser/PWA build: backup reminder, install hint, storage protection -------------------------
@@ -209,6 +237,29 @@ function computeHits(): Hit[] {
   return hits;
 }
 
+const PINS_OPEN_KEY = "mybooksort.pinsOpen";
+
+/** The folding "Pinned" section; whether it is open is remembered on the device. */
+function renderPinSection(pinned: Hit[]): HTMLElement {
+  let open = true;
+  try {
+    open = localStorage.getItem(PINS_OPEN_KEY) !== "0";
+  } catch {
+    /* storage unavailable: start open */
+  }
+  const box = h("details", { class: "pin-section" }, h("summary", {}, `📌 ${t("pin.section")}`, h("span", { class: "count" }, ` ${pinned.length}`)));
+  (box as HTMLDetailsElement).open = open;
+  for (const hit of pinned) box.append(renderCard(hit, false));
+  box.addEventListener("toggle", () => {
+    try {
+      localStorage.setItem(PINS_OPEN_KEY, (box as HTMLDetailsElement).open ? "1" : "0");
+    } catch {
+      /* ignore */
+    }
+  });
+  return box;
+}
+
 function render() {
   const hits = computeHits();
   const list = currentList();
@@ -252,12 +303,15 @@ function render() {
     updateSelectionBar(hits);
     $("btn-more").hidden = true;
   } else {
-    const visible = hits.slice(0, state.limit);
+    // Pinned books sit in their own folding section above the list (not in the Trash), and are left out of the list below it.
+    const pinned = inTrash ? [] : hits.filter((x) => isPinned(x.book));
+    const rest = inTrash ? hits : hits.filter((x) => !isPinned(x.book));
     const frag = document.createDocumentFragment();
-    for (const hit of visible) frag.append(renderCard(hit, inTrash));
+    if (pinned.length) frag.append(renderPinSection(pinned));
+    for (const hit of rest.slice(0, state.limit)) frag.append(renderCard(hit, inTrash));
     container.append(frag);
     updateSelectionBar(hits);
-    $("btn-more").hidden = hits.length <= state.limit;
+    $("btn-more").hidden = rest.length <= state.limit;
   }
 
   const empty = $("empty");
@@ -381,18 +435,59 @@ function renderCaseTiers(g: PlaceGroup, bookButton: (uid: string, bookcaseUid?: 
 /** The Places view: the books of the current search, standing where they are (floor, bookcase, tier, cell). */
 const CB_BOOKS_SHOWN = 6; // a cell block in the bookcase window shows this many books; "show more" opens the rest of that cell
 const cbExpanded = new Set<string>(); // cells (by id) opened with "show more" in the bookcase window
+let cbMenu: { cell: string; sub: "main" | "sort" } | null = null; // the cell whose small menu (open / sort / move all) is showing
+let cbSorts = loadSorts(); // sort mode per cell, remembered
+let openMoveAll: ReturnType<typeof setupMoveAll> = () => undefined;
+
+/** A message inside the bookcase window (a banner would sit behind it), with an optional undo. */
+function cbSay(text: string, undo?: () => void) {
+  const el = caseBox?.querySelector<HTMLElement>("#cb-msg");
+  if (!el) return;
+  el.replaceChildren(text);
+  if (undo) {
+    const b = h("button", { type: "button", class: "linklike" }, t("action.undo"));
+    b.addEventListener("click", () => {
+      el.replaceChildren();
+      undo();
+    });
+    el.append(" ", b);
+  }
+}
+
+/** Moves every copy of one cell to another cell (what "move all" in the cell menu does) and offers to undo it. */
+async function moveAllFrom(from: { bookcaseUid: string; cellUid: string }, to: { bookcaseUid: string; cellUid: string }) {
+  const moving = state.allCopies.filter((c) => c.bookcaseUid === from.bookcaseUid && c.cellUid === from.cellUid);
+  try {
+    for (const c of moving) await api.updateCopy(c.uid, { bookcaseUid: to.bookcaseUid, cellUid: to.cellUid, note: c.note });
+    await reload();
+    cbSay(t("moveAll.done", { n: moving.length }), () => {
+      void (async () => {
+        for (const c of moving) await api.updateCopy(c.uid, { bookcaseUid: c.bookcaseUid, cellUid: c.cellUid, note: c.note });
+        await reload();
+        cbSay(t("moveAll.undone", { n: moving.length }));
+      })().catch(fail);
+    });
+  } catch (err) {
+    fail(err);
+    throw err;
+  }
+}
 
 /** One bookcase as a piece of furniture: tiers stacked, each tier a row of cell blocks, the books standing inside their cell. */
 function renderCaseBlocks(g: PlaceGroup, bookButton: (uid: string, bookcaseUid?: string | null, cellUid?: string | null) => HTMLElement): HTMLElement {
   const frame = h("div", { class: "cb-case" });
+  const keys = new Map(state.books.map((b) => [b.uid, { title: b.title, author: b.author }] as const));
   for (const tr of g.tiers) {
     const row = h("div", { class: "cb-tier" }, h("span", { class: "cb-tierno", title: t("places.tier", { tier: tr.tier }) }, String(tr.tier)));
     row.style.gridTemplateColumns = `1.6rem repeat(${tr.cells.length}, minmax(0, 1fr))`; // a property, not an attribute: stays within the page's CSP`
     for (const c of tr.cells) {
       // A tap on the block (not on a book) opens the same list as "N more"; a tap on a book opens the book.
-      const cell = h("div", { class: "cb-cell", role: "button", tabindex: "0", "data-act": "pv-cell", "data-case": g.uid, "data-cell": c.id, "data-drop": "cell", title: t("pvList.open") }, h("span", { class: "cb-no" }, t("places.cell", { cell: c.cell })));
+      const cell = h("div", { class: "cb-cell", role: "button", tabindex: "0", "data-act": "cb-menu", "data-case": g.uid, "data-cell": c.id, "data-drop": "cell", title: t("cb.menu.hint") }, h("span", { class: "cb-no" }, t("places.cell", { cell: c.cell })));
+      if (cbMenu?.cell === c.id) cell.append(renderCellMenu(g.uid, c.id, cbSorts[c.id] ?? "added"));
       const open = cbExpanded.has(c.id);
-      const shown = open ? c.bookUids : c.bookUids.slice(0, CB_BOOKS_SHOWN);
+      const mode = cbSorts[c.id] ?? "added";
+      const ordered = mode === "added" ? c.bookUids : sortUids(c.bookUids, keys, mode);
+      const shown = open ? ordered : ordered.slice(0, CB_BOOKS_SHOWN);
       for (const u of shown) {
         const b = bookButton(u, g.uid, c.id);
         b.classList.replace("pv-book", "cb-book");
@@ -408,6 +503,28 @@ function renderCaseBlocks(g: PlaceGroup, bookButton: (uid: string, bookcaseUid?:
     frame.append(row);
   }
   return frame;
+}
+
+/** The small menu on a tapped cell: open the list, sort, or move all of its books. */
+function renderCellMenu(caseUid: string, cellId: string, mode: SortMode): HTMLElement {
+  const menu = h("div", { class: "cb-menu" });
+  const btn = (label: string, attrs: Record<string, string>, pressed?: boolean) => {
+    const b = h("button", { type: "button", class: `small${pressed ? " primary" : ""}`, ...attrs }, label);
+    if (pressed !== undefined) b.setAttribute("aria-pressed", String(pressed));
+    return b;
+  };
+  const data = { "data-case": caseUid, "data-cell": cellId };
+  if (cbMenu?.sub === "sort") {
+    for (const m of SORT_MODES) menu.append(btn(t(`sort.${m}`), { "data-act": "cb-sort", "data-mode": m, ...data }, m === mode));
+  } else {
+    const empty = !state.allCopies.some((c) => c.bookcaseUid === caseUid && c.cellUid === cellId);
+    menu.append(btn(t("cb.menu.open"), { "data-act": "cb-open", ...data }));
+    menu.append(btn(t("cb.menu.sort"), { "data-act": "cb-sortmenu", ...data }));
+    const mv = btn(t("cb.menu.moveAll"), { "data-act": "cb-moveall", ...data });
+    mv.disabled = empty;
+    menu.append(mv);
+  }
+  return menu;
 }
 
 let caseBox: HTMLDialogElement | null = null;
@@ -431,7 +548,7 @@ function openCaseBox(uid: string) {
   if (!caseBox) {
     caseBox = document.createElement("dialog");
     caseBox.id = "casebox-dialog";
-    caseBox.innerHTML = `<div class="dialog-body"><h2 id="cb-title"></h2><div id="cb-body"></div></div><div class="dialog-actions"><button type="button" id="cb-close"></button></div>`;
+    caseBox.innerHTML = `<div class="dialog-body"><h2 id="cb-title"></h2><p id="cb-msg" class="hint ok" role="status"></p><div id="cb-body"></div></div><div class="dialog-actions"><button type="button" id="cb-close"></button></div>`;
     document.body.append(caseBox);
     caseBox.querySelector("#cb-close")!.addEventListener("click", () => caseBox!.close());
     caseBox.querySelector("#cb-body")!.addEventListener("click", (e) => {
@@ -441,6 +558,9 @@ function openCaseBox(uid: string) {
   }
   caseBox.querySelector("#cb-close")!.textContent = t("action.close");
   cbExpanded.clear(); // every opening starts folded
+  cbMenu = null;
+  cbSorts = loadSorts();
+  caseBox.querySelector("#cb-msg")!.textContent = "";
   caseBoxUid = uid;
   caseBox.showModal();
   drawCaseBox(); // after showModal: the cells can only be measured once the window is on screen
@@ -459,6 +579,26 @@ function handlePvAction(btn: HTMLElement): boolean {
     const id = btn.dataset.cell!;
     if (!cbExpanded.delete(id)) cbExpanded.add(id);
     drawCaseBox();
+  } else if (act === "cb-menu") {
+    const id = btn.dataset.cell!;
+    cbMenu = cbMenu?.cell === id ? null : { cell: id, sub: "main" };
+    drawCaseBox();
+  } else if (act === "cb-sortmenu") {
+    cbMenu = { cell: btn.dataset.cell!, sub: "sort" };
+    drawCaseBox();
+  } else if (act === "cb-sort") {
+    const id = btn.dataset.cell!;
+    const mode = btn.dataset.mode as SortMode;
+    cbSorts = { ...cbSorts };
+    if (mode === "added") delete cbSorts[id];
+    else cbSorts[id] = mode;
+    saveSort(id, mode);
+    cbMenu = { cell: id, sub: "main" };
+    drawCaseBox();
+  } else if (act === "cb-moveall") {
+    const { case: bookcaseUid, cell: cellUid } = btn.dataset;
+    const count = state.allCopies.filter((c) => c.bookcaseUid === bookcaseUid && c.cellUid === cellUid).length;
+    if (count) openMoveAll({ from: { bookcaseUid: bookcaseUid!, cellUid: cellUid! }, fromText: placeText(state.layout, bookcaseUid!, cellUid!, cellLabel) ?? "", count });
   } else if (act === "pv-case") {
     openCaseBox(btn.dataset.case!);
   } else if (act === "pv-planfloor") {
@@ -471,7 +611,7 @@ function handlePvAction(btn: HTMLElement): boolean {
       canClear: true,
       filters: true,
     });
-  } else if (act === "pv-cell") {
+  } else if (act === "pv-cell" || act === "cb-open") {
     const { case: bookcaseUid, cell: cellUid } = btn.dataset;
     openPlaceList({
       title: placeText(state.layout, bookcaseUid!, cellUid!, cellLabel) ?? "",
@@ -513,6 +653,7 @@ function makeBookButton(hits: Hit[]) {
       const copy = state.allCopies.find((c) => c.bookUid === uid && (c.bookcaseUid ?? null) === bookcaseUid && (c.cellUid ?? null) === cellUid);
       if (copy) attrs["data-copy"] = copy.uid;
     }
+    if (isPinned(b)) attrs.class += " pinned"; // pinned books stand out in the bookcase views
     return h("button", attrs, b.title);
   };
 }
@@ -569,6 +710,7 @@ function renderTagbar(list: Book[]) {
   const counts = new Map<string, { tag: string; n: number }>();
   for (const b of list) {
     for (const tag of b.tags) {
+      if (isHiddenTag(tag)) continue; // place and status tags are not shown
       const key = tag.toLowerCase();
       const e = counts.get(key);
       if (e) e.n++;
@@ -593,15 +735,16 @@ const cellLabel = (tier: number, cell: number) => t("place.cell", { tier, cell }
 function renderCard(hit: Hit, inTrash: boolean): HTMLElement {
   const b = hit.book;
   const title = setHighlighted(h("h3"), b.title, hit.ranges.title);
-  const meta = h("div", { class: "meta" }, setHighlighted(h("span", { class: "author" }), b.author, hit.ranges.author));
+  const meta = h("div", { class: "meta" }, b.author ? setHighlighted(h("span", { class: "author" }), b.author, hit.ranges.author) : h("span", { class: "author unknown" }, t("author.unknown")));
   if (b.publisher) meta.append(setHighlighted(h("span", { class: "publisher" }), b.publisher, hit.ranges.publisher));
   if (b.format) meta.append(h("span", { class: "badge" }, t(`format.${b.format}`)));
 
   const main = h("div", { class: "card-main" }, title, meta);
 
-  if (b.tags.length) {
+  if (b.tags.some((tag) => !isHiddenTag(tag))) {
     const chips = h("div", { class: "chips" });
     b.tags.forEach((tag, i) => {
+      if (isHiddenTag(tag)) return; // place and status tags are not shown
       const shifted = (hit.tagRanges[i] ?? []).map(([s, e]): Range => [s + 1, e + 1]);
       chips.append(setHighlighted(h("span", { class: "chip" }), `#${tag}`, shifted));
     });
@@ -640,7 +783,10 @@ function renderCard(hit: Hit, inTrash: boolean): HTMLElement {
       h("button", { type: "button", class: "danger small", "data-act": "purge", "data-id": String(b.id) }, t("action.deleteForever")),
     );
   } else {
+    const on = isPinned(b);
+    const pin = h("button", { type: "button", class: `small pin-btn${on ? " pinned" : ""}`, "data-act": "pin", "data-id": String(b.id), title: t(on ? "action.unpin" : "action.pin"), "aria-label": t(on ? "action.unpin" : "action.pin"), "aria-pressed": String(on) }, "📌");
     actions.append(
+      pin,
       h("button", { type: "button", class: "small", "data-act": "edit", "data-id": String(b.id) }, t("action.edit")),
       h("button", { type: "button", class: "danger small", "data-act": "trash", "data-id": String(b.id) }, t("action.delete")),
     );
@@ -845,12 +991,19 @@ async function importCsvFlow(text: string): Promise<void> {
     mode = chosen;
   }
   const sum = await api.importCsvText(text, mode);
-  await reload();
-  setSettingsMessage(
+  const loc: LocResult = { placed: 0, cleared: 0, left: 0 };
+  locReport = loc;
+  try {
+    await reload(); // also applies the `#loc:` place tags of the imported books
+  } finally {
+    locReport = null;
+  }
+  loc.left = state.books.filter((b) => b.tags.some(isLocTag)).length;
+  const base =
     mode === "skip"
       ? t("settings.imported", { added: sum.added, skipped: sum.skipped })
-      : t("settings.importedUpdate", { added: sum.added, updated: sum.updated, unchanged: sum.unchanged, skipped: sum.skipped }),
-  );
+      : t("settings.importedUpdate", { added: sum.added, updated: sum.updated, unchanged: sum.unchanged, skipped: sum.skipped });
+  setSettingsMessage(loc.placed + loc.left > 0 ? `${base} ${t("settings.importedLoc", { placed: loc.placed, left: loc.left })}` : base);
 }
 
 /** Asks how to apply a full backup. Replace needs a second, explicit confirmation. */
@@ -1111,7 +1264,7 @@ function openBookDialog(book?: Book, view = false) {
   const options = $("tag-options");
   options.textContent = "";
   const all = new Set<string>();
-  for (const b of state.books) b.tags.forEach((tag) => all.add(tag));
+  for (const b of state.books) b.tags.forEach((tag) => !isHiddenTag(tag) && all.add(tag));
   [...all].sort(collator.compare).forEach((tag) => options.append(h("option", { value: tag })));
   setDuplicateWarning(false);
   setViewing(view && !!book);
@@ -1136,7 +1289,7 @@ async function submitBook(e: Event) {
     description: $<HTMLTextAreaElement>("f-desc").value,
     format: $<HTMLSelectElement>("f-format").value,
   };
-  if (!input.title.trim() || !input.author.trim()) {
+  if (!input.title.trim()) {
     form.reportValidity();
     return;
   }
@@ -1169,6 +1322,9 @@ async function onCardAction(act: string, id: number) {
       openBookDialog(book);
     } else if (act === "where" || act === "view") {
       openBookDialog(book, true);
+    } else if (act === "pin") {
+      await api.updateBook(id, { title: book.title, author: book.author, publisher: book.publisher, tags: withPin(book.tags, !isPinned(book)), description: book.description, format: book.format });
+      await reload();
     } else if (act === "trash") {
       await api.trashBook(id);
       await reload();
@@ -1594,6 +1750,29 @@ function wire() {
   $("help-close").addEventListener("click", () => $<HTMLDialogElement>("help-dialog").close());
 
   $("btn-settings").addEventListener("click", () => void openSettings().catch(fail));
+  // Phone menu: the same two actions behind one button.
+  const menuBtn = $("btn-menu");
+  const menu = $("topmenu");
+  const setMenu = (open: boolean) => {
+    menu.hidden = !open;
+    menuBtn.setAttribute("aria-expanded", String(open));
+  };
+  menuBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    setMenu(Boolean(menu.hidden));
+  });
+  menu.addEventListener("click", (e) => {
+    const item = (e.target as HTMLElement).closest<HTMLElement>("[data-menu]");
+    if (!item) return;
+    setMenu(false);
+    $(item.dataset.menu === "help" ? "btn-help" : "btn-settings").click();
+  });
+  document.addEventListener("click", (e) => {
+    if (!menu.hidden && !(e.target as HTMLElement).closest(".menu-wrap")) setMenu(false);
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !menu.hidden) setMenu(false);
+  });
   $("s-close").addEventListener("click", () => $<HTMLDialogElement>("settings-dialog").close());
   $<HTMLSelectElement>("s-language").addEventListener("change", (e) => {
     setLanguagePreference((e.target as HTMLSelectElement).value);
@@ -1661,6 +1840,20 @@ function wire() {
       .then((text) => (text === null ? undefined : importCsvFlow(text)))
       .catch((err) => setSettingsMessage(t("toast.error", { error: errorText(err) })));
   });
+  // Prompt for an AI that turns photos of shelves into an importable CSV; the layout option needs bookcases to exist.
+  const syncPromptRow = () => {
+    $("s-prompt-layout-row").hidden = locCases(state.layout).length === 0;
+  };
+  $("s-xcsv").addEventListener("click", syncPromptRow);
+  $("s-prompt").addEventListener("click", () => {
+    syncPromptRow();
+    const withLayout = !$("s-prompt-layout-row").hidden && $<HTMLInputElement>("s-prompt-layout").checked;
+    const layoutText = withLayout ? layoutForPrompt(state.layout, { tier: t("prompt.tier"), cell: t("prompt.cell"), cells: t("prompt.cells") }) : null;
+    navigator.clipboard
+      .writeText(buildPrompt(t, layoutText))
+      .then(() => setSettingsMessage(t("settings.prompt.copied")))
+      .catch(() => setSettingsMessage(t("settings.prompt.failed")));
+  });
   const showErr = (err: unknown) => setSettingsMessage(t("toast.error", { error: errorText(err) }));
   if (androidFiles()) $("s-bsave").classList.remove("web-only");
   $("s-bsave").addEventListener("click", () => {
@@ -1715,6 +1908,7 @@ function wire() {
     placeLabel: (c) => placeText(state.layout, c.bookcaseUid, c.cellUid, cellLabel) ?? "",
     fail: (err) => fail(err),
   });
+  openMoveAll = setupMoveAll({ t, layout: () => state.layout, run: moveAllFrom });
   $("f-floor").addEventListener("change", () => {
     rememberFloor($<HTMLSelectElement>("f-floor").value);
     placeFloorChanged();

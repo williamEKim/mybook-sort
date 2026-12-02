@@ -12,8 +12,9 @@ A small app to keep a searchable record of your books and documents: physical bo
 
 **Easiest way to install: <https://installmybooksort.wkim.dev>**. The page detects your device and links the newest release. No GitHub knowledge needed.
 
-- **Fields:** title, author, publisher, hashtags, short description, format (physical book / e-book / e-doc). Only title and author are required.
+- **Fields:** title, author, publisher, hashtags, short description, format (physical book / e-book / e-doc). Only the title is required; a blank author (or `N/A`) is kept as an unknown author.
 - **Search:** one box, filters as you type, highlights what matched and where. Typos, accents and Korean initial consonants (초성) are handled. See [Search](#search).
+- **Pin:** the pin button on a card puts a book in a folding **Pinned** section above the list; pinned books are drawn darker in the Places tab. A pin is the hidden tag `status:pinned`, so it travels with backups and CSV.
 - **Select several at once:** **Select** (next to the search box) shows a checkbox on every record. **Select all** picks every record the current search and filters show, not only the ones on screen. Then move them to the Trash, or export only those records as CSV. See [Selecting records](#selecting-records).
 - **Safe delete:** "Delete" moves records to the Trash (with Undo). "Delete forever" only works from the Trash.
 - **Your data stays local:** the only network request is a version check against GitHub Releases (desktop: the updater; Android: a once-a-day lookup you can switch off in Settings). Nothing from your records is ever sent. The browser version is served as static files from Vercel, which keeps ordinary request logs such as IP addresses; your records stay in your browser.
@@ -112,7 +113,7 @@ Plain words just work: every word has to match somewhere (title, author, tags, p
 | `ㅎㄱ` | Korean initial consonants, finds 한강 |
 | `저자:한강`, `태그:소설` | Korean operator names also work |
 
-Search ignores case and accents, and tolerates a typo in longer words (a single typo from 4 letters, two from 8). Words in quotes are always exact.
+Search ignores case, accents and spacing ("해리포터" finds "해리 포터"), and tolerates a typo in longer words (a single typo from 4 letters, two from 8). Words in quotes are always exact. **Edit all** in the Places tab filters with the same search; the best matches come first.
 
 ## Locations
 
@@ -122,7 +123,7 @@ In the **Places** tab, **Edit layout** opens the layout editor (the tab is there
 - **Floors:** draw each floor as a grid. Add bookcases, drag them, resize by the corner, rotate, and choose a type for each. On a phone, tap a bookcase for the small Rotate and Remove bar. 12 columns is the default because it fits a phone comfortably.
 - **Placing a book:** the book form has Location (floor → bookcase → cell) and a note. A new book starts at the place you used last.
 - **Where is it:** tap a book to open its read-only details with the floor plan underneath: the bookcase is dark, a label above it names the cell, and a small drawing of the bookcase marks the cell. **Edit** switches the same window to editing.
-- **Places tab:** at the top a read-only floor plan with the number of books in each bookcase (with several floors, switch floor above the plan). Tap a bookcase to see it as furniture: tiers stacked, each tier a row of cell blocks with the books inside; tap a book to open it, or the rest of a cell block to open that cell's list. Below the plan, the books of the current search by floor, bookcase, tier and cell. Big bookcases start closed, and a cell shows at most two lines of books, then "N more", which opens a list where you can filter, tick books and move them to another cell or clear their place. **Edit all** opens the same list for every book, with filters for format and place. In every place picker the only floor is preselected, otherwise the floor you used last. (The drag-and-drop **Arrange** mode is switched off for now.)
+- **Places tab:** at the top a read-only floor plan with the number of books in each bookcase (with several floors, switch floor above the plan). Tap a bookcase to see it as furniture: tiers stacked, each tier a row of cell blocks with the books inside; tap a book to open it, or the rest of a cell block for a small menu: **Open** (that cell's list), **Sort** (by title or author, remembered per cell; it only changes how the cell is shown) and **Move all** (send every book of the cell to another cell, with Undo). Below the plan, the books of the current search by floor, bookcase, tier and cell. Big bookcases start closed, and a cell shows at most two lines of books, then "N more", which opens a list where you can filter, tick books and move them to another cell or clear their place. **Edit all** opens the same list for every book, with filters for format and place. In every place picker the only floor is preselected, otherwise the floor you used last. (The drag-and-drop **Arrange** mode is switched off for now.)
 - **Librarian mode** (Settings): a book can have several copies, each with its own place and note. Switching it off keeps every copy; the book form then edits only the first one.
 
 Deleting a bookcase type, a floor or a cell asks first when books stand there. If a saved layout no longer contains a place, the books there lose that place (you are told how many).
@@ -134,7 +135,11 @@ Deleting a bookcase type, a floor or a cell asks first when books stand there. I
 
 ## CSV format
 
-Export writes UTF-8 with a BOM (so Excel shows Korean correctly) and these columns: `title, author, publisher, tags, description, format`. Import accepts the same columns, in any order, with flexible header names (`Hashtag`, `Short-description`, `제목`, `저자`, ...). Rows without a title and author, and rows that duplicate an existing title + author, are skipped.
+Export writes UTF-8 with a BOM (so Excel shows Korean correctly) and these columns: `title, author, publisher, tags, description, format`. Import accepts the same columns, in any order, with flexible header names (`Hashtag`, `Short-description`, `제목`, `저자`, ...). Rows without a title, and rows that duplicate an existing title + author, are skipped. A blank author or `N/A` imports as an unknown author.
+
+**Place tags.** A tag of the form `#loc:<floor>/<bookcase>/<tier>-<cell>` (for example `#loc:1F/Living_room/3-1`) puts the book on that shelf when it is imported: floor and bookcase are the names in your layout with spaces written as `_` (an unnamed bookcase is `case1`, `case2`, ...), tier and cell are the numbers shown in the app. A tag that matches is applied and removed. A tag that does not match is kept (and not shown) and is tried again after later changes, for example once the layout exists. The import message says how many books were placed and how many tags could not be matched.
+
+**Making a CSV from photos.** **Settings → CSV → Copy prompt for an AI** copies a prompt for an AI chat. Paste it together with photos of your shelves: the AI lists the books it reads, asks once how to classify them and where they stand (it can include your bookshelf layout so it can write `#loc:` tags), and returns a CSV you import here.
 
 ## Adding a language
 
@@ -187,7 +192,7 @@ Layout:
 ```
 core/        Rust crate: SQLite storage, migrations, CSV, copies and places, full backup, folder relocation (unit-tested)
 src-tauri/   Tauri shell: commands, remembered library folder, updater wiring
-src/         TypeScript UI: search engine (search.ts), i18n, locales/, main.ts; floorplan/ and bookcase/ (the two editors), places.ts, where*.ts, placeList.ts, planOverview.ts, lastFloor.ts, copyEditor.ts, pvDrag.ts (locations); backNav.ts (Android back button); backupfile.ts and webdb.ts (full backup, browser storage)
+src/         TypeScript UI: search engine (search.ts), i18n, locales/, main.ts; floorplan/ and bookcase/ (the two editors), places.ts, where*.ts, placeList.ts, planOverview.ts, lastFloor.ts, copyEditor.ts, pvDrag.ts (locations); backNav.ts (Android back button); cellSort.ts, moveAll.ts (bookcase window); locTag.ts, llmPrompt.ts (place tags and the AI prompt); backupfile.ts and webdb.ts (full backup, browser storage)
 site/        static install page (installmybooksort.wkim.dev)
 scripts/     bump, Android build + native share bridge (scripts/android/), checksums
 tests/       vitest tests for search, translations, editors, places and the backup file (shared fixture in tests/fixtures/, also read by the Rust tests)

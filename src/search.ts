@@ -49,6 +49,9 @@ interface Norm {
   starts: number[];
   ends: number[];
   cho?: string;
+  /** `norm` without whitespace, and for each of its units the index in `norm` (spacing-insensitive matching). */
+  compact?: string;
+  cmap?: number[];
 }
 
 const HANGUL = /[ᄀ-ᇿ㄰-㆏가-힯]/;
@@ -142,6 +145,26 @@ function matchNorm(n: Norm, q: string, mode: Mode, fuzzy: boolean): FieldMatch |
   }
   if (ranges.length) return { score: best, ranges };
   if (mode !== "any") return null;
+
+  // Spacing mistakes: "해리포터" finds "해리 포터" and the other way round.
+  const cq = q.replace(/\s+/g, "");
+  if (cq.length >= 2) {
+    if (n.compact === undefined) {
+      n.compact = "";
+      n.cmap = [];
+      for (let i = 0; i < n.norm.length; i++) {
+        if (/\s/.test(n.norm[i])) continue;
+        n.compact += n.norm[i];
+        n.cmap.push(i);
+      }
+    }
+    const a = n.compact.indexOf(cq);
+    if (a >= 0 && !CHO_ONLY.test(cq)) {
+      const from = n.cmap![a];
+      const to = n.cmap![a + cq.length - 1];
+      return { score: 0.55, ranges: [[n.starts[from], n.ends[to]]] };
+    }
+  }
 
   if (CHO_ONLY.test(q)) {
     const cho = choseong(n);

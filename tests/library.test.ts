@@ -45,7 +45,8 @@ describe("record rules (same as the Rust core)", () => {
   });
   it("validates title and author", () => {
     expect(() => cleanInput(input(" ", "a"))).toThrow("title is required");
-    expect(() => cleanInput(input("t", " "))).toThrow("author is required");
+    expect(cleanInput(input("t", " ")).author).toBe("");
+    expect(cleanInput(input("t", "N/A")).author).toBe("");
   });
   it("guards formula cells and undoes it", () => {
     expect(csvSafe("=1+1")).toBe("'=1+1");
@@ -212,6 +213,6 @@ describe("IndexedDB api", () => {
     const a = await api.addBook(input("Meditations", "Marcus Aurelius"));
     await api.trashBook(a.id);
     const r = await api.importCsvText(fixture("import-basic.csv"), "skip");
-    expect(r.added).toBe(6);
+    expect(r.added).toBe(7);
   });
 });
