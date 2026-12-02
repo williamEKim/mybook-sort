@@ -42,6 +42,12 @@ class AppearanceBridge(private val activity: Activity) {
       controller.isAppearanceLightNavigationBars = !dark
     }
   }
+
+  /** Second back press in a row at the library (the web layer decides): leave the app. */
+  @JavascriptInterface
+  fun exitApp() {
+    activity.runOnUiThread { activity.finish() }
+  }
 }
 
 class FileBridge(private val activity: Activity) {

@@ -6,6 +6,7 @@ import { DEFAULT_COLS, DEFAULT_ROWS } from "./floorplan/types";
 import "./floorplan/floorplan.css";
 import "./bookcase/bookcase.css";
 import { BOOKCASE_KO, FLOORPLAN_KO } from "./layoutStrings";
+import { preferredFloor, rememberFloor } from "./lastFloor";
 import { usageByCell } from "./places";
 import type { BookCopy, Layout } from "./types";
 
@@ -20,7 +21,7 @@ export interface LayoutDialogDeps {
   t(key: string, vars?: Record<string, string | number>): string;
   korean(): boolean;
   confirm(message: string, okLabel: string): Promise<boolean>;
-  onSaved(cleared: number): void;
+  onSaved(cleared: number): void | Promise<void>;
 }
 
 const uuid = () => globalThis.crypto?.randomUUID?.() ?? `i${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
@@ -78,7 +79,7 @@ export function setupLayoutDialog(deps: LayoutDialogDeps): () => Promise<void> {
     q("#ly-type-add").textContent = t("layout.type.add");
     q("#ly-type-del").textContent = t("layout.type.remove");
     q("#ly-type-select").setAttribute("aria-label", t("layout.types"));
-    q("#ly-cancel").textContent = t("action.cancel");
+    q("#ly-cancel").textContent = t("action.close");
     q("#ly-save").textContent = t("action.save");
   }
 
@@ -181,6 +182,7 @@ export function setupLayoutDialog(deps: LayoutDialogDeps): () => Promise<void> {
     if (!b) return;
     if (b.dataset.floor) {
       activeFloor = Number(b.dataset.floor);
+      rememberFloor(work.floors[activeFloor]?.id ?? "");
     } else if (b.dataset.act === "add") {
       work.floors.push({ id: uuid(), name: `${work.floors.length + 1}F`, cols: DEFAULT_COLS, rows: DEFAULT_ROWS, items: [] });
       activeFloor = work.floors.length - 1;
@@ -224,6 +226,11 @@ export function setupLayoutDialog(deps: LayoutDialogDeps): () => Promise<void> {
     dlg.close();
     return true;
   }
+  const msg = q("#ly-msg");
+  // Editing again makes the "saved" message stale.
+  dlg.addEventListener("pointerdown", (e) => {
+    if (!(e.target as Element).closest("#ly-save")) msg.textContent = "";
+  });
   q("#ly-cancel").addEventListener("click", () => void close());
   dlg.addEventListener("cancel", (e) => {
     e.preventDefault();
@@ -233,9 +240,13 @@ export function setupLayoutDialog(deps: LayoutDialogDeps): () => Promise<void> {
     try {
       const cleared = await deps.saveLayout(work);
       original = JSON.stringify(work);
-      dlg.close();
-      deps.onSaved(cleared);
+      copies = await deps.listCopies(); // places may have been cleared by the removal of a bookcase
+      await deps.onSaved(cleared);
+      // Stay in the editor on the same floor / type; the message appears here because a banner would sit behind this window.
+      msg.classList.add("ok");
+      msg.textContent = cleared ? `${t("layout.saved")} ${t("settings.backup.cleared", { cleared })}` : t("layout.saved");
     } catch (err) {
+      msg.classList.remove("ok");
       q("#ly-msg").textContent = t("toast.error", { error: err instanceof Error ? err.message : String(err) });
     }
   });
@@ -245,9 +256,10 @@ export function setupLayoutDialog(deps: LayoutDialogDeps): () => Promise<void> {
     work = structuredClone(layout);
     original = JSON.stringify(work);
     copies = cps;
-    activeFloor = 0;
+    activeFloor = Math.max(0, work.floors.findIndex((f) => f.id === preferredFloor(work.floors.map((x) => x.id))));
     activeType = 0;
     q("#ly-msg").textContent = "";
+    q("#ly-msg").classList.remove("ok");
     label();
     showTab(work.floors.length || !work.templates.length ? "floors" : tab);
     dlg.showModal();

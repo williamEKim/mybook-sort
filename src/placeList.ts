@@ -1,3 +1,4 @@
+import { preferredFloor, rememberFloor } from "./lastFloor";
 import { cellOptions, listBookcases } from "./places";
 import type { Book, BookCopy, CopyInput, Layout } from "./types";
 
@@ -14,7 +15,6 @@ export interface PlaceListDeps {
   refresh(): Promise<void>;
   /** Where a copy stands, as text ("1F · Living room · Tier 2, cell 1"); empty when it has no place. */
   placeLabel(copy: BookCopy): string;
-  say(message: string): void;
   fail(err: unknown): void;
 }
 
@@ -46,6 +46,7 @@ export function setupPlaceList(deps: PlaceListDeps): (req: PlaceListRequest) => 
       <label class="switch-row"><input id="pl-all" type="checkbox" /><span id="pl-all-text"></span></label>
       <div id="pl-list" class="pl-list"></div>
       <p id="pl-more" class="hint" hidden></p>
+      <p id="pl-msg" class="hint ok" role="status"></p>
       <fieldset class="place-field">
         <legend id="pl-moveto"></legend>
         <div class="place-row">
@@ -171,7 +172,10 @@ export function setupPlaceList(deps: PlaceListDeps): (req: PlaceListRequest) => 
   filter.addEventListener("input", draw);
   formatSel.addEventListener("change", draw);
   placedSel.addEventListener("change", draw);
-  floorSel.addEventListener("change", pickFloor);
+  floorSel.addEventListener("change", () => {
+    rememberFloor(floorSel.value);
+    pickFloor();
+  });
   caseSel.addEventListener("change", pickCase);
   cellSel.addEventListener("change", syncButtons);
 
@@ -183,8 +187,8 @@ export function setupPlaceList(deps: PlaceListDeps): (req: PlaceListRequest) => 
       }
       ticked.clear();
       await deps.refresh();
-      deps.say(t(target ? "pvList.moved" : "pvList.cleared", { n: chosen.length }));
       draw();
+      q("#pl-msg").textContent = t(target ? "pvList.moved" : "pvList.cleared", { n: chosen.length }); // inside the window: a banner would sit behind it
     } catch (err) {
       deps.fail(err);
     }
@@ -196,6 +200,7 @@ export function setupPlaceList(deps: PlaceListDeps): (req: PlaceListRequest) => 
   return (request) => {
     req = request;
     ticked.clear();
+    q("#pl-msg").textContent = "";
     filter.value = "";
     q("#pl-filters").hidden = !request.filters;
     const opt = (value: string, text: string) => Object.assign(document.createElement("option"), { value, textContent: text });
@@ -207,7 +212,7 @@ export function setupPlaceList(deps: PlaceListDeps): (req: PlaceListRequest) => 
     q("#pl-clear").textContent = t("pvList.clear");
     q("#pl-close").textContent = t("action.close");
     const floors = [...new Map(listBookcases(deps.layout()).map((b) => [b.floorId, b.floorName])).entries()].map(([value, text]) => ({ value, text }));
-    fill(floorSel, floors);
+    fill(floorSel, floors, preferredFloor(floors.map((f) => f.value)));
     pickFloor();
     draw();
     dlg.showModal();

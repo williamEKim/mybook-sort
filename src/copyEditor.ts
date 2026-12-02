@@ -1,3 +1,4 @@
+import { preferredFloor, rememberFloor } from "./lastFloor";
 import { cellOptions, listBookcases } from "./places";
 import type { BookCopy, CopyInput, Layout } from "./types";
 
@@ -74,7 +75,7 @@ export function createCopyEditor(host: HTMLElement, deps: CopyEditorDeps): CopyE
       const caseSel = document.createElement("select");
       const cellSel = document.createElement("select");
       const bc = bookcases.find((b) => b.uid === row.bookcaseUid);
-      fillSelect(floorSel, floors, bc?.floorId ?? "");
+      fillSelect(floorSel, floors, bc?.floorId ?? preferredFloor(floors.map((f) => f.value)));
       const pickCases = () => {
         fillSelect(caseSel, bookcases.filter((b) => b.floorId === floorSel.value).map((b) => ({ value: b.uid, text: b.label })), row.bookcaseUid);
         pickCells();
@@ -87,6 +88,7 @@ export function createCopyEditor(host: HTMLElement, deps: CopyEditorDeps): CopyE
         row.cellUid = cellSel.value;
       };
       floorSel.addEventListener("change", () => {
+        rememberFloor(floorSel.value);
         row.bookcaseUid = "";
         row.cellUid = "";
         pickCases();

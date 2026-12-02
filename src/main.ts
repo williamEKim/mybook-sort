@@ -29,6 +29,8 @@ import { cellOptions, firstCopyByBook, groupByPlace, listBookcases, placeSearchT
 import { setupLayoutDialog } from "./layoutDialog";
 import { setupPlaceList } from "./placeList";
 import { drawPlanOverview } from "./planOverview";
+import { preferredFloor, rememberFloor } from "./lastFloor";
+import { installBackNav } from "./backNav";
 import { createCopyEditor, type CopyEditor } from "./copyEditor";
 import { setupWhere } from "./whereDialog";
 import { setupDrag } from "./pvDrag";
@@ -208,9 +210,6 @@ function computeHits(): Hit[] {
 }
 
 function render() {
-  const hasPlaces = listBookcases(state.layout).length > 0;
-  if (state.view === "places" && !hasPlaces) state.view = "library"; // the layout was emptied
-  $("tab-places").hidden = !hasPlaces;
   const hits = computeHits();
   const list = currentList();
   const inTrash = state.view === "trash";
@@ -290,6 +289,7 @@ const copyEditor: CopyEditor = createCopyEditor($("f-copies"), {
   lastPlace: readLastPlace,
 });
 let renderWhere: (body: HTMLElement, book: Book) => boolean = () => false;
+const ARRANGE_ENABLED = false; // the arrange (drag and drop) button is switched off for now; the code stays
 let pvArrange = false; // arrange mode: every cell is a drop target and the books can be dragged
 
 /** Moves one copy to a cell (or off its place) and offers to undo it. */
@@ -379,7 +379,30 @@ function renderCaseTiers(g: PlaceGroup, bookButton: (uid: string, bookcaseUid?: 
 }
 
 /** The Places view: the books of the current search, standing where they are (floor, bookcase, tier, cell). */
+/** One bookcase as a piece of furniture: tiers stacked, each tier a row of cell blocks, the books standing inside their cell. */
+function renderCaseBlocks(g: PlaceGroup, bookButton: (uid: string, bookcaseUid?: string | null, cellUid?: string | null) => HTMLElement): HTMLElement {
+  const frame = h("div", { class: "cb-case" });
+  for (const tr of g.tiers) {
+    const row = h("div", { class: "cb-tier" }, h("span", { class: "cb-tierno", title: t("places.tier", { tier: tr.tier }) }, String(tr.tier)));
+    row.style.gridTemplateColumns = `1.6rem repeat(${tr.cells.length}, minmax(0, 1fr))`; // a property, not an attribute: stays within the page's CSP`
+    for (const c of tr.cells) {
+      // A tap on the block (not on a book) opens the same list as "N more"; a tap on a book opens the book.
+      const cell = h("div", { class: "cb-cell", role: "button", tabindex: "0", "data-act": "pv-cell", "data-case": g.uid, "data-cell": c.id, "data-drop": "cell", title: t("pvList.open") }, h("span", { class: "cb-no" }, t("places.cell", { cell: c.cell })));
+      for (const u of c.bookUids) {
+        const b = bookButton(u, g.uid, c.id);
+        b.classList.replace("pv-book", "cb-book");
+        b.replaceChildren(h("span", { class: "cb-title" }, b.textContent ?? "")); // the title clamps inside the button
+        cell.append(b);
+      }
+      row.append(cell);
+    }
+    frame.append(row);
+  }
+  return frame;
+}
+
 let caseBox: HTMLDialogElement | null = null;
+let openLayoutFn: (() => Promise<void>) | null = null;
 
 /** The window of one bookcase: its tiers and cells with the books in them (for the current search). */
 function drawCaseBox() {
@@ -392,15 +415,14 @@ function drawCaseBox() {
   const count = g.tiers.reduce((n, tr) => n + tr.cells.reduce((m, c) => m + c.bookUids.length, 0), 0);
   caseBox.querySelector("#cb-title")!.textContent = `${g.floorName} · ${g.bookcase} (${count})`;
   const body = caseBox.querySelector<HTMLElement>("#cb-body")!;
-  body.replaceChildren(...renderCaseTiers(g, makeBookButton(lastHits)));
-  if (caseBox.open) clampCells(body);
+  body.replaceChildren(renderCaseBlocks(g, makeBookButton(lastHits)));
 }
 
 function openCaseBox(uid: string) {
   if (!caseBox) {
     caseBox = document.createElement("dialog");
     caseBox.id = "casebox-dialog";
-    caseBox.innerHTML = `<div class="dialog-body"><h2 id="cb-title"></h2><div id="cb-body" class="pv"></div></div><div class="dialog-actions"><button type="button" id="cb-close"></button></div>`;
+    caseBox.innerHTML = `<div class="dialog-body"><h2 id="cb-title"></h2><div id="cb-body"></div></div><div class="dialog-actions"><button type="button" id="cb-close"></button></div>`;
     document.body.append(caseBox);
     caseBox.querySelector("#cb-close")!.addEventListener("click", () => caseBox!.close());
     caseBox.querySelector("#cb-body")!.addEventListener("click", (e) => {
@@ -421,6 +443,8 @@ function handlePvAction(btn: HTMLElement): boolean {
     pvArrange = !pvArrange;
     caseBox?.close();
     render();
+  } else if (act === "pv-layout") {
+    void openLayoutFn?.().catch((err) => fail(err));
   } else if (act === "pv-case") {
     openCaseBox(btn.dataset.case!);
   } else if (act === "pv-planfloor") {
@@ -491,7 +515,11 @@ function renderPlacesView(hits: Hit[]): HTMLElement {
   const root = h("div", { class: `pv${pvArrange ? " pv-arrange" : ""}` });
   const arrangeBtn = h("button", { type: "button", class: `small${pvArrange ? " primary" : ""}`, "data-act": "pv-arrange", "aria-pressed": String(pvArrange) }, t("pv.arrange"));
   const editAllBtn = h("button", { type: "button", class: "small", "data-act": "pv-editall" }, t("pv.editAll"));
-  root.append(h("div", { class: "pv-bar" }, arrangeBtn, editAllBtn, pvArrange ? h("span", { class: "hint" }, t("pv.arrangeHint")) : null));
+  const layoutBtn = h("button", { type: "button", class: groups.length ? "small" : "primary", "data-act": "pv-layout" }, groups.length ? t("layout.edit") : t("layout.open"));
+  root.append(
+    h("div", { class: "pv-bar" }, layoutBtn, groups.length ? editAllBtn : null, ARRANGE_ENABLED && groups.length ? arrangeBtn : null, pvArrange ? h("span", { class: "hint" }, t("pv.arrangeHint")) : null),
+  );
+  if (!groups.length) root.append(h("p", { class: "hint" }, t("layout.emptyHint")));
   const plan = renderPlanBlock(groups.map((g) => [g.uid, countOf(g)] as const));
   if (plan) root.append(plan);
   const floors = new Map<string, typeof groups>();
@@ -514,8 +542,9 @@ function renderPlacesView(hits: Hit[]): HTMLElement {
     const box = pvDetails("unplaced", true, "pv-floor", withCount(t("places.unplaced"), unplaced.length));
     const row = h("div", { class: "pv-cell", "data-drop": "none" });
     unplaced.slice(0, PV_UNPLACED_MAX).forEach((u) => row.append(bookButton(u)));
+    // The button is the last item of the row, so it gets the same gap as the books around it (it used to touch the row above).
+    if (unplaced.length) row.append(h("button", { type: "button", class: "pv-more small", "data-act": "pv-unplaced" }, unplaced.length > PV_UNPLACED_MAX ? t("places.showMore", { n: unplaced.length - PV_UNPLACED_MAX }) : t("pvList.open")));
     box.append(row);
-    if (unplaced.length) box.append(h("button", { type: "button", class: "small", "data-act": "pv-unplaced" }, unplaced.length > PV_UNPLACED_MAX ? t("places.showMore", { n: unplaced.length - PV_UNPLACED_MAX }) : t("pvList.open")));
     root.append(box);
   }
   return root;
@@ -985,7 +1014,7 @@ function fillPlace(copy?: BookCopy) {
   const start = copy ? { bookcaseUid: copy.bookcaseUid ?? "", cellUid: copy.cellUid ?? "" } : (readLastPlace() ?? { bookcaseUid: "", cellUid: "" });
   const bc = cases.find((b) => b.uid === start.bookcaseUid);
   const floors = [...new Map(cases.map((b) => [b.floorId, b.floorName])).entries()].map(([value, text]) => ({ value, text }));
-  fillOptions($<HTMLSelectElement>("f-floor"), floors, t("place.none"), bc?.floorId ?? "");
+  fillOptions($<HTMLSelectElement>("f-floor"), floors, t("place.none"), bc?.floorId ?? preferredFloor(floors.map((f) => f.value)));
   placeFloorChanged(bc ? start.bookcaseUid : "", bc ? start.cellUid : "");
   $<HTMLInputElement>("f-place-note").value = copy?.note ?? "";
 }
@@ -1524,7 +1553,6 @@ function wire() {
     window.clearTimeout(clampTimer);
     clampTimer = window.setTimeout(() => {
       if (state.view === "places") clampCells($("list"));
-      if (caseBox?.open) clampCells(caseBox);
     }, 150);
   });
   $("btn-more").addEventListener("click", () => {
@@ -1671,10 +1699,12 @@ function wire() {
     updateCopy: (uid, input) => api.updateCopy(uid, input),
     refresh: reload,
     placeLabel: (c) => placeText(state.layout, c.bookcaseUid, c.cellUid, cellLabel) ?? "",
-    say: (m) => toast(m),
     fail: (err) => fail(err),
   });
-  $("f-floor").addEventListener("change", () => placeFloorChanged());
+  $("f-floor").addEventListener("change", () => {
+    rememberFloor($<HTMLSelectElement>("f-floor").value);
+    placeFloorChanged();
+  });
   $("f-case").addEventListener("change", () => placeCaseChanged());
   const openLayout = setupLayoutDialog({
     getLayout: () => api.getLayout(),
@@ -1683,12 +1713,9 @@ function wire() {
     t,
     korean: () => currentLanguage().startsWith("ko"),
     confirm: confirmDialog,
-    onSaved: (cleared) => {
-      void reload().then(() =>
-        setSettingsMessage(cleared ? `${t("layout.saved")} ${t("settings.backup.cleared", { cleared })}` : t("layout.saved")),
-      );
-    },
+    onSaved: () => reload(), // the dialog stays open and says "saved" itself
   });
+  openLayoutFn = openLayout;
   $<HTMLInputElement>("s-librarian").addEventListener("change", (e) => {
     const on = (e.target as HTMLInputElement).checked;
     void api
@@ -1700,10 +1727,6 @@ function wire() {
         (e.target as HTMLInputElement).checked = state.librarian;
         setSettingsMessage(t("toast.error", { error: errorText(err) }));
       });
-  });
-  $("s-layout").addEventListener("click", () => {
-    $<HTMLDialogElement>("settings-dialog").close();
-    void openLayout().catch((err) => fail(err));
   });
   $("s-update").addEventListener("click", () => void manualUpdateCheck());
 
@@ -1752,6 +1775,37 @@ function wire() {
   });
 }
 
+/** Android back button: close the top window, leave selection, go back to the library, and only then (twice) exit. */
+function startBackNav() {
+  const stack: HTMLDialogElement[] = []; // open windows, the last opened on top
+  new MutationObserver((records) => {
+    for (const r of records) {
+      const d = r.target;
+      if (!(d instanceof HTMLDialogElement)) continue;
+      const i = stack.indexOf(d);
+      if (d.open && i < 0) stack.push(d);
+      else if (!d.open && i >= 0) stack.splice(i, 1);
+    }
+  }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["open"] });
+  document.querySelectorAll("dialog[open]").forEach((d) => stack.push(d as HTMLDialogElement));
+  installBackNav({
+    state: () => ({ dialogOpen: stack.length > 0, selecting: state.selecting, view: state.view }),
+    closeTopDialog: () => {
+      const d = stack[stack.length - 1];
+      // A window with its own "cancel" handling (unsaved changes) gets to ask first.
+      if (d && d.dispatchEvent(new Event("cancel", { cancelable: true }))) d.close();
+    },
+    exitSelection,
+    toLibrary: () => {
+      state.view = "library";
+      state.limit = PAGE_SIZE;
+      render();
+    },
+    hint: () => toast(t("back.again")),
+    exit: () => (window as unknown as { MybooksortAndroid?: { exitApp?: () => void } }).MybooksortAndroid?.exitApp?.(),
+  });
+}
+
 async function main() {
   enhanceAllSelects();
   api = await apiPromise;
@@ -1771,6 +1825,7 @@ async function main() {
   } catch (err) {
     fail(err);
   }
+  if (/android/i.test(navigator.userAgent)) startBackNav();
   if (inTauri && !state.settings?.mobile) {
     // Silent background check a few seconds after start; failures (offline, no release yet) are ignored.
     window.setTimeout(() => void checkForUpdate().then((u) => u && showUpdateBanner(u)).catch(() => undefined), 4000);
