@@ -44,7 +44,7 @@ On Android the app cannot install updates itself. With **Settings → Notify me 
 
 **Optional: automatic updates with [Obtainium](https://obtainium.imranr.dev/).** Obtainium is an open-source app that installs and updates apps straight from GitHub releases. Install it, tap **Add app**, paste `https://github.com/williamEKim/mybook-sort`, and install. If you use it, you can turn the in-app notification off.
 
-Records are stored only on the phone. **Settings → Export CSV…** opens the share sheet, and **Save CSV to device** saves the file to Downloads; **Import CSV** reads the file on the other side.
+Records are stored only on the phone. **Settings → CSV** opens **Export CSV…** (the share sheet), **Save CSV to device** (saves the file to Downloads) and **Import CSV…**, which reads the file on the other side. The back button closes an open window and returns to the library; press it twice to exit the app.
 
 ### iPhone / iPad (web app)
 
@@ -54,9 +54,9 @@ There is no App Store app. The browser version installs to the Home Screen and t
 2. Tap **Share** (the square with an arrow), scroll down and tap **Add to Home Screen**, then **Add**.
 3. **Close Safari and open mybooksort from the new Home Screen icon**, and use that icon from now on.
 
-> **Important: the Safari tab and the Home Screen app keep separate data.** iOS stores a website's data separately for the Safari tab and for the installed Home Screen app. If you add records in a Safari tab and then open the Home Screen icon, the icon starts empty. Nothing is lost; the records are still in the Safari tab. To move them, use **Settings → Export CSV** in one and **Import CSV** in the other. Easiest: install the Home Screen app first, and only ever use that.
+> **Important: the Safari tab and the Home Screen app keep separate data.** iOS stores a website's data separately for the Safari tab and for the installed Home Screen app. If you add records in a Safari tab and then open the Home Screen icon, the icon starts empty. Nothing is lost; the records are still in the Safari tab. To move them, use **Settings → CSV → Export CSV** in one and **Import CSV** in the other. Easiest: install the Home Screen app first, and only ever use that.
 
-Records live inside the browser on your phone. iOS can clear a site's data (low storage, removing the icon, or about a week of not opening a Safari-tab site), so use **Settings → Export CSV** now and then; the app reminds you after a week. The same CSV works in the desktop and Android apps. New versions install in the background and the app shows a **Reload** banner when one is ready.
+Records live inside the browser on your phone. iOS can clear a site's data (low storage, removing the icon, or about a week of not opening a Safari-tab site), so use **Settings → Full backup** (or **CSV**) now and then; the app reminds you after a week. The same CSV works in the desktop and Android apps. New versions install in the background and the app shows a **Reload** banner when one is ready.
 
 The web app also works in desktop browsers and on Android (Chrome: menu → Install app).
 
@@ -116,20 +116,20 @@ Search ignores case and accents, and tolerates a typo in longer words (a single 
 
 ## Locations
 
-Settings → **Edit library layout…** opens the layout editor. Nothing changes until you press Save.
+In the **Places** tab, **Edit layout** opens the layout editor (the tab is there before you have a layout; it then offers to create one). Nothing changes until you press Save. Saving keeps you in the editor, on the same floor, and says so inside the window; **Close** leaves it (and asks first if there are unsaved changes).
 
 - **Bookcase types:** a type is the shape of one kind of bookcase: tiers (shelves) and the cells on each tier. Type `3,2,3` in "Quick layout" for three tiers with 3, 2 and 3 cells from the top, or add and remove tiers and cells one by one. Tier numbers count from the bottom shelf (or the top, your choice); cell numbers count from the left.
 - **Floors:** draw each floor as a grid. Add bookcases, drag them, resize by the corner, rotate, and choose a type for each. On a phone, tap a bookcase for the small Rotate and Remove bar. 12 columns is the default because it fits a phone comfortably.
 - **Placing a book:** the book form has Location (floor → bookcase → cell) and a note. A new book starts at the place you used last.
 - **Where is it:** tap a book to open its read-only details with the floor plan underneath: the bookcase is dark, a label above it names the cell, and a small drawing of the bookcase marks the cell. **Edit** switches the same window to editing.
-- **Places tab:** the books of the current search by floor, bookcase, tier and cell. Big bookcases start closed, long cells show "N more" and open a list where you can filter, tick books and move them to another cell or clear their place. **Arrange** turns on drag and drop: every cell is a drop target (on a phone, press and hold a book first, so scrolling still works), and dropping on "Not placed" clears the place. Moves can be undone from the toast.
+- **Places tab:** at the top a read-only floor plan with the number of books in each bookcase (with several floors, switch floor above the plan). Tap a bookcase to see it as furniture: tiers stacked, each tier a row of cell blocks with the books inside; tap a book to open it, or the rest of a cell block to open that cell's list. Below the plan, the books of the current search by floor, bookcase, tier and cell. Big bookcases start closed, and a cell shows at most two lines of books, then "N more", which opens a list where you can filter, tick books and move them to another cell or clear their place. **Edit all** opens the same list for every book, with filters for format and place. In every place picker the only floor is preselected, otherwise the floor you used last. (The drag-and-drop **Arrange** mode is switched off for now.)
 - **Librarian mode** (Settings): a book can have several copies, each with its own place and note. Switching it off keeps every copy; the book form then edits only the first one.
 
 Deleting a bookcase type, a floor or a cell asks first when books stand there. If a saved layout no longer contains a place, the books there lose that place (you are told how many).
 
 ## Backups
 
-- **Full backup (JSON):** Settings → **Export full backup…** writes `mybooksort-backup.json` with every record (also those in the Trash), all copies and places, the bookcase types, the floors and the librarian-mode setting. **Import full backup…** asks how to apply it: *Add what is missing* never changes or removes anything you have; *Replace everything* makes the library exactly the file (the desktop app keeps the old library file next to it as `.bak-import`; in the browser and on a phone this cannot be undone, so it asks twice). Records are matched by their `uid`.
+- **Full backup (JSON):** Settings → **Full backup → Export full backup…** writes `mybooksort-backup.json` with every record (also those in the Trash), all copies and places, the bookcase types, the floors and the librarian-mode setting. **Import full backup…** asks how to apply it: *Add what is missing* never changes or removes anything you have; *Replace everything* makes the library exactly the file (the desktop app keeps the old library file next to it as `.bak-import`; in the browser and on a phone this cannot be undone, so it asks twice). Records are matched by their `uid`.
 - **CSV:** the plain book list below. It carries no copies and no places, and an older CSV imports as before; every imported book starts with one unplaced copy. To move places between devices, use the full backup.
 
 ## CSV format
@@ -187,7 +187,7 @@ Layout:
 ```
 core/        Rust crate: SQLite storage, migrations, CSV, copies and places, full backup, folder relocation (unit-tested)
 src-tauri/   Tauri shell: commands, remembered library folder, updater wiring
-src/         TypeScript UI: search engine (search.ts), i18n, locales/, main.ts; floorplan/ and bookcase/ (the two editors), places.ts, where*.ts, placeList.ts, copyEditor.ts, pvDrag.ts (locations); backupfile.ts and webdb.ts (full backup, browser storage)
+src/         TypeScript UI: search engine (search.ts), i18n, locales/, main.ts; floorplan/ and bookcase/ (the two editors), places.ts, where*.ts, placeList.ts, planOverview.ts, lastFloor.ts, copyEditor.ts, pvDrag.ts (locations); backNav.ts (Android back button); backupfile.ts and webdb.ts (full backup, browser storage)
 site/        static install page (installmybooksort.wkim.dev)
 scripts/     bump, Android build + native share bridge (scripts/android/), checksums
 tests/       vitest tests for search, translations, editors, places and the backup file (shared fixture in tests/fixtures/, also read by the Rust tests)

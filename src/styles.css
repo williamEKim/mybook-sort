@@ -182,7 +182,7 @@ code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
 .tag-input .chip button { border: 0; background: transparent; padding: 0 0 0 0.2667rem; line-height: 1; color: var(--muted); }
 
 .toast {
-  position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 50;
+  position: fixed; left: 50%; top: calc(0.6rem + var(--inset-top) + var(--top-extra, 0px)); transform: translateX(-50%); z-index: 50; width: max-content;
   background: var(--toast-bg); color: var(--toast-text); padding: 0.6rem 0.9333rem; border-radius: 11px; display: flex; gap: 0.9333rem; align-items: center;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3); max-width: min(90vw, 37.3333rem);
 }
@@ -266,7 +266,7 @@ code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
   #app.selecting .topbar { padding-top: 0.6rem; }
   .card > * { min-width: 0; }
   .card-actions { flex-direction: row; justify-content: flex-end; opacity: 1; }
-  .toast { bottom: calc(1rem + var(--inset-bottom)); }
+  .toast { top: calc(0.5rem + var(--inset-top) + var(--top-extra, 0px)); max-width: calc(100vw - 1.4rem - var(--inset-left) - var(--inset-right)); justify-content: space-between; }
 
   /* full-screen sheets, except the small confirmation and import-choice boxes */
   dialog:not(#confirm-dialog):not(#import-dialog):not(#backup-dialog) {
@@ -379,3 +379,17 @@ button.place { display: block; border: 0; background: transparent; padding: 0.1r
 .po-count { fill: var(--muted); pointer-events: none; }
 #casebox-dialog { width: min(640px, 96vw); }
 .pv-cell .pv-clip { display: none !important; }
+
+/* a status line inside a window ("saved") */
+.hint.ok { color: var(--accent); font-weight: 600; }
+
+/* the bookcase window: tiers as rows of cell blocks with the books inside */
+.cb-case { border: 3px solid var(--accent); border-radius: 12px; background: var(--field); padding: 0.4rem; display: grid; gap: 0.4rem; }
+.cb-tier { display: grid; gap: 0.35rem; align-items: stretch; padding-bottom: 0.4rem; border-bottom: 4px solid var(--accent); }
+.cb-tier:last-child { border-bottom: 0; padding-bottom: 0; }
+.cb-tierno { align-self: center; justify-self: center; font-weight: 700; color: var(--muted); }
+.cb-cell { display: flex; flex-direction: column; gap: 0.3rem; min-width: 0; min-height: 4.5rem; padding: 0.3rem; border: 1px solid var(--border); border-radius: 8px; background: var(--panel); cursor: pointer; }
+.cb-cell:hover, .cb-cell:focus-visible { border-color: var(--accent); }
+.cb-no { font-size: 0.72em; color: var(--muted); }
+.cb-book { display: block; width: 100%; text-align: left; font-size: 0.82em; line-height: 1.25; padding: 0.3rem 0.4rem; border-radius: 6px; background: var(--chip); border: 1px solid var(--border); min-width: 0; }
+.cb-title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
