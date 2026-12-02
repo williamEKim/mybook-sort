@@ -612,20 +612,33 @@ function handlePvAction(btn: HTMLElement): boolean {
       source: () => state.allCopies,
       canClear: true,
       filters: true,
+      initialFormat: state.format, // starts on the format chosen above; the window's own filter can widen it
     });
   } else if (act === "pv-cell" || act === "cb-open") {
     const { case: bookcaseUid, cell: cellUid } = btn.dataset;
     openPlaceList({
       title: placeText(state.layout, bookcaseUid!, cellUid!, cellLabel) ?? "",
-      source: () => state.allCopies.filter((c) => c.bookcaseUid === bookcaseUid && c.cellUid === cellUid),
+      source: () => state.allCopies.filter((c) => c.bookcaseUid === bookcaseUid && c.cellUid === cellUid && inCurrentView(c)),
       canClear: true,
+      note: scopeNote(),
     });
   } else if (act === "pv-unplaced") {
-    openPlaceList({ title: t("places.unplaced"), source: () => state.allCopies.filter((c) => !c.cellUid), canClear: false });
+    openPlaceList({ title: t("places.unplaced"), source: () => state.allCopies.filter((c) => !c.cellUid && inCurrentView(c)), canClear: false, note: scopeNote() });
   } else if (act === "where") {
     void onCardAction("where", Number(btn.dataset.id));
   } else return false;
   return true;
+}
+
+/** True for copies of books the Places tab currently shows (the format buttons and the search box apply to the lists it opens). */
+function inCurrentView(copy: BookCopy): boolean {
+  return lastHits.some((x) => x.book.uid === copy.bookUid);
+}
+
+/** A line telling that a list is limited by the format / search in effect; empty when nothing is filtered. */
+function scopeNote(): string {
+  const parts = [state.format ? t(`format.${state.format}`) : "", state.query.trim() ? `“${state.query.trim()}”` : ""].filter(Boolean);
+  return parts.length ? t("pvList.scoped", { filter: parts.join(" + ") }) : "";
 }
 
 /** The read-only floor plan above the list: bookcases with their book counts; a tap opens the bookcase. */
@@ -1269,9 +1282,12 @@ function setViewing(on: boolean) {
   $<HTMLSelectElement>("f-format").disabled = on;
   $("f-tags").classList.toggle("readonly", on);
   const heading = $("book-dialog-title");
-  heading.textContent = on ? t("dialog.viewTitle", { title: editing!.title }) : t(editing ? "dialog.edit" : "dialog.add");
-  if (on) heading.dataset.copy = editing!.title;
-  else delete heading.dataset.copy;
+  if (on) {
+    // "Book info: " then the title in a code-like box; tapping the title copies it
+    const [before, after = ""] = t("dialog.viewTitle", { title: "\u0001" }).split("\u0001");
+    const name = h("span", { class: "title-code", "data-copy": editing!.title, "data-instant": "1" }, editing!.title);
+    heading.replaceChildren(before, name, after);
+  } else heading.textContent = t(editing ? "dialog.edit" : "dialog.add");
   $<HTMLInputElement>("f-title").closest("label")!.hidden = on; // the heading already shows the title
   if (on) {
     setDuplicateWarning(false);
@@ -1314,8 +1330,21 @@ function openBookDialog(book?: Book, view = false) {
   [...all].sort(collator.compare).forEach((tag) => options.append(h("option", { value: tag })));
   setDuplicateWarning(false);
   setViewing(view && !!book);
-  $<HTMLDialogElement>("book-dialog").showModal();
-  if (!viewing) $<HTMLInputElement>("f-title").focus();
+  const dlg = $<HTMLDialogElement>("book-dialog");
+  const body = dlg.querySelector<HTMLElement>(".dialog-body")!;
+  body.tabIndex = -1;
+  dlg.showModal();
+  if (viewing) {
+    // Read-only: no field should grab the focus (a browser may scroll it into view, e.g. down to the last field).
+    body.focus({ preventScroll: true });
+    body.scrollTop = 0;
+    requestAnimationFrame(() => {
+      body.scrollTop = 0;
+    });
+    window.setTimeout(() => {
+      body.scrollTop = 0;
+    }, 120);
+  } else $<HTMLInputElement>("f-title").focus();
 }
 
 async function submitBook(e: Event) {
@@ -1958,15 +1987,12 @@ function wire() {
     active: () => viewing,
     resolve: (target) => {
       const marked = target.closest<HTMLElement>("[data-copy]");
-      if (marked?.dataset.copy) return { text: marked.dataset.copy, anchor: marked };
-      const chip = target.closest<HTMLElement>("#f-tags .chip");
-      if (chip) return { text: chip.dataset.tag ?? "", anchor: chip };
+      if (marked?.dataset.copy) return { text: marked.dataset.copy, anchor: marked, instant: !!marked.dataset.instant };
+      // tags and the format have no copy button
       const field = target.closest<HTMLElement>(".field");
-      if (!field || field.closest("#f-where") || field.id === "f-tags" || field.querySelector("#f-tags")) return null;
-      const ctl = field.querySelector<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>("input, textarea, select");
-      if (!ctl) return null;
-      const text = ctl instanceof HTMLSelectElement ? (ctl.selectedOptions[0]?.text ?? "") : ctl.value;
-      return { text, anchor: ctl };
+      if (!field || field.closest("#f-where") || field.id === "f-tags" || field.querySelector("#f-tags, #f-format")) return null;
+      const ctl = field.querySelector<HTMLInputElement | HTMLTextAreaElement>("input, textarea");
+      return ctl ? { text: ctl.value, anchor: ctl } : null;
     },
   });
   renderWhere = setupWhere({

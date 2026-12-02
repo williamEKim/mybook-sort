@@ -118,7 +118,7 @@ textarea { resize: vertical; }
 .banner.warn { background: color-mix(in srgb, var(--warn) 18%, var(--panel)); }
 .banner-actions { display: flex; gap: 0.4rem; white-space: nowrap; }
 
-.tagbar { display: flex; flex-wrap: wrap; gap: 0.4rem; padding: 0.5333rem 1.2rem 0; }
+.tagbar { display: flex; flex-wrap: wrap; gap: 0.4rem; padding: 0.5333rem 1.2rem 0.55rem; background: var(--bg); }
 .tagbar[hidden] { display: none; }
 .tagbar .chip { cursor: pointer; border: 0; }
 .chip.active { background: var(--accent); color: var(--accent-text); }
@@ -388,7 +388,14 @@ button.place { display: block; border: 0; background: transparent; padding: 0.1r
 #f-where { margin: 0 0 1rem; }
 #book-dialog .dialog-body { position: relative; }
 #book-dialog.viewing #book-dialog-title { overflow-wrap: anywhere; cursor: default; }
-.copy-pop { position: absolute; z-index: 5; padding: 0.15rem 0.7rem; background: var(--toast-bg); color: var(--toast-text); border: 0; border-radius: 8px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3); font-weight: 600; white-space: nowrap; }
+.title-code { position: relative; display: inline; padding: 0.08em 0.5em; border: 1px solid var(--border); border-radius: 7px; background: var(--field); box-decoration-break: clone; -webkit-box-decoration-break: clone; cursor: pointer; }
+.title-code.copied { background: var(--toast-bg); color: var(--toast-text); border-color: var(--toast-bg); }
+.title-code.copied::after { content: attr(data-done); position: absolute; left: 0; top: calc(100% + 4px); z-index: 4; padding: 0.1rem 0.6rem; border-radius: 8px; background: var(--toast-bg); color: var(--toast-text); font-size: 0.8rem; font-weight: 600; white-space: nowrap; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3); pointer-events: none; }
+.copy-pop { padding: 0.15rem 0.7rem; background: var(--toast-bg); color: var(--toast-text); border: 0; border-radius: 8px; font-weight: 600; white-space: nowrap; font-size: 0.85rem; }
+.copy-over { position: absolute; right: 0.45rem; z-index: 2; }
+.copy-inline { display: inline-block; margin-left: 0.2rem; vertical-align: baseline; }
+#book-dialog .field { position: relative; }
+#book-dialog input.copy-pad, #book-dialog textarea.copy-pad { padding-right: 4.6rem; }
 .wh-lines { list-style: none; margin: 0 0 0.7rem; padding: 0; display: grid; gap: 0.35rem; }
 .wh-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.5rem; }
 .wh-line-text { font-weight: 600; overflow-wrap: anywhere; }

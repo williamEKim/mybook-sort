@@ -233,6 +233,7 @@
   "pvList.cleared": "Removed the place of {n}.",
   "pvList.none": "No books.",
   "pvList.limited": "Showing the first {n}. Type in the filter to narrow the list.",
+  "pvList.scoped": "Only the books matching the current filter are listed: {filter}. Clear the filter above to list all.",
   "pvList.open": "Open list",
   "where.open": "Show where it is",
   "where.none": "This book has no place yet. Use Edit to give it one.",

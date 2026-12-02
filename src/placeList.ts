@@ -27,6 +27,10 @@ export interface PlaceListRequest {
   canClear: boolean;
   /** Show the format and place filters and each book's place (the "all books" window). */
   filters?: boolean;
+  /** Format the window's own filter starts on ("" = all formats). */
+  initialFormat?: string;
+  /** A line under the title, e.g. which filter limits the list. */
+  note?: string;
 }
 
 const MAX_ROWS = 500;
@@ -39,6 +43,7 @@ export function setupPlaceList(deps: PlaceListDeps): (req: PlaceListRequest) => 
   dlg.innerHTML = `
     <div class="dialog-body">
       <h2 id="pl-title"></h2>
+      <p id="pl-note" class="hint" hidden></p>
       <input id="pl-filter" type="search" autocomplete="off" />
       <div class="pl-filters" id="pl-filters">
         <select id="pl-format"></select>
@@ -209,6 +214,10 @@ export function setupPlaceList(deps: PlaceListDeps): (req: PlaceListRequest) => 
     q("#pl-filters").hidden = !request.filters;
     const opt = (value: string, text: string) => Object.assign(document.createElement("option"), { value, textContent: text });
     formatSel.replaceChildren(opt("", t("pvList.formatAll")), ...FORMATS.map((f) => opt(f, t(`format.${f}`))));
+    formatSel.value = FORMATS.some((f) => f === request.initialFormat) ? request.initialFormat! : "";
+    const note = q("#pl-note");
+    note.textContent = request.note ?? "";
+    note.hidden = !request.note;
     placedSel.replaceChildren(opt("", t("pvList.placeAll")), opt("some", t("pvList.placeSome")), opt("none", t("pvList.placeNone")));
     filter.placeholder = t("pvList.filter");
     q("#pl-moveto").textContent = t("pvList.moveTo");
