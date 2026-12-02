@@ -8,7 +8,6 @@
 
   const T = {
     en: {
-      notice: "Notice: version 0.6.0 is available only as the web app (iPhone / browser) for now. The desktop and Android 0.6.0 builds are delayed, so the download buttons below still give the previous version.",
       tagline: "Keep a private record of the books and documents you read.",
       mac: "Mac", windows: "Windows", linux: "Linux", android: "Android", ios: "iPhone / iPad",
       dlFor: "Download for", getIt: "Download", version: "Version", loading: "Checking the latest version…",
@@ -36,7 +35,6 @@
       privacy: "This page asks GitHub for the latest version number. Nothing about you is sent anywhere else. The hosting provider keeps ordinary request logs."
     },
     ko: {
-      notice: "안내: 0.6.0 버전은 지금은 웹 앱(아이폰·브라우저)에서만 쓸 수 있습니다. 데스크톱·안드로이드 0.6.0 빌드는 지연되고 있어, 아래 다운로드 버튼은 당분간 이전 버전을 받게 됩니다.",
       tagline: "읽은 책과 문서를 내 기기에 비공개로 기록하세요.",
       mac: "Mac", windows: "Windows", linux: "Linux", android: "Android", ios: "iPhone / iPad",
       dlFor: "다운로드:", getIt: "다운로드", version: "버전", loading: "최신 버전 확인 중…",
