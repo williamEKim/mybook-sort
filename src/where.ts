@@ -46,3 +46,8 @@ export function whereGeometry(floor: Floor, target: FloorItem, textLength: numbe
   const y = above >= 0 ? above : Math.min(t.y + t.h + gap, Math.max(0, height - h));
   return { width, height, cols: floor.cols, rows: floor.rows, rects, fontSize, callout: { x, y, w, h, cx, cy: above >= 0 ? y + h : y } };
 }
+
+/** Marker for the n-th copy of a book on the shared plan: A, B, … Z, then numbers. */
+export function copyLetter(index: number): string {
+  return index < 26 ? String.fromCharCode(65 + index) : String(index + 1);
+}

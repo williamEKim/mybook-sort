@@ -1,0 +1,36 @@
+// Small inline SVG icons. They use currentColor, so CSS decides the colour (see .ico-* in styles.css).
+
+const SVG = "http://www.w3.org/2000/svg";
+
+function make(cls: string, paths: Record<string, string>[]): SVGSVGElement {
+  const svg = document.createElementNS(SVG, "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("class", `ico ${cls}`);
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("focusable", "false");
+  for (const attrs of paths) {
+    const p = document.createElementNS(SVG, "path");
+    for (const [k, v] of Object.entries(attrs)) p.setAttribute(k, v);
+    svg.append(p);
+  }
+  return svg;
+}
+
+/** Bookmark: solid when the book is pinned, outline when it is not. */
+export function pinIcon(filled: boolean): SVGSVGElement {
+  const d = "M7 3H17V21L12 17L7 21Z";
+  return make(filled ? "ico-pin ico-pin-on" : "ico-pin", [
+    filled ? { d, fill: "currentColor", stroke: "currentColor", "stroke-width": "1.5", "stroke-linejoin": "round" } : { d, fill: "none", stroke: "currentColor", "stroke-width": "2", "stroke-linejoin": "round" },
+  ]);
+}
+
+/** Map pin (teardrop with a hole), the place marker. */
+export function placeIcon(): SVGSVGElement {
+  return make("ico-place", [
+    {
+      d: "M12 2C7.6 2 4 5.4 4 9.7c0 5.6 8 12.3 8 12.3s8-6.7 8-12.3C20 5.4 16.4 2 12 2ZM12 12.8a3.1 3.1 0 1 1 0-6.2 3.1 3.1 0 0 1 0 6.2Z",
+      "fill-rule": "evenodd",
+      fill: "currentColor",
+    },
+  ]);
+}
