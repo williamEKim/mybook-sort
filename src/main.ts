@@ -1,3 +1,5 @@
+import { pinIcon, placeIcon } from "./icons";
+import { setupCopyMenu } from "./copyMenu";
 import "./styles.css";
 import "./appearance";
 import { enhanceAllSelects } from "./select";
@@ -247,7 +249,7 @@ function renderPinSection(pinned: Hit[]): HTMLElement {
   } catch {
     /* storage unavailable: start open */
   }
-  const box = h("details", { class: "pin-section" }, h("summary", {}, `📌 ${t("pin.section")}`, h("span", { class: "count" }, ` ${pinned.length}`)));
+  const box = h("details", { class: "pin-section" }, h("summary", {}, pinIcon(true), ` ${t("pin.section")}`, h("span", { class: "count" }, ` ${pinned.length}`)));
   (box as HTMLDetailsElement).open = open;
   for (const hit of pinned) box.append(renderCard(hit, false));
   box.addEventListener("toggle", () => {
@@ -765,7 +767,7 @@ function renderCard(hit: Hit, inTrash: boolean): HTMLElement {
     .filter((x): x is string => !!x);
   if (placed.length) {
     const box = h("div", { class: "places" });
-    for (const where of placed) box.append(h("button", { type: "button", class: "place", "data-act": "where", "data-id": String(b.id), title: t("where.open") }, `📍 ${where}`));
+    for (const where of placed) box.append(h("button", { type: "button", class: "place", "data-act": "where", "data-id": String(b.id), title: t("where.open") }, placeIcon(), ` ${where}`));
     main.append(box);
   }
 
@@ -784,7 +786,7 @@ function renderCard(hit: Hit, inTrash: boolean): HTMLElement {
     );
   } else {
     const on = isPinned(b);
-    const pin = h("button", { type: "button", class: `small pin-btn${on ? " pinned" : ""}`, "data-act": "pin", "data-id": String(b.id), title: t(on ? "action.unpin" : "action.pin"), "aria-label": t(on ? "action.unpin" : "action.pin"), "aria-pressed": String(on) }, "📌");
+    const pin = h("button", { type: "button", class: `small pin-btn${on ? " pinned" : ""}`, "data-act": "pin", "data-id": String(b.id), title: t(on ? "action.unpin" : "action.pin"), "aria-label": t(on ? "action.unpin" : "action.pin"), "aria-pressed": String(on) }, pinIcon(on));
     actions.append(
       pin,
       h("button", { type: "button", class: "small", "data-act": "edit", "data-id": String(b.id) }, t("action.edit")),
@@ -1094,7 +1096,7 @@ function createTagInput(root: HTMLElement) {
         redraw();
         input.focus();
       });
-      root.insertBefore(h("span", { class: "chip" }, `#${tag}`, remove), input);
+      root.insertBefore(h("span", { class: "chip", "data-tag": tag }, `#${tag}`, remove), input);
     });
   };
   const commit = (raw: string) => {
@@ -1266,7 +1268,11 @@ function setViewing(on: boolean) {
   $<HTMLTextAreaElement>("f-desc").readOnly = on;
   $<HTMLSelectElement>("f-format").disabled = on;
   $("f-tags").classList.toggle("readonly", on);
-  $("book-dialog-title").textContent = t(on ? "dialog.view" : editing ? "dialog.edit" : "dialog.add");
+  const heading = $("book-dialog-title");
+  heading.textContent = on ? t("dialog.viewTitle", { title: editing!.title }) : t(editing ? "dialog.edit" : "dialog.add");
+  if (on) heading.dataset.copy = editing!.title;
+  else delete heading.dataset.copy;
+  $<HTMLInputElement>("f-title").closest("label")!.hidden = on; // the heading already shows the title
   if (on) {
     setDuplicateWarning(false);
     $("f-place").hidden = true;
@@ -1274,6 +1280,7 @@ function setViewing(on: boolean) {
     $("f-place-empty").hidden = true;
     const book = editing!;
     // empty optional fields add nothing to a read-only view
+    $<HTMLInputElement>("f-author").closest("label")!.hidden = !book.author;
     $<HTMLInputElement>("f-publisher").closest("label")!.hidden = !book.publisher;
     $<HTMLTextAreaElement>("f-desc").closest("label")!.hidden = !book.description;
     $<HTMLSelectElement>("f-format").closest("label")!.hidden = !book.format;
@@ -1281,7 +1288,7 @@ function setViewing(on: boolean) {
     const where = $("f-where");
     where.hidden = !renderWhere(where, book);
   } else {
-    for (const id of ["f-publisher", "f-desc", "f-format"]) $(id).closest("label")!.hidden = false;
+    for (const id of ["f-author", "f-publisher", "f-desc", "f-format"]) $(id).closest("label")!.hidden = false;
     $("f-tags").closest(".field")!.removeAttribute("hidden");
     $("f-where").hidden = true;
     fillPlace(editing ? state.copies.get(editing.uid) : undefined);
@@ -1405,8 +1412,25 @@ async function emptyTrash() {
 // Settings
 // ---------------------------------------------------------------------------------------------
 
-function setSettingsMessage(text: string) {
-  $("s-message").textContent = text;
+let settingsMsgTimer = 0;
+
+/** The message banner at the top of the settings window. Successes fade after a few seconds, errors stay. */
+function setSettingsMessage(text: string, isError = false) {
+  const box = $("s-message");
+  window.clearTimeout(settingsMsgTimer);
+  box.classList.toggle("error", isError);
+  if (!text) {
+    box.hidden = true;
+    box.replaceChildren();
+    return;
+  }
+  box.replaceChildren(h("span", { class: "msg-ico", "aria-hidden": "true" }, isError ? "!" : "✓"), h("span", { class: "msg-text" }, text));
+  box.hidden = false;
+  if (!isError) settingsMsgTimer = window.setTimeout(() => setSettingsMessage(""), 6000);
+}
+
+function setSettingsError(text: string) {
+  setSettingsMessage(text, true);
 }
 
 function fillSelect(id: string, options: readonly (readonly [string, string])[], value: string) {
@@ -1557,7 +1581,7 @@ async function revealLibraryFolder() {
     const sep = s.dataDir.includes("\\") ? "\\" : "/";
     await revealItemInDir(`${s.dataDir.replace(/[\\/]$/, "")}${sep}mybooksort.db`);
   } catch (err) {
-    setSettingsMessage(errorText(err));
+    setSettingsError(errorText(err));
   }
 }
 
@@ -1647,7 +1671,7 @@ async function manualUpdateCheck() {
         setSettingsMessage(t("settings.upToDate"));
       }
     } catch (err) {
-      setSettingsMessage(t("settings.updateFailed", { error: errorText(err) }));
+      setSettingsError(t("settings.updateFailed", { error: errorText(err) }));
     } finally {
       btn.disabled = false;
     }
@@ -1668,7 +1692,7 @@ async function manualUpdateCheck() {
       setSettingsMessage(t("settings.upToDate"));
     }
   } catch (err) {
-    setSettingsMessage(t("settings.updateFailed", { error: errorText(err) }));
+    setSettingsError(t("settings.updateFailed", { error: errorText(err) }));
   } finally {
     btn.disabled = false;
   }
@@ -1827,18 +1851,18 @@ function wire() {
     void api
       .chooseDataDir(t("settings.folder.pick"))
       .then((r) => (r ? applyRelocation(r) : undefined))
-      .catch((err) => setSettingsMessage(t("toast.error", { error: errorText(err) })));
+      .catch((err) => setSettingsError(t("toast.error", { error: errorText(err) })));
   });
   $("s-reset").addEventListener("click", () => {
     void api
       .resetDataDir()
       .then(applyRelocation)
-      .catch((err) => setSettingsMessage(t("toast.error", { error: errorText(err) })));
+      .catch((err) => setSettingsError(t("toast.error", { error: errorText(err) })));
   });
   $("s-reveal").addEventListener("click", () => void revealLibraryFolder());
   if (androidFiles()) $("s-save").classList.remove("web-only"); // the app can save to Downloads too
   $("s-save").addEventListener("click", () => {
-    void exportCsvMobile("save").catch((err) => setSettingsMessage(t("toast.error", { error: errorText(err) })));
+    void exportCsvMobile("save").catch((err) => setSettingsError(t("toast.error", { error: errorText(err) })));
   });
   // Settings: "Full backup" and "CSV" are two left-aligned buttons; one at a time expands to the right with its options.
   const xpairs = [["s-xbackup", "s-xbackup-opts"], ["s-xcsv", "s-xcsv-opts"]] as const;
@@ -1854,13 +1878,13 @@ function wire() {
   }
   $("s-export").addEventListener("click", () => {
     if (state.settings?.mobile) {
-      void exportCsvMobile().catch((err) => setSettingsMessage(t("toast.error", { error: errorText(err) })));
+      void exportCsvMobile().catch((err) => setSettingsError(t("toast.error", { error: errorText(err) })));
       return;
     }
     void api
       .exportCsv(t("settings.export.pick"))
       .then((path) => path && setSettingsMessage(t("settings.exported", { path })))
-      .catch((err) => setSettingsMessage(t("toast.error", { error: errorText(err) })));
+      .catch((err) => setSettingsError(t("toast.error", { error: errorText(err) })));
   });
   $<HTMLInputElement>("s-import-file").addEventListener("change", (e) => {
     const input = e.target as HTMLInputElement;
@@ -1870,7 +1894,7 @@ function wire() {
     void file
       .text()
       .then(importCsvFlow)
-      .catch((err) => setSettingsMessage(t("toast.error", { error: errorText(err) })));
+      .catch((err) => setSettingsError(t("toast.error", { error: errorText(err) })));
   });
   $("s-import").addEventListener("click", () => {
     if (state.settings?.mobile) {
@@ -1880,7 +1904,7 @@ function wire() {
     void api
       .pickCsv(t("settings.import.pick"))
       .then((text) => (text === null ? undefined : importCsvFlow(text)))
-      .catch((err) => setSettingsMessage(t("toast.error", { error: errorText(err) })));
+      .catch((err) => setSettingsError(t("toast.error", { error: errorText(err) })));
   });
   // Prompt for an AI that turns photos of shelves into an importable CSV; the layout option needs bookcases to exist.
   const syncPromptRow = () => {
@@ -1894,9 +1918,9 @@ function wire() {
     navigator.clipboard
       .writeText(buildPrompt(t, layoutText))
       .then(() => setSettingsMessage(t("settings.prompt.copied")))
-      .catch(() => setSettingsMessage(t("settings.prompt.failed")));
+      .catch(() => setSettingsError(t("settings.prompt.failed")));
   });
-  const showErr = (err: unknown) => setSettingsMessage(t("toast.error", { error: errorText(err) }));
+  const showErr = (err: unknown) => setSettingsError(t("toast.error", { error: errorText(err) }));
   if (androidFiles()) $("s-bsave").classList.remove("web-only");
   $("s-bsave").addEventListener("click", () => {
     void exportCsvMobile("save", { json: true }).catch(showErr);
@@ -1927,6 +1951,23 @@ function wire() {
       .pickBackup(t("settings.backup.importPick"))
       .then((text) => (text === null ? undefined : importBackupFlow(text)))
       .catch(showErr);
+  });
+  setupCopyMenu({
+    t,
+    host: $("book-dialog").querySelector<HTMLElement>(".dialog-body")!,
+    active: () => viewing,
+    resolve: (target) => {
+      const marked = target.closest<HTMLElement>("[data-copy]");
+      if (marked?.dataset.copy) return { text: marked.dataset.copy, anchor: marked };
+      const chip = target.closest<HTMLElement>("#f-tags .chip");
+      if (chip) return { text: chip.dataset.tag ?? "", anchor: chip };
+      const field = target.closest<HTMLElement>(".field");
+      if (!field || field.closest("#f-where") || field.id === "f-tags" || field.querySelector("#f-tags")) return null;
+      const ctl = field.querySelector<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>("input, textarea, select");
+      if (!ctl) return null;
+      const text = ctl instanceof HTMLSelectElement ? (ctl.selectedOptions[0]?.text ?? "") : ctl.value;
+      return { text, anchor: ctl };
+    },
   });
   renderWhere = setupWhere({
     t,
@@ -1975,7 +2016,7 @@ function wire() {
       })
       .catch((err) => {
         (e.target as HTMLInputElement).checked = state.librarian;
-        setSettingsMessage(t("toast.error", { error: errorText(err) }));
+        setSettingsError(t("toast.error", { error: errorText(err) }));
       });
   });
   $("s-update").addEventListener("click", () => void manualUpdateCheck());
