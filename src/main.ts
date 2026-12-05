@@ -1,4 +1,5 @@
-import { alertIcon, bookIcon, checkIcon, closeIcon, docIcon, importIcon, moreIcon, pinIcon, placeIcon, plusIcon, tabletIcon } from "./icons";
+import { alertIcon, bookIcon, checkIcon, closeIcon, docIcon, importIcon, moreIcon, pinIcon, placeIcon, plusIcon, searchIcon, shelfIcon, tabletIcon, trashIcon } from "./icons";
+import { emptyKind } from "./emptyState";
 import { rowTags, snippetField } from "./rowView";
 import { bookViewFields } from "./bookView";
 import { createMenuGroup, placeMenu, type MenuView } from "./rowMenu";
@@ -333,24 +334,23 @@ function render() {
     $("btn-more").hidden = rest.length <= state.limit;
   }
 
-  const empty = $("empty");
-  empty.hidden = hits.length > 0;
-  // The icon and the ways to start are only for an empty library, not for an empty Trash or a search without matches.
-  const startHere = !hits.length && !inTrash && !list.length;
-  $("empty-icon").hidden = !startHere;
-  $("empty-actions").hidden = !startHere;
-  $("empty-note").hidden = !startHere;
-  if (!hits.length) {
-    if (inTrash) {
-      $("empty-title").textContent = t("empty.trash");
-      $("empty-hint").textContent = "";
-    } else if (!list.length) {
-      $("empty-title").textContent = t("empty.library.title");
-      $("empty-hint").textContent = t("empty.library.hint");
-    } else {
-      $("empty-title").textContent = t("empty.noResults");
-      $("empty-hint").textContent = "";
-    }
+  // The Places tab draws its own empty state (no bookcases) inside the list; this block covers the rest.
+  const kind = emptyKind({ view: state.view, total: list.length, shown: hits.length, hasLayout: listBookcases(state.layout).length > 0 });
+  $("empty").hidden = !kind || kind === "places";
+  if (kind && kind !== "places") {
+    const look = {
+      library: [bookIcon, "empty.library.title", "empty.library.hint"],
+      trash: [trashIcon, "empty.trash", "empty.trash.hint"],
+      noResults: [searchIcon, "empty.noResults", "empty.noResults.hint"],
+    } as const;
+    const [icon, title, hint] = look[kind];
+    $("empty-icon").replaceChildren(icon());
+    $("empty-title").textContent = t(title);
+    $("empty-hint").textContent = t(hint);
+    const clearable = kind === "noResults" && !!state.query.trim();
+    $("empty-add").hidden = $("empty-sample").hidden = $("empty-note").hidden = kind !== "library";
+    $("empty-clear").hidden = !clearable;
+    $("empty-actions").hidden = kind !== "library" && !clearable;
   }
 }
 
@@ -709,10 +709,21 @@ function renderPlacesView(hits: Hit[]): HTMLElement {
   const arrangeBtn = h("button", { type: "button", class: "small", "data-act": "pv-arrange", "aria-pressed": String(pvArrange) }, t("pv.arrange"));
   const editAllBtn = h("button", { type: "button", class: "small", "data-act": "pv-editall" }, t("pv.editAll"));
   const layoutBtn = h("button", { type: "button", class: groups.length ? "small" : "primary", "data-act": "pv-layout" }, groups.length ? t("layout.edit") : t("layout.open"));
-  root.append(
-    h("div", { class: "pv-bar" }, layoutBtn, groups.length ? editAllBtn : null, ARRANGE_ENABLED && groups.length ? arrangeBtn : null, pvArrange ? h("span", { class: "hint" }, t("pv.arrangeHint")) : null),
-  );
-  if (!groups.length) root.append(h("p", { class: "hint" }, t("layout.emptyHint")));
+  if (groups.length) {
+    root.append(
+      h("div", { class: "pv-bar" }, layoutBtn, editAllBtn, ARRANGE_ENABLED ? arrangeBtn : null, pvArrange ? h("span", { class: "hint" }, t("pv.arrangeHint")) : null),
+    );
+  } else {
+    // the same empty-state block as #empty in index.html
+    root.append(
+      h("div", { class: "empty" },
+        h("div", { class: "empty-icon" }, shelfIcon()),
+        h("h2", {}, t("empty.places.title")),
+        h("p", {}, t("layout.emptyHint")),
+        h("div", { class: "empty-actions" }, layoutBtn),
+      ),
+    );
+  }
   const plan = renderPlanBlock(groups.map((g) => [g.uid, countOf(g)] as const));
   if (plan) root.append(plan);
   const floors = new Map<string, typeof groups>();
@@ -1917,6 +1928,7 @@ function wire() {
     render();
     searchBox.focus();
   });
+  $("empty-clear").addEventListener("click", () => clearBtn.click());
 
   document.querySelectorAll<HTMLElement>(".tab").forEach((tab) =>
     tab.addEventListener("click", () => {
@@ -2049,7 +2061,6 @@ function wire() {
   $("sel-delete").addEventListener("click", () => void selectionDelete());
 
   $("btn-add").addEventListener("click", () => openBookDialog());
-  $("empty-icon").append(bookIcon());
   $("empty-add").prepend(plusIcon(), " ");
   $("empty-add").addEventListener("click", () => openBookDialog());
   $("empty-sample").prepend(importIcon(), " ");
