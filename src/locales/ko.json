@@ -224,7 +224,7 @@
   "layout.type.confirmRemove": "{name}을(를) 삭제할까요? 책장 {items}개가 사용 중이고 소장본 {n}개가 이 안에 있습니다.",
   "layout.discard": "배치 변경을 버릴까요?",
   "layout.discardOk": "버리기",
-  "layout.saved": "서고 배치를 저장했습니다.",
+  "layout.saved": "저장되었습니다",
   "tab.places": "위치",
   "nav.label": "탐색",
   "nav.open": "메뉴 열기",
