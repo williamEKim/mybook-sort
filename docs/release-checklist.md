@@ -8,7 +8,7 @@ Replace `X.Y.Z` with the new version. Release notes go in `docs/release-notes-vX
 
 - [x] `main` is up to date and every change for this release is merged.
 - [x] The `ci` workflow is green on the latest `main` commit (jobs `frontend`, `core`, `shell`, `android`).
-- [ ] `git status` is clean (no stray or untracked files that belong in the release).
+- [x] `git status` is clean (no stray or untracked files that belong in the release).
 - [x] Local checks pass:
   - [x] `npm run typecheck`
   - [x] `npm test`
@@ -23,9 +23,9 @@ Replace `X.Y.Z` with the new version. Release notes go in `docs/release-notes-vX
 
 ## Release (Will only)
 
-- [ ] `npm run bump -- X.Y.Z` (updates package.json, src-tauri/Cargo.toml, src-tauri/tauri.conf.json).
-- [ ] `Cargo.lock` shows the new `mybooksort` version too (earlier bump commits included it; the bump script does not change it).
-- [ ] `npm run check-version` passes.
+- [x] `npm run bump -- X.Y.Z` (updates package.json, src-tauri/Cargo.toml, src-tauri/tauri.conf.json).
+- [x] `Cargo.lock` shows the new `mybooksort` version too (earlier bump commits included it; the bump script does not change it).
+- [x] `npm run check-version` passes.
 - [ ] Commit, push to `main`, and wait for the `ci` checks to go green.
 - [ ] `git tag vX.Y.Z && git push origin vX.Y.Z`. This starts the `release` and `web-release` workflows.
 - [ ] Approve the `release` Environment (GitHub → Actions → the run → **Review deployments**) for both workflows.
