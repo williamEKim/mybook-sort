@@ -5,7 +5,7 @@ Everything under "Proposed" is a draft direction, not permission to build. Only 
 
 ## Approved now
 
-(empty. Will writes the current task here, one item per line, with the version number.)
+0.7.0: .dialog-body의 100vh를 100dvh로 (src/styles.css, 한 줄)
 
 ## Proposed (not approved)
 
