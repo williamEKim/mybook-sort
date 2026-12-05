@@ -5,8 +5,7 @@ Everything under "Proposed" is a draft direction, not permission to build. Only 
 
 ## Approved now
 
-0.7.0-B2: 튜토리얼 다이얼로그 레이아웃 (✕, 하단 이전/다음, 체크박스 줄 분리) + 책 보기 파란 포커스 선 제거(완료) + 선택 모드 상단 줄(모두 선택 체크박스 왼쪽, 완료 오른쪽) + 앱 전체 체크박스 공용 스타일(해제/선택 같은 모양) 
-0.7.0-C2: UI 폰트를 Pretendard(자체 호스팅)로 통일
+0.7.0-C2: UI 폰트를 Pretendard(자체 호스팅, 한글 서브셋)로 통일
 (C2는 C1 머지 후 별도 브랜치. 스크린샷, README, 공지는 Will이 직접 함)
 
 ## Proposed (not approved)
