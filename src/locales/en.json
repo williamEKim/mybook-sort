@@ -218,6 +218,7 @@
   "layout.discardOk": "Discard",
   "layout.saved": "Layout saved.",
   "tab.places": "Places",
+  "nav.label": "Navigation",
   "places.tier": "Tier {tier}",
   "places.cell": "Cell {cell}",
   "places.unplaced": "Not placed",

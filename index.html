@@ -7,6 +7,45 @@
   </head>
   <body>
     <div id="app">
+      <aside id="sidepanel" class="sidepanel">
+        <div class="side-logo">
+          <svg class="logo-mark" viewBox="0 0 1024 1024" aria-hidden="true">
+            <defs>
+              <mask id="logo-tabs">
+                <rect width="1024" height="1024" fill="#fff" />
+                <rect x="316" y="307" width="51" height="82" rx="10" fill="#000" />
+                <rect x="278" y="471" width="51" height="82" rx="10" fill="#000" />
+                <rect x="240" y="635" width="51" height="82" rx="10" fill="#000" />
+              </mask>
+            </defs>
+            <g fill="currentColor" mask="url(#logo-tabs)">
+              <rect x="276" y="273" width="550" height="150" rx="26" />
+              <rect x="238" y="437" width="550" height="150" rx="26" />
+              <rect x="200" y="601" width="550" height="150" rx="26" />
+            </g>
+          </svg>
+          <span class="logo-word">mybooksort</span>
+        </div>
+        <nav class="tabs side-nav" data-i18n-aria="nav.label">
+          <button class="tab active" type="button" aria-current="page" data-view="library"><span data-i18n="tab.library"></span> <span class="count" id="count-library"></span></button>
+          <button class="tab" type="button" id="tab-places" data-view="places"><span data-i18n="tab.places"></span></button>
+          <button class="tab" type="button" data-view="trash"><span data-i18n="tab.trash"></span> <span class="count" id="count-trash"></span></button>
+        </nav>
+        <section class="side-tags" hidden>
+          <h2 class="side-h" data-i18n="tags.label"></h2>
+          <div id="tagbar" class="tagbar"></div>
+        </section>
+        <div class="side-foot">
+          <button id="btn-settings" class="icon-btn ghost" type="button" data-i18n-title="action.settings" data-i18n-aria="action.settings">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M10.24 4.92L10.44 2.63L13.56 2.63L13.76 4.92L15.77 5.75L17.52 4.27L19.73 6.48L18.25 8.23L19.08 10.24L21.37 10.44L21.37 13.56L19.08 13.76L18.25 15.77L19.73 17.52L17.52 19.73L15.77 18.25L13.76 19.08L13.56 21.37L10.44 21.37L10.24 19.08L8.23 18.25L6.48 19.73L4.27 17.52L5.75 15.77L4.92 13.76L2.63 13.56L2.63 10.44L4.92 10.24L5.75 8.23L4.27 6.48L6.48 4.27L8.23 5.75Z" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+          </button>
+        </div>
+      </aside>
+
+      <div class="content">
       <div id="selbar" class="selbar" hidden>
         <div class="selbar-row selbar-top">
           <label class="sel-all"><input type="checkbox" id="sel-all" /><span data-i18n="select.all"></span></label>
@@ -34,12 +73,6 @@
           </button>
         </div>
         <button id="btn-add" class="primary" type="button" data-i18n-aria="action.add"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg> <span class="add-label" data-i18n="action.add"></span></button>
-        <button id="btn-settings" class="icon-btn" type="button" data-i18n-title="action.settings" data-i18n-aria="action.settings">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M10.24 4.92L10.44 2.63L13.56 2.63L13.76 4.92L15.77 5.75L17.52 4.27L19.73 6.48L18.25 8.23L19.08 10.24L21.37 10.44L21.37 13.56L19.08 13.76L18.25 15.77L19.73 17.52L17.52 19.73L15.77 18.25L13.76 19.08L13.56 21.37L10.44 21.37L10.24 19.08L8.23 18.25L6.48 19.73L4.27 17.52L5.75 15.77L4.92 13.76L2.63 13.56L2.63 10.44L4.92 10.24L5.75 8.23L4.27 6.48L6.48 4.27L8.23 5.75Z" />
-            <circle cx="12" cy="12" r="3" />
-          </svg>
-        </button>
         <!-- Phones: "?" and Settings move into this menu; wider screens keep the two buttons. -->
         <div class="menu-wrap">
           <button id="btn-menu" class="icon-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="topmenu" data-i18n-title="action.menu" data-i18n-aria="action.menu">
@@ -53,11 +86,6 @@
       </header>
 
       <div class="toolbar">
-        <div class="tabs" role="tablist">
-          <button class="tab active" type="button" role="tab" data-view="library"><span data-i18n="tab.library"></span> <span class="count" id="count-library"></span></button>
-          <button class="tab" type="button" role="tab" id="tab-places" data-view="places"><span data-i18n="tab.places"></span></button>
-          <button class="tab" type="button" role="tab" data-view="trash"><span data-i18n="tab.trash"></span> <span class="count" id="count-trash"></span></button>
-        </div>
         <div class="segmented" id="format-filter" role="group">
           <button type="button" class="seg active" data-format="" data-i18n="filter.all"></button>
           <button type="button" class="seg" data-format="physical" data-i18n="format.physical"></button>
@@ -86,8 +114,6 @@
         <button type="button" class="ghost" id="banner-update-later" data-i18n="update.later"></button></span>
       </div>
 
-      <div id="tagbar" class="tagbar" hidden></div>
-
       <main id="main">
         <div id="status" class="status"></div>
         <div id="trash-bar" class="trash-bar" hidden>
@@ -107,6 +133,7 @@
         </div>
         <div class="more-wrap"><button id="btn-more" type="button" hidden data-i18n="action.showMore"></button></div>
       </main>
+      </div>
     </div>
 
     <!-- Add / edit -->

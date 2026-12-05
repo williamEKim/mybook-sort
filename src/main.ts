@@ -286,7 +286,8 @@ function render() {
   document.querySelectorAll<HTMLElement>(".tab").forEach((tab) => {
     const active = tab.dataset.view === state.view;
     tab.classList.toggle("active", active);
-    tab.setAttribute("aria-selected", String(active));
+    if (active) tab.setAttribute("aria-current", "page");
+    else tab.removeAttribute("aria-current");
   });
   document.querySelectorAll<HTMLElement>("#format-filter .seg").forEach((b) => {
     b.classList.toggle("active", (b.dataset.format ?? "") === state.format);
@@ -729,6 +730,9 @@ function renderPlacesView(hits: Hit[]): HTMLElement {
   return root;
 }
 
+/** Last tag list drawn in the panel: the list is rebuilt only when a name, a count or the active state changes. */
+let lastTagbarKey = "";
+
 function renderTagbar(list: Book[]) {
   const bar = $("tagbar");
   const counts = new Map<string, { tag: string; n: number }>();
@@ -741,17 +745,23 @@ function renderTagbar(list: Book[]) {
       else counts.set(key, { tag, n: 1 });
     }
   }
-  const top = [...counts.values()].sort((a, b) => b.n - a.n || collator.compare(a.tag, b.tag)).slice(0, 14);
-  const scrollLeft = bar.scrollLeft;
-  bar.textContent = "";
-  bar.hidden = top.length === 0;
   const tokens = state.query.split(/\s+/).map((s) => s.toLowerCase());
-  for (const { tag, n } of top) {
-    const active = tokens.includes(`#${tag.toLowerCase()}`);
-    const chip = h("button", { type: "button", class: `chip${active ? " active" : ""}`, "data-tag": tag }, `#${tag}`, n > 1 ? ` ${n}` : "");
-    bar.append(chip);
+  const rows = [...counts.values()]
+    .sort((a, b) => b.n - a.n || collator.compare(a.tag, b.tag))
+    .map(({ tag, n }) => ({ tag, n, active: tokens.includes(`#${tag.toLowerCase()}`) }));
+  (bar.closest(".side-tags") as HTMLElement).hidden = rows.length === 0;
+  const key = JSON.stringify(rows.map((r) => [r.tag, r.n, r.active]));
+  if (key === lastTagbarKey) return;
+  lastTagbarKey = key;
+  bar.textContent = "";
+  for (const { tag, n, active } of rows) {
+    bar.append(
+      h("button", { type: "button", class: `side-tag${active ? " active" : ""}`, "aria-pressed": String(active), "data-tag": tag },
+        h("span", { class: "side-tag-name" }, `#${tag}`),
+        h("span", { class: "count" }, String(n)),
+      ),
+    );
   }
-  bar.scrollLeft = scrollLeft; // phones show one scrollable row; keep the position across re-renders
 }
 
 const cellLabel = (tier: number, cell: number) => t("place.cell", { tier, cell });
