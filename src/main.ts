@@ -281,6 +281,8 @@ function render() {
   document.getElementById("app")?.classList.toggle("selecting", state.selecting);
   $("btn-select").hidden = state.selecting || list.length === 0 || state.view === "places";
 
+  $("page-title").textContent = t(`tab.${state.view}`);
+  $("page-count").textContent = String(list.length);
   $("count-library").textContent = String(state.books.length);
   $("count-trash").textContent = state.trashed.length ? String(state.trashed.length) : "";
   document.querySelectorAll<HTMLElement>(".tab").forEach((tab) => {
