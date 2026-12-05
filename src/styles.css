@@ -17,6 +17,8 @@
   --r-xs: 3px; --r-sm: 8px; --r-md: 10px; --r-lg: 12px; --r-xl: 20px; --r-pill: 999px;
   /* control heights 32 / 40 / 48 px, touch target 44 px */
   --ctl-sm: 2.1333rem; --ctl-md: 2.6667rem; --ctl-lg: 3.2rem; --hit: 2.9333rem;
+  /* softened focus ring; tests/palettes.test.ts checks 3:1 for this mix on every surface */
+  --focus-ring: color-mix(in srgb, var(--focus) 80%, transparent);
   --dur-fast: 120ms; --dur: 160ms; --dur-slow: 200ms; --ease: ease-out;
   /* text sizes are em so nested text keeps its current relative size */
   --fs-xs: 0.8em; --fs-sm: 0.85em; --fs-md: 0.9em; --fs-base: 1em; --fs-lg: 1.07em; --fs-xl: 1.2em; --fs-display: 2rem;
@@ -51,7 +53,10 @@ button {
 button:hover:not(:disabled) { border-color: var(--muted); }
 button:active:not(:disabled) { border-color: var(--text); }
 button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible,
-.tag-input:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
+.tag-input:focus-within { outline: 1.5px solid var(--focus-ring); outline-offset: 1px; }
+/* After a tap or click (inputMode.ts) the ring would only mark focus that script moved, so hide it. Text fields keep
+   it: the outline is their only focus cue. */
+:root[data-input="pointer"] :focus-visible:not(textarea):not(input:not([type="checkbox"])) { outline: none; }
 button.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); font-weight: 600; }
 button.primary:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 85%, var(--text)); border-color: color-mix(in srgb, var(--accent) 85%, var(--text)); }
 button.primary:active:not(:disabled) { background: color-mix(in srgb, var(--accent) 75%, var(--text)); }
@@ -579,7 +584,7 @@ button.place { display: block; border: 0; background: transparent; padding: 0.1r
 .bv-desc { white-space: pre-wrap; }
 /* copy box: the whole box copies on tap/click/Enter/Space; text stays selectable (long press on iOS, drag on desktop) */
 .copy-box { position: relative; display: flex; align-items: flex-start; gap: var(--sp-2); min-height: var(--hit); padding: var(--sp-2) var(--sp-3); background: var(--field); border: 1px solid var(--border); border-radius: var(--r-md); cursor: pointer; -webkit-user-select: text; user-select: text; }
-.copy-box:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.copy-box:focus-visible { outline: 1.5px solid var(--focus-ring); outline-offset: 1px; }
 .copy-box-text { flex: 1; min-width: 0; align-self: center; overflow-wrap: anywhere; }
 .copy-box-ico { flex: none; display: inline-flex; align-items: center; height: 1.5em; color: var(--muted); }
 .copy-box-ico .ico { width: 1rem; height: 1rem; }
