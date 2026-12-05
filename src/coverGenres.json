@@ -1,0 +1,136 @@
+{
+  "genres": [
+    {
+      "name": "philosophy",
+      "icons": ["cover-owl", "cover-bulb", "cover-column"],
+      "tags": ["철학", "philosophy", "stoicism", "스토아"],
+      "keywords": ["철학", "philosophy", "stoic", "니체", "nietzsche", "칸트", "kant", "플라톤", "plato", "아리스토텔레스", "aristotle", "소크라테스", "socrates", "aurelius", "세네카", "seneca"]
+    },
+    {
+      "name": "fiction",
+      "icons": ["cover-quill"],
+      "tags": ["소설", "fiction", "novel", "장편소설", "단편소설"],
+      "keywords": ["소설", "novel"]
+    },
+    {
+      "name": "literature",
+      "icons": ["cover-inkwell", "cover-flower"],
+      "tags": ["문학", "시", "literature", "poetry", "poem", "poems", "시집"],
+      "keywords": ["시집", "문학", "poems", "poetry", "literature"]
+    },
+    {
+      "name": "essay",
+      "icons": ["cover-teacup", "cover-letter"],
+      "tags": ["에세이", "수필", "산문", "essay", "essays"],
+      "keywords": ["에세이", "산문", "essays"]
+    },
+    {
+      "name": "science",
+      "icons": ["cover-flask", "cover-atom"],
+      "tags": ["과학", "science", "물리", "physics", "화학", "chemistry", "생물", "biology"],
+      "keywords": ["과학", "science", "물리학", "physics", "화학", "chemistry", "생물학", "biology", "다윈", "darwin"]
+    },
+    {
+      "name": "space",
+      "icons": ["cover-planet", "cover-moon"],
+      "tags": ["우주", "천문", "천문학", "space", "astronomy", "cosmos"],
+      "keywords": ["우주", "천문", "은하", "행성", "astronomy", "galaxy", "universe", "cosmos", "세이건", "sagan", "호킹", "hawking"]
+    },
+    {
+      "name": "math",
+      "icons": ["cover-pi"],
+      "tags": ["수학", "math", "maths", "mathematics", "통계", "statistics"],
+      "keywords": ["수학", "mathematics", "math", "통계학", "statistics"]
+    },
+    {
+      "name": "ai",
+      "icons": ["cover-network"],
+      "tags": ["ai", "ml", "인공지능", "머신러닝", "딥러닝", "machinelearning", "deeplearning"],
+      "keywords": ["인공지능", "머신러닝", "딥러닝", "ai", "machine learning", "deep learning", "neural"]
+    },
+    {
+      "name": "programming",
+      "icons": ["cover-code"],
+      "tags": ["프로그래밍", "컴퓨터", "개발", "코딩", "programming", "computer", "computers", "coding", "software", "it"],
+      "keywords": ["프로그래밍", "코딩", "알고리즘", "파이썬", "자바스크립트", "programming", "programmer", "programmers", "coding", "algorithms", "python", "javascript", "software"]
+    },
+    {
+      "name": "paper",
+      "icons": ["cover-paper"],
+      "tags": ["논문", "paper", "papers", "research"],
+      "keywords": ["논문", "thesis"]
+    },
+    {
+      "name": "history",
+      "icons": ["cover-scroll"],
+      "tags": ["역사", "history", "한국사", "세계사"],
+      "keywords": ["역사", "한국사", "세계사", "history"]
+    },
+    {
+      "name": "politics",
+      "icons": ["cover-scale", "cover-speech"],
+      "tags": ["정치", "사회", "법", "법학", "politics", "society", "law", "sociology", "사회학"],
+      "keywords": ["정치", "사회학", "민주주의", "politics", "democracy", "justice", "sociology"]
+    },
+    {
+      "name": "economics",
+      "icons": ["cover-chart"],
+      "tags": ["경제", "경영", "economics", "business", "finance", "투자", "재테크", "마케팅", "marketing"],
+      "keywords": ["경제", "경영", "투자", "재테크", "마케팅", "economics", "economy", "business", "investing", "investor", "marketing"]
+    },
+    {
+      "name": "psychology",
+      "icons": ["cover-head"],
+      "tags": ["심리", "심리학", "psychology"],
+      "keywords": ["심리", "psychology", "프로이트", "freud", "jung"]
+    },
+    {
+      "name": "art",
+      "icons": ["cover-palette"],
+      "tags": ["예술", "미술", "디자인", "art", "arts", "design", "drawing", "그림"],
+      "keywords": ["예술", "미술", "art", "drawing", "painting"]
+    },
+    {
+      "name": "music",
+      "icons": ["cover-note"],
+      "tags": ["음악", "music", "클래식", "classical"],
+      "keywords": ["음악", "music", "베토벤", "beethoven", "모차르트", "mozart"]
+    },
+    {
+      "name": "cooking",
+      "icons": ["cover-cutlery"],
+      "tags": ["요리", "레시피", "cooking", "recipe", "recipes", "food", "음식"],
+      "keywords": ["요리", "레시피", "cooking", "recipes", "cookbook"]
+    },
+    {
+      "name": "living",
+      "icons": ["cover-home"],
+      "tags": ["생활", "살림", "living", "home", "lifestyle", "인테리어", "interior", "육아", "parenting"],
+      "keywords": ["살림", "인테리어", "정리정돈", "육아", "parenting", "interior"]
+    },
+    {
+      "name": "travel",
+      "icons": ["cover-compass", "cover-pin"],
+      "tags": ["여행", "travel", "기행", "지리", "geography"],
+      "keywords": ["여행", "기행", "travel", "journey", "geography"]
+    },
+    {
+      "name": "self-help",
+      "icons": ["cover-sprout", "cover-peak"],
+      "tags": ["자기계발", "selfhelp", "self-help", "성장", "습관", "productivity", "habits"],
+      "keywords": ["자기계발", "습관", "생산성", "habits", "productivity", "self-help"]
+    },
+    {
+      "name": "spirituality",
+      "icons": ["cover-candle", "cover-sparkle"],
+      "tags": ["영성", "종교", "신", "신앙", "신학", "명상", "불교", "기독교", "religion", "spirituality", "meditation", "faith", "theology"],
+      "keywords": ["영성", "종교", "신앙", "신학", "명상", "불교", "성경", "religion", "spiritual", "meditation", "theology", "bible", "buddhism"]
+    },
+    {
+      "name": "documents",
+      "icons": ["cover-checklist"],
+      "tags": ["문서", "체크리스트", "checklist", "document", "documents", "todo", "할일"],
+      "keywords": ["체크리스트", "checklist", "할일"]
+    }
+  ]
+}
