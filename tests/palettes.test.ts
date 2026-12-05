@@ -28,6 +28,13 @@ function contrast(a: string, b: string): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
+// fg drawn at `alpha` over an opaque bg, as a #rrggbb colour
+function blend(fg: string, bg: string, alpha: number): string {
+  const ch = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  const b = ch(bg);
+  return "#" + ch(fg).map((c, i) => Math.round(c * alpha + b[i] * (1 - alpha)).toString(16).padStart(2, "0")).join("");
+}
+
 const dirs = [new URL("../src/palettes/", import.meta.url), new URL("../legacy/palettes/", import.meta.url)];
 
 describe("palettes", () => {
@@ -75,6 +82,16 @@ describe("palettes", () => {
         // The focus ring can land on any surface, so check every background it may sit on.
         it(`${label} ${k} has a visible focus ring (3:1)`, () => {
           for (const bg of ["--bg", "--panel", "--raised", "--side", "--field"]) expect(contrast(v["--focus"], v[bg]), `--focus on ${bg}`).toBeGreaterThanOrEqual(3);
+        });
+        // styles.css draws the ring as --focus mixed with transparent; check the blended colour on each surface.
+        it(`${label} ${k} has a visible softened focus ring (3:1)`, () => {
+          const styles = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
+          const m = styles.match(/--focus-ring:\s*color-mix\(in srgb, var\(--focus\) (\d+(?:\.\d+)?)%, transparent\);/);
+          expect(m, "--focus-ring definition").not.toBeNull();
+          const alpha = Number(m![1]) / 100;
+          for (const bg of ["--bg", "--panel", "--raised", "--side", "--field"]) {
+            expect(contrast(blend(v["--focus"], v[bg], alpha), v[bg]), `--focus-ring on ${bg}`).toBeGreaterThanOrEqual(3);
+          }
         });
         it(`${label} ${k} has a visible pin marker (3:1)`, () => {
           for (const bg of ["--bg", "--panel"]) expect(contrast(v["--pin"], v[bg]), `--pin on ${bg}`).toBeGreaterThanOrEqual(3);

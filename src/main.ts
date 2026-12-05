@@ -8,6 +8,7 @@ import { copyText, makeCopyBox, setupCopyMenu } from "./copyMenu";
 import "./styles.css";
 import "./appearance";
 import { enhanceAllSelects } from "./select";
+import { installInputMode } from "./inputMode";
 import { api as apiPromise, inTauri, type Api } from "./api";
 import {
   applyStaticTranslations,
@@ -2369,6 +2370,7 @@ async function main() {
   void document.fonts?.ready.then(fitSearchPlaceholder);
   // fonts.ready can settle before a lazily started web-font load; refit when any load finishes.
   document.fonts?.addEventListener?.("loadingdone", fitSearchPlaceholder);
+  installInputMode();
   wire();
   try {
     state.settings = await api.getSettings();
