@@ -56,7 +56,7 @@ textarea { resize: vertical; }
 .dd-btn:disabled { opacity: 0.5; cursor: default; }
 .dd-list {
   position: fixed; z-index: 60; margin: 0; padding: 0.3rem; list-style: none; overflow-y: auto;
-  background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: calc(var(--r-sm) + 0.3rem);
+  background: var(--raised); color: var(--text); border: 1px solid var(--border); border-radius: calc(var(--r-sm) + 0.3rem);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
 }
 .dd-list[hidden] { display: none; }
@@ -79,7 +79,7 @@ textarea { resize: vertical; }
 .pv-book.pinned, .cb-book.pinned { background: color-mix(in srgb, var(--accent) 32%, var(--chip)); border-color: var(--accent); font-weight: 700; }
 .author.unknown { color: var(--muted); font-style: italic; }
 .menu-wrap { position: relative; display: none; }
-.topmenu { position: absolute; right: 0; top: calc(100% + 0.3rem); z-index: 30; min-width: 10rem; display: grid; background: var(--panel); border: 1px solid var(--border); border-radius: calc(var(--r-sm) + 0.25rem); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18); padding: 0.25rem; }
+.topmenu { position: absolute; right: 0; top: calc(100% + 0.3rem); z-index: 30; min-width: 10rem; display: grid; background: var(--raised); border: 1px solid var(--border); border-radius: calc(var(--r-sm) + 0.25rem); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18); padding: 0.25rem; }
 .topmenu[hidden] { display: none; }
 .topmenu button { text-align: left; border: 0; background: transparent; padding: 0.65rem 0.8rem; border-radius: var(--r-sm); white-space: nowrap; }
 .topmenu button:hover, .topmenu button:focus-visible { background: var(--chip); }
@@ -154,7 +154,7 @@ mark { background: var(--mark); color: inherit; border-radius: var(--r-xs); padd
 /* dialogs */
 dialog {
   border: 1px solid var(--border); border-radius: var(--r-xl); padding: 0; width: min(38.6667rem, calc(100vw - 1.8667rem));
-  background: var(--panel); color: var(--text); box-shadow: 0 18px 50px rgba(0, 0, 0, 0.3);
+  background: var(--raised); color: var(--text); box-shadow: 0 18px 50px rgba(0, 0, 0, 0.3);
 }
 dialog::backdrop { background: var(--backdrop); }
 .dialog-body { padding: 1.3333rem 1.4667rem 0.4rem; max-height: calc(100vh - 10rem); max-height: calc(100dvh - 10rem); overflow-y: auto; }

@@ -59,6 +59,7 @@ describe("palettes", () => {
         it(`${label} ${k} has readable text (WCAG AA 4.5:1)`, () => {
           const pairs: [string, string][] = [
             ["--text", "--bg"], ["--text", "--panel"], ["--muted", "--bg"], ["--muted", "--panel"],
+            ["--text", "--raised"], ["--muted", "--raised"],
             ["--accent-text", "--accent"], ["--danger", "--panel"], ["--text", "--mark"], ["--text", "--chip"], ["--text", "--field"], ["--muted", "--field"],
             ["--toast-text", "--toast-bg"], ["--toast-action", "--toast-bg"],
           ];

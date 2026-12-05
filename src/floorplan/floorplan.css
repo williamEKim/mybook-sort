@@ -36,5 +36,5 @@
 .fp-canvas-settings { display: grid; grid-template-columns: 1fr 1fr; column-gap: 0.6rem; align-content: start; }
 .fp-canvas-settings label:first-of-type { grid-column: 1 / -1; }
 
-.fp-quick { position: absolute; z-index: 2; display: flex; gap: 0.25rem; padding: 0.25rem; background: var(--panel); border: 1px solid var(--border); border-radius: calc(var(--r-sm) + 0.25rem); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25); }
+.fp-quick { position: absolute; z-index: 2; display: flex; gap: 0.25rem; padding: 0.25rem; background: var(--raised); border: 1px solid var(--border); border-radius: calc(var(--r-sm) + 0.25rem); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25); }
 .fp-quick[hidden] { display: none; }
