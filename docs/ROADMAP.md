@@ -14,7 +14,7 @@ Design reference: `docs/design.md` (values there win over any mockup description
 ### 0.8.0 design foundation
 - A. Tokens, pastel palette, dark mode, point-font token (no layout change). Done.
 - B1. Left panel, content header, mobile drawer, page title h1, `--border-strong` token. Done.
-- A2. Default palette "plum" (token values only, `--pin` token, `--border-strong`/focus/toast values re-derived). **Approved now.**
+- A2. Default palette "plum" (token values only, `--pin` token, `--border-strong`/focus/toast values re-derived). Implemented on `claude/palette-plum`; **Approved now** until merged.
 - B2. List-view restyle, selection mode (bottom action bar on mobile), active-tag chip, Places tab header.
 - C. Dialogs, forms, settings, toast, empty states, button semantics (docs/design.md section 6, including the places listed in the 0.8.0 A report: #s-close, #help-close, layer tabs, layout-mode toggle, cell-align menu, layout dialog tabs), warning token (`--warn` text contrast). Needs Will's decision on the button layout in docs/design.md section 9 first.
 
@@ -48,7 +48,9 @@ Design reference: `docs/design.md` (values there win over any mockup description
 - Tablet (641-1023px) layout check: drawer plus 2-3 column grid.
 - Left panel: tag search or collapsible tag list if the tag list gets long.
 - Whether the format segmented button should use `--border-strong` like inputs.
-- Focus-ring 3:1 contrast check in tests/palettes.test.ts.
+- First-paint colors: `theme-color` in scripts/pwa-plugin.ts and `manifest.webmanifest` still use the old `#f1ede8`. Align with plum `--bg` (light `#f6f1ee`, dark `#1d1a1f`) to avoid a color flash before CSS loads (check the PWA install splash too).
+- Text selection (`::selection`) color token; currently the browser default.
+- Accent usages left unchanged in A2 (pinned section tint, place/book pinned fills, checkbox, info banner, floorplan/bookcase strokes): re-check them in 0.8.1 once covers exist.
 - Multiply blending (only useful once book covers exist).
 - Sync between devices (stays manual via CSV/backup for now).
 - Online cover lookup (needs a book API; scraping is not viable) and a settings action to fetch covers.
