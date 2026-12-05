@@ -329,6 +329,19 @@ input[type="checkbox"]:disabled { opacity: 0.5; cursor: default; }
 .tile-text .author { display: block; color: var(--muted); font-size: var(--fs-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tile .row-end { align-self: start; margin: calc(var(--sp-3) * -1) calc(var(--sp-2) * -1) 0 0; }
 .tile .row-snippet { margin: 0; }
+/* pinned books: the first section of the grid, set off by a line below it (the list keeps .pin-section) */
+.grid-pins { margin: 0 0 var(--sp-5); padding-bottom: var(--sp-5); border-bottom: 1px solid var(--border); }
+.grid-pins > summary { cursor: pointer; font-weight: 600; padding: var(--sp-1) 0; margin-bottom: var(--sp-3); }
+.grid-pins > summary .ico { margin-right: 0.15rem; color: var(--pin); }
+.grid-pins:not([open]) > summary { margin-bottom: 0; }
+/* selection mode: the real checkbox sits over the cover's top-left corner (still focusable, Space toggles it); a chosen
+   card shows the check and a tonal name row, no outline */
+.tile.selectable { cursor: pointer; }
+.tile .sel-box { position: absolute; z-index: 1; top: var(--sp-2); left: var(--sp-2); }
+.tile.selectable .tile-name { margin: 0 calc(var(--sp-2) * -1); padding: var(--sp-1) var(--sp-2); border-radius: var(--r-sm); transition: background-color var(--dur-fast) var(--ease); }
+.tile.selected .tile-name { background: var(--sel); color: var(--sel-text); }
+.tile.selected .tile-name .author, .tile.selected .row-fmt { color: inherit; }
+@media (prefers-reduced-motion: reduce) { .tile.selectable .tile-name { transition: none; } }
 mark { background: var(--mark); color: var(--accent-text); border-radius: var(--r-xs); padding: 0 1px; }
 .more-wrap { text-align: center; margin-top: var(--sp-3); }
 .more-wrap button[hidden] { display: none; }

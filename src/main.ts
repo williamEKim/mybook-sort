@@ -255,17 +255,21 @@ function computeHits(): Hit[] {
 
 const PINS_OPEN_KEY = "mybooksort.pinsOpen";
 
-/** The folding "Pinned" section; whether it is open is remembered on the device. */
-function renderPinSection(pinned: Hit[]): HTMLElement {
+/**
+ * The folding "Pinned" section; whether it is open is remembered on the device. In the grid it is the first section of the
+ * same grid (its own class, so the list's .pin-section look does not change).
+ */
+function renderPinSection(pinned: Hit[], grid: boolean): HTMLElement {
   let open = true;
   try {
     open = localStorage.getItem(PINS_OPEN_KEY) !== "0";
   } catch {
     /* storage unavailable: start open */
   }
-  const box = h("details", { class: "pin-section" }, h("summary", {}, pinIcon(true), ` ${t("pin.section")}`, h("span", { class: "count" }, ` ${pinned.length}`)));
+  const box = h("details", { class: grid ? "grid-pins" : "pin-section" }, h("summary", {}, pinIcon(true), ` ${t("pin.section")}`, h("span", { class: "count" }, ` ${pinned.length}`)));
   (box as HTMLDetailsElement).open = open;
-  for (const hit of pinned) box.append(renderCard(hit, false));
+  if (grid) box.append(tileGrid(pinned, false));
+  else for (const hit of pinned) box.append(renderCard(hit, false));
   box.addEventListener("toggle", () => {
     try {
       localStorage.setItem(PINS_OPEN_KEY, (box as HTMLDetailsElement).open ? "1" : "0");
@@ -342,7 +346,7 @@ function render() {
     const pinned = inTrash ? [] : hits.filter((x) => isPinned(x.book));
     const rest = inTrash ? hits : hits.filter((x) => !isPinned(x.book));
     const frag = document.createDocumentFragment();
-    if (pinned.length) frag.append(renderPinSection(pinned));
+    if (pinned.length) frag.append(renderPinSection(pinned, grid));
     const page = rest.slice(0, state.limit);
     if (grid) {
       // no wrapper when nothing is shown, so the empty list stays hidden and the empty state stands alone
