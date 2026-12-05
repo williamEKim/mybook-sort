@@ -154,6 +154,7 @@ input[type="checkbox"]:disabled { opacity: 0.5; cursor: default; }
 .page-head h1 { margin: 0; line-height: 1.2; font-weight: 600; }
 .page-head .count { font-size: var(--fs-base); }
 .count { color: var(--muted); font-weight: 400; font-size: var(--fs-md); }
+.segmented[hidden], .sort[hidden] { display: none; }
 .segmented { display: inline-flex; border: 1px solid var(--border); border-radius: var(--r-md); overflow: hidden; background: var(--field); }
 .seg { border: 0; border-radius: 0; padding: var(--sp-1) var(--sp-3); background: transparent; }
 .seg + .seg { border-left: 1px solid var(--border); }
@@ -166,6 +167,13 @@ input[type="checkbox"]:disabled { opacity: 0.5; cursor: default; }
 .banner.info { background: color-mix(in srgb, var(--accent) 24%, var(--panel)); }
 .banner.warn { background: color-mix(in srgb, var(--warn) 18%, var(--panel)); }
 .banner-actions { display: flex; gap: var(--sp-2); white-space: nowrap; }
+
+/* active tag filters under the title row; the x removes the word from the search */
+.active-tags { display: flex; flex-wrap: wrap; gap: var(--sp-2); padding: var(--sp-2) var(--sp-4) 0; }
+.active-tags[hidden] { display: none; }
+.active-tag { gap: var(--sp-1); border: 0; background: var(--sel); color: var(--sel-text); font-weight: 600; padding: var(--sp-1) var(--sp-2) var(--sp-1) var(--sp-3); }
+.active-tag:hover:not(:disabled) { background: color-mix(in srgb, var(--sel) 85%, var(--sel-text)); }
+.active-tag .ico { width: 1em; height: 1em; }
 
 /* left panel (docs/design.md section 3): logo, views, tags (the only part that scrolls), settings at the bottom right */
 .sidepanel {
@@ -377,6 +385,7 @@ code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
   .sort { margin-left: 0; width: 100%; }
   .sort .dd { display: block; }
   .sort .dd-btn { width: 100%; }
+  .active-tags { padding-left: calc(var(--sp-3) + var(--inset-left)); padding-right: calc(var(--sp-3) + var(--inset-right)); }
   .banner { margin-left: calc(var(--sp-3) + var(--inset-left)); margin-right: calc(var(--sp-3) + var(--inset-right)); flex-wrap: wrap; }
   /* card tags on a phone: one row that scrolls sideways instead of wrapping into many rows */
   .chips { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; -webkit-overflow-scrolling: touch; }

@@ -233,7 +233,9 @@ function placeTexts(book: Book): string[] {
 }
 
 function computeHits(): Hit[] {
-  const hits = search(currentList(), state.query, { format: state.format || undefined, places: placeTexts });
+  // The Places tab has no format buttons, so the format filter does not apply there (it is kept for the other tabs).
+  const format = state.view === "places" ? "" : state.format;
+  const hits = search(currentList(), state.query, { format: format || undefined, places: placeTexts });
   if (state.sort === "title") {
     hits.sort((a, b) => collator.compare(a.book.title, b.book.title));
   } else if (state.sort === "author") {
@@ -295,11 +297,16 @@ function render() {
     b.classList.toggle("active", (b.dataset.format ?? "") === state.format);
   });
 
+  const inPlaces = state.view === "places";
+  $("format-filter").hidden = inPlaces;
+  (document.querySelector(".toolbar .sort") as HTMLElement).hidden = inPlaces;
+
   $("trash-bar").hidden = !(inTrash && state.trashed.length > 0);
   $("status").textContent =
-    list.length && (state.query.trim() || state.format) ? t("search.results", { shown: hits.length, total: list.length }) : "";
+    list.length && (state.query.trim() || (state.format && !inPlaces)) ? t("search.results", { shown: hits.length, total: list.length }) : "";
 
   renderTagbar(list);
+  renderActiveTags();
 
   const container = $("list");
   container.textContent = "";
@@ -751,7 +758,7 @@ function renderTagbar(list: Book[]) {
   const rows = [...counts.values()]
     .sort((a, b) => b.n - a.n || collator.compare(a.tag, b.tag))
     .map(({ tag, n }) => ({ tag, n, active: tokens.includes(`#${tag.toLowerCase()}`) }));
-  (bar.closest(".side-tags") as HTMLElement).hidden = rows.length === 0;
+  (bar.closest(".side-tags") as HTMLElement).hidden = rows.length === 0 || state.view === "places";
   const key = JSON.stringify(rows.map((r) => [r.tag, r.n, r.active]));
   if (key === lastTagbarKey) return;
   lastTagbarKey = key;
@@ -764,6 +771,22 @@ function renderTagbar(list: Book[]) {
       ),
     );
   }
+}
+
+/** The `#tag` words of the search as removable chips. Hidden tags (`loc:`, `status:`) still filter but get no chip. */
+function renderActiveTags() {
+  const box = $("active-tags");
+  const seen = new Set<string>();
+  box.textContent = "";
+  if (state.view !== "places") {
+    for (const word of state.query.split(/\s+/)) {
+      const tag = word.startsWith("#") ? word.slice(1) : "";
+      if (!tag || isHiddenTag(tag) || seen.has(tag.toLowerCase())) continue;
+      seen.add(tag.toLowerCase());
+      box.append(h("button", { type: "button", class: "chip active-tag", "data-tag": tag, "aria-label": t("filter.removeTag", { tag: `#${tag}` }) }, `#${tag}`, closeIcon()));
+    }
+  }
+  box.hidden = seen.size === 0;
 }
 
 const cellLabel = (tier: number, cell: number) => t("place.cell", { tier, cell });
@@ -1850,6 +1873,10 @@ function wire() {
     if (!chip?.dataset.tag) return;
     setDrawer(false);
     toggleTagInQuery(chip.dataset.tag);
+  });
+  $("active-tags").addEventListener("click", (e) => {
+    const chip = (e.target as HTMLElement).closest<HTMLElement>("[data-tag]");
+    if (chip?.dataset.tag) toggleTagInQuery(chip.dataset.tag);
   });
   $("btn-menu").addEventListener("click", () => setDrawer(true));
   $("drawer-scrim").addEventListener("click", () => setDrawer(false));

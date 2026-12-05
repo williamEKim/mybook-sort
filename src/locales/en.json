@@ -20,6 +20,8 @@
   "tab.library": "Library",
   "tab.trash": "Trash",
   "filter.all": "All",
+  "filter.activeTags": "Active tag filters",
+  "filter.removeTag": "Remove filter {tag}",
   "format.physical": "Physical book",
   "format.ebook": "E-book",
   "format.edoc": "E-doc",

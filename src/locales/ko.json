@@ -20,6 +20,8 @@
   "tab.library": "서재",
   "tab.trash": "휴지통",
   "filter.all": "전체",
+  "filter.activeTags": "적용된 태그 필터",
+  "filter.removeTag": "{tag} 필터 해제",
   "format.physical": "종이책",
   "format.ebook": "전자책",
   "format.edoc": "전자문서",
