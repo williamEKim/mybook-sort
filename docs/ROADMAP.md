@@ -5,16 +5,17 @@ Everything under "Proposed" is a draft direction, not permission to build. Only 
 
 ## Approved now
 
-0.8.0-A: 디자인 토큰 (docs/design.md 1절·2절만). 팔레트·간격·반경·그림자·글꼴 토큰화, 다크 모드, 테마 설정. 레이아웃과 동작은 변경하지 않는다.
+0.8.0-B1: 좌측 패널, 본문 헤더, 모바일 서랍, 페이지 제목(h1), 입력 경계 토큰 (docs/design.md 3절 레이아웃과 2.2절). 그리드 보기와 대화상자는 이 단계가 아니다. 기존 동작과 id는 유지한다.
 
 ## Proposed (not approved)
 
 Design reference: `docs/design.md` (values there win over any mockup description). Icon assets: `assets/cover-icons.svg`, `assets/cover-icons.json`.
 
 ### 0.8.0 design foundation
-- A. Tokens, pastel palette, dark mode, theme setting, point-font token (no layout change). **Approved now.**
-- B. Left panel (settings gear bottom-right, no desktop collapse button), content header (search, borderless `?` icon button, Add), format filter, sort, view toggle, list-view restyle, mobile drawer.
-- C. Dialogs, forms, settings, toast, empty states (docs/design.md section 6). Needs Will's decision on the open items in docs/design.md section 9 first.
+- A. Tokens, pastel palette, dark mode, point-font token (no layout change). Done.
+- B1. Left panel (settings gear bottom-right, no desktop collapse button), content header (search, borderless `?` icon button, Add, format filter, sort), mobile drawer, page title h1 with `--font-display`, `--border-strong` input border token. **Approved now.**
+- B2. List-view restyle, selection mode (bottom action bar on mobile), active-tag chip, Places tab header.
+- C. Dialogs, forms, settings, toast, empty states, button semantics (docs/design.md section 6, including the places listed in the 0.8.0 A report: #s-close, #help-close, layer tabs, layout-mode toggle, cell-align menu, layout dialog tabs), warning token (`--warn` text contrast). Needs Will's decision on the button layout in docs/design.md section 9 first.
 
 ### 0.8.1 grid view and generated covers
 - Grid view (2:3 generated cover + name row), pinned section, search snippet only for hidden-field matches.
@@ -39,6 +40,7 @@ Design reference: `docs/design.md` (values there win over any mockup description
 
 ## Ideas (not planned, do not build)
 
+- Focus-ring 3:1 contrast check in tests/palettes.test.ts.
 - Multiply blending (only useful once book covers exist).
 - Sync between devices (stays manual via CSV/backup for now).
 - Online cover lookup (needs a book API; scraping is not viable) and a settings action to fetch covers.
