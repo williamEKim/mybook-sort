@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { editDistance, normalize, normalizeFormat, parseQuery, search, snippet } from "../src/search";
+import { editDistance, normalize, normalizeFormat, parseQuery, placeSnippet, search, snippet } from "../src/search";
 import type { Book } from "../src/types";
 
 let nextId = 1;
@@ -235,5 +235,26 @@ describe("spacing-insensitive matching", () => {
     const loose = book({ title: "해리 포터", author: "A" });
     const exact = book({ title: "해리포터", author: "B" });
     expect(search([loose, exact], "해리포터")[0].book).toBe(exact);
+  });
+});
+
+describe("placeSnippet", () => {
+  const places = ["2층 · 소설 책장 · 3-1", "1층 · Reading Room · 2-4"];
+
+  it("names the place a loc: word matched, with the match highlighted", () => {
+    const sn = placeSnippet(places, parseQuery("loc:reading").locs);
+    expect(sn?.text).toBe("1층 · Reading Room · 2-4");
+    const [s, e] = sn!.ranges[0];
+    expect(sn!.text.slice(s, e)).toBe("Reading");
+    const ko = placeSnippet(places, parseQuery("loc:소설").locs);
+    expect(ko?.text).toBe(places[0]);
+    expect(ko!.text.slice(...ko!.ranges[0])).toBe("소설");
+  });
+
+  it("is null without a place operator, for loc:none, or when nothing matches", () => {
+    expect(placeSnippet(places, parseQuery("reading").locs)).toBeNull();
+    expect(placeSnippet(places, parseQuery("loc:none").locs)).toBeNull();
+    expect(placeSnippet(places, parseQuery("loc:eading").locs)).toBeNull(); // not at a word start, as in search
+    expect(placeSnippet([], parseQuery("loc:reading").locs)).toBeNull();
   });
 });

@@ -33,7 +33,7 @@ import {
   type TextSize,
 } from "./appearance";
 import { PALETTES } from "./palettes";
-import { search, snippet, type Hit, type Range } from "./search";
+import { parseQuery, placeSnippet, search, snippet, type Hit, type Range } from "./search";
 import type { BackupMode, BackupPreview, Book, BookCopy, BookInput, ImportMode, ImportPreview, Layout, Settings } from "./types";
 import { cellOptions, firstCopyByBook, groupByPlace, listBookcases, placeSearchText, placeText, type PlaceGroup } from "./places";
 import { setupLayoutDialog } from "./layoutDialog";
@@ -943,15 +943,24 @@ function renderTile(hit: Hit, inTrash: boolean): HTMLElement {
     ? h("button", { type: "button", class: "tile-cover", "aria-labelledby": `tile-view-${id} row-title-${id}` }, h("span", { class: "sr-only", id: `tile-view-${id}` }, t("dialog.view")), renderCover(b))
     : h("div", { class: "tile-cover" }, renderCover(b));
   const line = snippetLine(hit, rowTags(b.tags, hit.tagRanges, 0)); // no tags on a card, so every matched tag is a hidden match
+  const where = placeLine(b);
 
   if (state.selecting) {
     const on = state.selected.has(b.id);
     const box = h("input", { type: "checkbox", class: "sel-box", "aria-label": t("select.item", { title: b.title }) });
     box.checked = on;
-    return h("article", { class: `card tile selectable${on ? " selected" : ""}`, "data-id": id }, box, cover, name, line);
+    return h("article", { class: `card tile selectable${on ? " selected" : ""}`, "data-id": id }, box, cover, name, line, where);
   }
   name.append(rowMenuEnd(b, inTrash));
-  return h("article", { class: "card tile viewable", "data-id": id }, cover, name, line);
+  return h("article", { class: "card tile viewable", "data-id": id }, cover, name, line, where);
+}
+
+/** A card has no place line, so a `loc:` search says which place matched ("Location: …"), like the other snippets. */
+function placeLine(b: Book): HTMLElement | null {
+  const locs = parseQuery(state.query).locs;
+  const sn = locs.length ? placeSnippet(placeTexts(b), locs) : null;
+  if (!sn) return null;
+  return h("p", { class: "row-snippet" }, h("span", { class: "row-snippet-label" }, t("place.legend")), setHighlighted(h("span"), sn.text, sn.ranges));
 }
 
 // ⋮ menus: one open at a time (src/rowMenu.ts). A view is cached per button so toggling recognises the open one.
