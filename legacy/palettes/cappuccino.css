@@ -29,6 +29,8 @@
   --chip: #f3eadc;
   --shadow: 0 1px 2px rgba(58, 47, 40, 0.08), 0 4px 14px rgba(58, 47, 40, 0.06);
   --warn: #c98f00;
+  /* added in 0.8.0 C1: warning surface, = the old 18% --warn mix on --panel */
+  --warn-bg: #f5e8cb;
   --toast-bg: #3a2f28;
   --toast-text: #fffcf7;
   --toast-action: #f1c7af;
@@ -63,6 +65,7 @@
   --chip: #34302c;
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
   --warn: #e0a100;
+  --warn-bg: #4c3e1e;
   --toast-bg: #efe8de;
   --toast-text: #1c1a18;
   --toast-action: #7a3f26;

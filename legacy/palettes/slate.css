@@ -29,6 +29,8 @@
   --backdrop: rgba(10, 14, 24, 0.5);
   /* added in 0.8.0 A2: pinned marker, = --text so pins look as before */
   --pin: #1b2130;
+  /* added in 0.8.0 C1: warning surface, = the old 18% --warn mix on --panel */
+  --warn-bg: #f9eed1;
 }
 :root[data-palette="slate"][data-mode="dark"] {
   --bg: #12151c;
@@ -56,4 +58,5 @@
   --toast-action: #9db8ff;
   --backdrop: rgba(10, 14, 24, 0.5);
   --pin: #e8ebf3;
+  --warn-bg: #3e3723;
 }

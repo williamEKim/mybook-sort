@@ -165,7 +165,7 @@ input[type="checkbox"]:disabled { opacity: 0.5; cursor: default; }
 .banner { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-3); margin: var(--sp-2) var(--sp-4) 0; padding: var(--sp-2) var(--sp-3); border-radius: var(--r-md); border: 1px solid var(--border); }
 .banner[hidden] { display: none; }
 .banner.info { background: color-mix(in srgb, var(--accent) 24%, var(--panel)); }
-.banner.warn { background: color-mix(in srgb, var(--warn) 18%, var(--panel)); }
+.banner.warn { background: var(--warn-bg); }
 .banner-actions { display: flex; gap: var(--sp-2); white-space: nowrap; }
 
 /* active tag filters under the title row; the x removes the word from the search */

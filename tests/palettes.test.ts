@@ -63,6 +63,8 @@ describe("palettes", () => {
             ["--text", "--side"], ["--muted", "--side"], ["--sel-text", "--sel"], ["--danger", "--danger-bg"],
             ["--accent-text", "--accent"], ["--danger", "--panel"], ["--accent-text", "--mark"], ["--text", "--chip"], ["--text", "--field"], ["--muted", "--field"],
             ["--toast-text", "--toast-bg"], ["--toast-action", "--toast-bg"],
+            ["--warn", "--bg"], ["--warn", "--panel"], ["--warn", "--raised"], ["--warn", "--side"], ["--warn", "--field"],
+            ["--warn", "--warn-bg"], ["--text", "--warn-bg"],
           ];
           for (const [fg, bg] of pairs) expect(contrast(v[fg], v[bg]), `${fg} on ${bg}`).toBeGreaterThanOrEqual(4.5);
         });
