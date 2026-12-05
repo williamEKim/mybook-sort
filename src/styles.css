@@ -78,14 +78,15 @@ input[type="checkbox"] {
   appearance: none; -webkit-appearance: none; position: relative; flex: none; width: 1.25rem; height: 1.25rem; min-height: 0; margin: 0; padding: 0;
   background: var(--field); border: 2px solid var(--muted); border-radius: var(--r-xs); cursor: pointer;
 }
-input[type="checkbox"]:checked, input[type="checkbox"]:indeterminate { background: var(--accent); border-color: var(--accent-text); }
+/* checked is tonal like a selected row (design section 1): the accent is kept for buttons and the pin */
+input[type="checkbox"]:checked, input[type="checkbox"]:indeterminate { background: var(--sel-text); border-color: var(--sel-text); }
 input[type="checkbox"]:checked::after {
   content: ""; position: absolute; left: 50%; top: 45%; width: 0.3rem; height: 0.6rem;
-  border: solid var(--accent-text); border-width: 0 2px 2px 0; transform: translate(-50%, -50%) rotate(45deg);
+  border: solid var(--sel); border-width: 0 2px 2px 0; transform: translate(-50%, -50%) rotate(45deg);
 }
 input[type="checkbox"]:indeterminate::after {
   content: ""; position: absolute; left: 50%; top: 50%; width: 0.6rem; height: 0;
-  border-top: 2px solid var(--accent-text); transform: translate(-50%, -50%);
+  border-top: 2px solid var(--sel); transform: translate(-50%, -50%);
 }
 input[type="checkbox"]:disabled { opacity: 0.5; cursor: default; }
 
@@ -305,7 +306,18 @@ dialog::backdrop { background: var(--backdrop); }
 h1 { font-family: var(--font-display); font-size: var(--fs-display); }
 .dialog-body h2 { margin: 0 0 var(--sp-4); font-size: var(--fs-xl); font-family: var(--font-display); }
 .dialog-body section { margin-bottom: var(--sp-4); }
-.dialog-body h3 { margin: 0 0 var(--sp-2); font-size: var(--fs-md); color: var(--muted); font-weight: 600; }
+.dialog-body h3 { margin: 0 0 var(--sp-2); font-size: var(--fs-base); color: var(--text); font-weight: 600; }
+/* settings: a line between sections so each title starts a group */
+#settings-dialog section + section { border-top: 1px solid var(--border); padding-top: var(--sp-4); }
+/* scroll shadows without script: the "local" covers scroll with the content and hide the fixed shadows at either end */
+#settings-dialog .dialog-body {
+  background:
+    linear-gradient(var(--raised) 30%, transparent) top / 100% 2rem no-repeat local,
+    linear-gradient(transparent, var(--raised) 70%) bottom / 100% 2rem no-repeat local,
+    radial-gradient(farthest-side at 50% 0, var(--backdrop), transparent) top / 100% 0.6rem no-repeat scroll,
+    radial-gradient(farthest-side at 50% 100%, var(--backdrop), transparent) bottom / 100% 0.6rem no-repeat scroll;
+  background-color: var(--raised);
+}
 .dialog-actions { display: flex; justify-content: flex-end; gap: var(--sp-2); padding: var(--sp-3) var(--sp-5) var(--sp-4); }
 /* a secondary action (not close/cancel) sits at the left of the footer; the closing pair stays at the right */
 .dialog-actions .aux { margin-right: auto; }
@@ -324,22 +336,31 @@ input:user-invalid, input[aria-invalid="true"] { border-color: var(--danger); }
 .import-options .choice .hint { margin: 0; }
 .path-row { display: flex; gap: var(--sp-2); align-items: center; margin-bottom: var(--sp-2); }
 .path-row code { flex: 1; overflow-wrap: anywhere; background: var(--chip); padding: var(--sp-1) var(--sp-2); border-radius: var(--r-sm); font-size: var(--fs-md); }
-.form-grid { display: grid; grid-template-columns: max-content 1fr; gap: var(--sp-2) var(--sp-3); align-items: center; }
+/* labels stacked above their controls */
+.form-grid { display: grid; grid-template-columns: 1fr; gap: var(--sp-1); }
+.form-grid select, .form-grid .dd { margin-bottom: var(--sp-2); }
 .form-grid label { font-size: var(--fs-md); font-weight: 600; }
 .form-grid [hidden] { display: none; }
 .btn-row { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
-.xrow { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; margin: var(--sp-2) 0; }
-.xtoggle { min-width: 8.5rem; text-align: left; }
+/* accordion rows: a full-width toggle line, its buttons below in equal-width columns */
+.xrow { border-top: 1px solid var(--border); }
+.xrow:last-child { border-bottom: 1px solid var(--border); }
+.xtoggle {
+  width: 100%; min-height: var(--hit); display: flex; justify-content: space-between; align-items: center; gap: var(--sp-3);
+  padding: 0 var(--sp-2); border: 0; border-radius: 0; background: transparent; text-align: left; font-weight: 600;
+}
+.xtoggle:hover:not(:disabled) { background: var(--field); }
+.xtoggle:focus-visible { outline-offset: -2px; }
 .xtoggle::after {
-  content: ""; float: right; width: 0.42rem; height: 0.42rem; margin: 0.45em 0.1rem 0 0.8rem; opacity: 0.7;
+  content: ""; flex: none; width: 0.42rem; height: 0.42rem; margin-right: 0.2rem; opacity: 0.7;
   border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg);
 }
 .xtoggle[aria-expanded="true"]::after { transform: rotate(45deg); }
-.xopts { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.xopts { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: var(--sp-2); padding: var(--sp-1) 0 var(--sp-3); }
 .xopts[hidden] { display: none; }
-.xprompt-layout { flex: 1 1 100%; margin: 0; }
+.xprompt-layout { grid-column: 1 / -1; margin: 0; }
 .xprompt-layout[hidden] { display: none; }
-.xprompt-hint { flex: 1 1 100%; margin: 0; }
+.xprompt-hint { grid-column: 1 / -1; margin: 0; }
 .message { min-height: 1.4em; margin: 0 0 var(--sp-2); font-size: var(--fs-md); color: var(--muted); }
 .help-table { border-collapse: collapse; width: 100%; margin-bottom: var(--sp-2); }
 .help-table td { padding: var(--sp-1) var(--sp-2) var(--sp-1) 0; vertical-align: top; border-bottom: 1px solid var(--border); }
@@ -412,10 +433,6 @@ code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
   .selbar { flex-direction: row; align-items: center; gap: var(--sp-4); }
   .selbar-row:first-child { flex: 1; }
 }
-/* selection checkboxes are tonal like the selected row (design section 1), not the accent the dialogs' checkboxes use */
-input.sel-box:checked, #sel-all:checked, #sel-all:indeterminate { background: var(--sel-text); border-color: var(--sel-text); }
-input.sel-box:checked::after, #sel-all:checked::after { border-color: var(--sel); }
-#sel-all:indeterminate::after { border-top-color: var(--sel); }
 /* Below the drawer breakpoint the actions become a bar at the bottom of the screen (design section 9-4).
    CSS only: the DOM stays as it is, so Tab reaches these buttons before the search box. */
 :root { --selbar-h: calc(var(--hit) + 2 * var(--sp-2)); }
@@ -472,8 +489,6 @@ input.sel-box:checked::after, #sel-all:checked::after { border-color: var(--sel)
   dialog:not(#confirm-dialog):not(#import-dialog):not(#backup-dialog) > form, dialog:not(#confirm-dialog):not(#import-dialog):not(#backup-dialog) > .dialog-body { flex: 1; min-height: 0; }
   dialog:not(#confirm-dialog):not(#import-dialog):not(#backup-dialog) .dialog-body { max-height: none; padding: var(--sp-4) calc(var(--sp-4) + var(--inset-right)) var(--sp-2) calc(var(--sp-4) + var(--inset-left)); }
   dialog:not(#confirm-dialog):not(#import-dialog):not(#backup-dialog) .dialog-actions { padding: var(--sp-3) calc(var(--sp-4) + var(--inset-right)) var(--sp-4) calc(var(--sp-4) + var(--inset-left)); }
-  .form-grid { grid-template-columns: 1fr; gap: var(--sp-1); }
-  .form-grid select, .form-grid .dd { margin-bottom: var(--sp-2); }
 }
 
 :root[data-platform="mobile"] .switch-row.mobile-only { display: flex; }
