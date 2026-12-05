@@ -47,6 +47,8 @@ Everything under "Proposed" is a draft direction, not permission to build. Only 
 - CLAUDE.md에 "계획과 질문은 한국어로, 코드·경로·명령은 원문 그대로" 한 줄 추가
 - docs/web-deploy.md에 `release` Environment 승인 단계와 CI 대기 순서 추가 (README와 일치시키기)
 - README "Releasing"에 Cargo.lock 확인 단계 추가, bump 스크립트의 `git push --tags` 안내를 `git push origin vX.Y.Z`로 정리
+- Tauri 업데이트로 Android 빌드의 AGP 9 deprecated 옵션(`android.newDsl=false` 등, AGP 10에서 제거 예정) 해소 확인. 업데이트 후 CI android job의 경고 재확인
+- CI android job에 Gradle 배포판/의존성 캐시 추가 (빌드 시간 단축, `.github/` 수정 필요)
 
 ## Rules for this file
 

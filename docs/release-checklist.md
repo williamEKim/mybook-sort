@@ -26,14 +26,14 @@ Replace `X.Y.Z` with the new version. Release notes go in `docs/release-notes-vX
 - [x] `npm run bump -- X.Y.Z` (updates package.json, src-tauri/Cargo.toml, src-tauri/tauri.conf.json).
 - [x] `Cargo.lock` shows the new `mybooksort` version too (earlier bump commits included it; the bump script does not change it).
 - [x] `npm run check-version` passes.
-- [ ] Commit, push to `main`, and wait for the `ci` checks to go green.
-- [ ] `git tag vX.Y.Z && git push origin vX.Y.Z`. This starts the `release` and `web-release` workflows.
-- [ ] Approve the `release` Environment (GitHub → Actions → the run → **Review deployments**) for both workflows.
-- [ ] **The web version deploys as soon as the `release` Environment is approved for `web-release`; it does not wait for Publish.** `web-release` moves the `release` branch to the tag and Vercel deploys https://mybooksort.wkim.dev.
-- [ ] Wait until all jobs of `release` are green (`release`, `android`, `signatures`, `checksums`).
-- [ ] Open the draft release, paste the release notes, fill in the date.
-- [ ] Check the draft lists the installers, the APK, `signatures-vX.Y.Z.zip` and `SHA256SUMS.txt`.
-- [ ] Click **Publish**. Installed desktop apps offer the update only after this (they read `latest.json` from the latest published release).
+- [x] Commit, push to `main`, and wait for the `ci` checks to go green.
+- [x] `git tag vX.Y.Z && git push origin vX.Y.Z`. This starts the `release` and `web-release` workflows.
+- [x] Approve the `release` Environment (GitHub → Actions → the run → **Review deployments**) for both workflows.
+- [x] **The web version deploys as soon as the `release` Environment is approved for `web-release`; it does not wait for Publish.** `web-release` moves the `release` branch to the tag and Vercel deploys https://mybooksort.wkim.dev.
+- [x] Wait until all jobs of `release` are green (`release`, `android`, `signatures`, `checksums`).
+- [x] Open the draft release, paste the release notes, fill in the date.
+- [x] Check the draft lists the installers, the APK, `signatures-vX.Y.Z.zip` and `SHA256SUMS.txt`.
+- [x] Click **Publish**. Installed desktop apps offer the update only after this (they read `latest.json` from the latest published release).
 
 ## After the release
 
@@ -47,11 +47,11 @@ Replace `X.Y.Z` with the new version. Release notes go in `docs/release-notes-vX
 
 ## 0.7.0 only
 
-- [ ] `assets/fonts-src/` (the original Pretendard files) is not committed: it shows as untracked in `git status` and is not in `git ls-files`. It is not in `.gitignore`, so check before every commit.
-- [ ] `dist-web/` contains the font (`assets/PretendardSubset-*.woff2`) and `fonts/LICENSE-Pretendard.txt`, and `dist-web/sw.js` precaches both (checked on 2026-12-05 with `npm run build:web`).
-- [ ] `NOTICE` includes the Pretendard entry (SIL Open Font License 1.1).
-- [ ] Tutorial: on a new, empty install it opens by itself; with existing records it does not, and **Search tips → Show tutorial** opens it.
-- [ ] Empty library: **Import sample data** adds the sample books tagged `sample`.
+- [x] `assets/fonts-src/` (the original Pretendard files) is not committed: it shows as untracked in `git status` and is not in `git ls-files`. It is not in `.gitignore`, so check before every commit.
+- [x] `dist-web/` contains the font (`assets/PretendardSubset-*.woff2`) and `fonts/LICENSE-Pretendard.txt`, and `dist-web/sw.js` precaches both (checked on 2026-12-05 with `npm run build:web`).
+- [x] `NOTICE` includes the Pretendard entry (SIL Open Font License 1.1).
+- [x] Tutorial: on a new, empty install it opens by itself; with existing records it does not, and **Search tips → Show tutorial** opens it.
+- [x] Empty library: **Import sample data** adds the sample books tagged `sample`.
 
 ## Where README and docs/web-deploy.md differ
 
