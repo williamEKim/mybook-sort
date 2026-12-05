@@ -304,6 +304,8 @@ h1 { font-family: var(--font-display); font-size: var(--fs-display); }
 .dialog-body section { margin-bottom: var(--sp-4); }
 .dialog-body h3 { margin: 0 0 var(--sp-2); font-size: var(--fs-md); color: var(--muted); font-weight: 600; }
 .dialog-actions { display: flex; justify-content: flex-end; gap: var(--sp-2); padding: var(--sp-3) var(--sp-5) var(--sp-4); }
+/* a secondary action (not close/cancel) sits at the left of the footer; the closing pair stays at the right */
+.dialog-actions .aux { margin-right: auto; }
 .field { display: block; margin-bottom: var(--sp-3); }
 .field > span { display: block; margin-bottom: var(--sp-1); font-size: var(--fs-md); font-weight: 600; }
 /* A field followed by a message slot: the slot keeps one line free, so showing a message moves nothing. */
