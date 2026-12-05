@@ -5,7 +5,7 @@ Everything under "Proposed" is a draft direction, not permission to build. Only 
 
 ## Approved now
 
-0.8.0-B1: 좌측 패널, 본문 헤더, 모바일 서랍, 페이지 제목(h1), 입력 경계 토큰 (docs/design.md 3절 레이아웃과 2.2절). 그리드 보기와 대화상자는 이 단계가 아니다. 기존 동작과 id는 유지한다.
+0.8.0-A2: 기본 팔레트를 plum으로 교체 (docs/design.md 2절 표, 2.2절, 2.3절). 색 토큰 값만 바꾼다. 레이아웃, 동작, id, 표지 색은 바꾸지 않는다. cappuccino와 slate 팔레트는 보존한다.
 
 ## Proposed (not approved)
 
@@ -13,11 +13,13 @@ Design reference: `docs/design.md` (values there win over any mockup description
 
 ### 0.8.0 design foundation
 - A. Tokens, pastel palette, dark mode, point-font token (no layout change). Done.
-- B1. Left panel (settings gear bottom-right, no desktop collapse button), content header (search, borderless `?` icon button, Add, format filter, sort), mobile drawer, page title h1 with `--font-display`, `--border-strong` input border token. **Approved now.**
+- B1. Left panel, content header, mobile drawer, page title h1, `--border-strong` token. Done.
+- A2. Default palette "plum" (token values only, `--pin` token, `--border-strong`/focus/toast values re-derived). **Approved now.**
 - B2. List-view restyle, selection mode (bottom action bar on mobile), active-tag chip, Places tab header.
 - C. Dialogs, forms, settings, toast, empty states, button semantics (docs/design.md section 6, including the places listed in the 0.8.0 A report: #s-close, #help-close, layer tabs, layout-mode toggle, cell-align menu, layout dialog tabs), warning token (`--warn` text contrast). Needs Will's decision on the button layout in docs/design.md section 9 first.
 
 ### 0.8.1 grid view and generated covers
+- Re-evaluate cover color pairs against plum, and try the paper-grain texture (docs/design.md 2.4) once the grid is in.
 - Grid view (2:3 generated cover + name row), pinned section, search snippet only for hidden-field matches.
 - Generated covers: six pastel pairs chosen by book-id hash, centered genre icon from the 33-icon sprite, tag → icon mapping JSON, title/author keyword fallback, sprite in the PWA precache.
 - Default view and remembered choice (docs/design.md section 9).
@@ -40,6 +42,12 @@ Design reference: `docs/design.md` (values there win over any mockup description
 
 ## Ideas (not planned, do not build)
 
+- Palette selection in settings (plum default, cappuccino, slate; further variants B "slate-night" and C "cocoa" from the design canvas). Variants that change button shape (filled / tonal / ink) or pin icon shape (filled / outline) would need extra tokens such as `--accent-border`; build only when a variant is actually adopted.
+- Paper-grain texture token (`--paper-grain`, `--paper-grain-opacity`), see docs/design.md 2.4. Static PNG tile, background only, evaluated in 0.8.1.
+- Places tab ignores the format filter now (0.8.0 B1). Consider a notice or chip when a `#tag` filter is active on the Places tab.
+- Tablet (641-1023px) layout check: drawer plus 2-3 column grid.
+- Left panel: tag search or collapsible tag list if the tag list gets long.
+- Whether the format segmented button should use `--border-strong` like inputs.
 - Focus-ring 3:1 contrast check in tests/palettes.test.ts.
 - Multiply blending (only useful once book covers exist).
 - Sync between devices (stays manual via CSV/backup for now).
