@@ -5,7 +5,7 @@ Everything under "Proposed" is a draft direction, not permission to build. Only 
 
 ## Approved now
 
-0.8.0-C2: 설정 화면, 레이아웃 편집기와 위치 탭의 버튼 의미(선택 상태는 tonal, 닫기는 secondary), 토스트(화면 하단, 선택 모드 하단 바와 겹치지 않게), 빈 상태 (docs/design.md 6절). 그리드와 표지는 이 단계가 아니다(0.8.1). 기존 id, data-act, 동작은 유지한다.
+0.8.1-A0: 폴리시 3가지(포커스 링을 얇고 부드럽게 + 포인터 동작 뒤 프로그램 포커스에서는 링 숨김, 스크롤 그림자 축소, 설정 아코디언 마지막 행 아래 선과 섹션 간격 정리). 기존 id, data-act, 동작, 색 토큰 값은 유지한다.
 
 ## Proposed (not approved)
 
@@ -17,13 +17,14 @@ Design reference: `docs/design.md` (values there win over any mockup description
 - A2. Default palette "plum". Done.
 - B2. List-view rows, ⋮ menu, selection mode (bottom action bar below 1024px), active-tag chip, Places tab header. Done.
 - C1 (done). Book-info dialog (read-only detail view, buttons layout A: right [닫기][수정], no delete), add/edit dialog and form (footer layout, required `*`, errors after input, duplicate warning with `--warn`), button semantics (docs/design.md section 6, including the places listed in the 0.8.0 A report: #s-close, #help-close, layer tabs, layout-mode toggle, cell-align menu, layout dialog tabs), `--warn` token with 4.5:1 text contrast. Done.
-- C2. Settings (section titles, labels stacked on top, equal-width backup buttons, accordion rows, scroll shadow), layout editor and Places tab button semantics (#s-close secondary; layout dialog tabs, layer tabs, floor-plan layer tabs, arrange-mode toggle, cell-align menu: selected = tonal `--sel`; only "add shelf" primary), toast (bottom; above the selection bottom bar below 1024px), empty states (icon + title + description + action). **Approved now.**
+- C2 (done). Settings (section titles, labels stacked on top, equal-width backup buttons, accordion rows, scroll shadow), layout editor and Places tab button semantics (#s-close secondary; layout dialog tabs, layer tabs, floor-plan layer tabs, arrange-mode toggle, cell-align menu: selected = tonal `--sel`; only "add shelf" primary), toast (bottom; above the selection bottom bar below 1024px), empty states (icon + title + description + action). Done.
 
-### 0.8.1 grid view and generated covers
-- Re-evaluate cover color pairs against plum, and try the paper-grain texture (docs/design.md 2.4) once the grid is in.
-- Grid view (2:3 generated cover + name row), pinned section, search snippet only for hidden-field matches.
-- Generated covers: six pastel pairs chosen by book-id hash, centered genre icon from the 33-icon sprite, tag → icon mapping JSON, title/author keyword fallback, sprite in the PWA precache.
-- Default view and remembered choice (docs/design.md section 9).
+### 0.8.1 grid view and generated covers (single release with 0.8.0)
+Release plan: no separate 0.8.0 tag. Everything in 0.8.0 (A-C2) and 0.8.1 ships as one release, version bumped from 0.7.0 straight to 0.8.1 (Will checks that `npm run bump` accepts an explicit version). For urgent fixes before that, branch a hotfix from `v0.7.0`. Before releasing: device pass (iPhone PWA, Android APK, desktop app, light/dark, backup/restore, selection mode, toast).
+- A0. Polish: softer focus ring (no ring for script-moved focus after pointer use), smaller scroll shadows, settings accordion bottom line and section spacing. **Approved now.**
+- A. Grid view (list/grid toggle, default grid, remembered), generated covers (six pastel pairs by book-id hash, title/author typography, document-style card for e-docs), pinned section, ⋮ menu and selection mode in the grid, search snippet only for hidden-field matches.
+- B. Cover icons: sprite from `assets/cover-icons.svg` (PWA precache), tag → icon mapping JSON with aliases, title/author keyword fallback, hash pick when a genre has several icons.
+- C (small, before release). Re-evaluate the cover color pairs against plum. The paper-grain texture (docs/design.md 2.4) is deferred until after the release.
 
 ### 0.8.2 data
 - E-doc / e-book storage, reference-first (link/path + metadata; file attach only where storage allows; PWA is limited).
@@ -43,6 +44,10 @@ Design reference: `docs/design.md` (values there win over any mockup description
 
 ## Ideas (not planned, do not build)
 
+- HTTP (LAN) clipboard: the CSV/backup copy path copies after an `await`, so the fallback copy can miss the user-gesture window on iOS. Only affects non-HTTPS testing. Consider copying synchronously in the gesture.
+- Soft-keyboard-aware toast (VisualViewport) once the keyboard overlap is confirmed on devices.
+- Layout editor: long names overflow narrow bookcase cells (pre-existing).
+- Arrange mode (`ARRANGE_ENABLED=false`) buttons were not visually verified in C2.
 - Unused after B2: `.pin-btn` CSS rules (3), locale keys `search.matchedIn` and `field.*`. Clean up separately.
 - Keyboard access to the book-info view (a title button, or a focusable row); today only the location button and the Places tab open it. Also mobile Tab order below 1024px, arrow-key navigation in the selection bottom bar, ⋮ menu vs back navigation, and DOM-level tests (happy-dom, dev dependency). Fits the 0.9.0 accessibility pass.
 - Mobile (<640px) page-title row padding polish.
