@@ -1250,7 +1250,7 @@ function toast(message: string, action?: { label: string; run: () => void }) {
   el.textContent = "";
   const fill = () => {
     el.textContent = "";
-    el.append(h("span", {}, message));
+    if (message) el.append(h("span", {}, message));
     if (action) {
       const btn = h("button", { type: "button" }, action.label);
       btn.addEventListener("click", () => {

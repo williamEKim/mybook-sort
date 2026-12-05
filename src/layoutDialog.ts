@@ -29,7 +29,15 @@ export interface LayoutDialogDeps {
 
 /** The message after a save; `cleared` copies lost their place. */
 export function layoutSavedMessage(t: LayoutDialogDeps["t"], cleared: number): string {
-  return cleared ? `${t("layout.saved")} ${t("settings.backup.cleared", { cleared })}` : t("layout.saved");
+  return joinMessage(t("layout.saved"), cleared ? t("settings.backup.cleared", { cleared }) : "");
+}
+
+/** The non-empty parts, trimmed, joined with one space. */
+export function joinMessage(...parts: string[]): string {
+  return parts
+    .map((p) => p.trim())
+    .filter(Boolean)
+    .join(" ");
 }
 
 const uuid = () => globalThis.crypto?.randomUUID?.() ?? `i${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;

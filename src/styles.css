@@ -483,6 +483,8 @@ code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
   display: flex; justify-content: space-between; gap: var(--sp-3); align-items: center; box-shadow: var(--shadow);
 }
 .toast[hidden] { display: none; }
+/* the short right padding is for the "Undo" button's own 44px box; a message alone gets the same space on both sides */
+.toast:not(:has(> button)) { padding-right: var(--sp-4); }
 /* "Undo" keeps a 44px target on every pointer */
 .toast button { flex: none; min-height: var(--hit); min-width: var(--hit); padding: 0 var(--sp-2); background: transparent; color: var(--toast-action); border: 0; font-weight: 600; }
 /* the usual ring colour is too faint on the dark toast; the action colour has 4.5:1 there */

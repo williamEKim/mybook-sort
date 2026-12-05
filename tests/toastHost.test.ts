@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { pickToastHost } from "../src/toastHost";
-import { layoutSavedMessage } from "../src/layoutDialog";
+import { joinMessage, layoutSavedMessage } from "../src/layoutDialog";
 
 describe("pickToastHost", () => {
   const home = "app";
@@ -33,6 +33,20 @@ describe("layoutSavedMessage", () => {
   });
   it("adds how many copies lost their place", () => {
     expect(layoutSavedMessage(t, 3)).toBe('layout.saved settings.backup.cleared:{"cleared":3}');
+  });
+  it("has no space at either end, with or without the cleared part", () => {
+    const real = (key: string, vars?: Record<string, string | number>) => (key === "layout.saved" ? "저장되었습니다" : `소장본 ${vars?.cleared}개`);
+    for (const n of [0, 2]) {
+      const m = layoutSavedMessage(real, n);
+      expect(m).toBe(m.trim());
+      expect(m).not.toMatch(/\s{2}/);
+    }
+    expect(layoutSavedMessage(real, 2)).toBe("저장되었습니다 소장본 2개");
+  });
+  it("joinMessage keeps only non-empty parts, one space apart", () => {
+    expect(joinMessage("a", "", "  ", " b ")).toBe("a b");
+    expect(joinMessage("", "Saved")).toBe("Saved");
+    expect(joinMessage()).toBe("");
   });
   it("uses the agreed wording in both languages", () => {
     const load = (f: string) => JSON.parse(readFileSync(new URL(`../src/locales/${f}`, import.meta.url), "utf8"));
