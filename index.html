@@ -122,12 +122,13 @@
         </div>
         <div id="list" class="list"></div>
         <div id="empty" class="empty" hidden>
-          <div id="empty-icon" class="empty-icon" hidden></div>
+          <div id="empty-icon" class="empty-icon"></div>
           <h2 id="empty-title"></h2>
           <p id="empty-hint"></p>
           <div id="empty-actions" class="empty-actions" hidden>
             <button type="button" id="empty-add" class="primary"><span data-i18n="empty.add"></span></button>
             <button type="button" id="empty-sample"><span data-i18n="empty.sample"></span></button>
+            <button type="button" id="empty-clear" data-i18n="search.clear"></button>
           </div>
           <p id="empty-note" class="hint empty-note" data-i18n="empty.sample.note" hidden></p>
         </div>
@@ -202,6 +203,7 @@
 
         <section>
           <h3 data-i18n="settings.language"></h3>
+          <label for="s-language" class="sr-only" data-i18n="settings.language"></label>
           <select id="s-language"></select>
         </section>
 
@@ -274,7 +276,7 @@
         </section>
 
       </div>
-      <div class="dialog-actions"><button type="button" class="primary" id="s-close" data-i18n="action.close"></button></div>
+      <div class="dialog-actions"><button type="button" id="s-close" data-i18n="action.close"></button></div>
     </dialog>
 
     <!-- Search help -->

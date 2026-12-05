@@ -60,6 +60,9 @@ button.danger:hover:not(:disabled), button.danger:active:not(:disabled) { backgr
 button.ghost { border-color: transparent; background: transparent; }
 button.ghost:hover:not(:disabled) { border-color: transparent; background: var(--field); }
 button.small { padding: var(--sp-1) var(--sp-3); font-size: var(--fs-md); }
+/* a pressed toggle or the chosen tab of a row of small buttons: tonal, not primary (design section 1) */
+button.small[aria-pressed="true"] { background: var(--sel); border-color: var(--sel); color: var(--sel-text); font-weight: 600; }
+button.small[aria-pressed="true"]:hover:not(:disabled) { background: color-mix(in srgb, var(--sel) 85%, var(--sel-text)); border-color: color-mix(in srgb, var(--sel) 85%, var(--sel-text)); }
 button:disabled { opacity: 0.5; cursor: default; }
 .icon-btn { padding: var(--sp-2) var(--sp-3); line-height: 1; }
 
@@ -75,14 +78,15 @@ input[type="checkbox"] {
   appearance: none; -webkit-appearance: none; position: relative; flex: none; width: 1.25rem; height: 1.25rem; min-height: 0; margin: 0; padding: 0;
   background: var(--field); border: 2px solid var(--muted); border-radius: var(--r-xs); cursor: pointer;
 }
-input[type="checkbox"]:checked, input[type="checkbox"]:indeterminate { background: var(--accent); border-color: var(--accent-text); }
+/* checked is tonal like a selected row (design section 1): the accent is kept for buttons and the pin */
+input[type="checkbox"]:checked, input[type="checkbox"]:indeterminate { background: var(--sel-text); border-color: var(--sel-text); }
 input[type="checkbox"]:checked::after {
   content: ""; position: absolute; left: 50%; top: 45%; width: 0.3rem; height: 0.6rem;
-  border: solid var(--accent-text); border-width: 0 2px 2px 0; transform: translate(-50%, -50%) rotate(45deg);
+  border: solid var(--sel); border-width: 0 2px 2px 0; transform: translate(-50%, -50%) rotate(45deg);
 }
 input[type="checkbox"]:indeterminate::after {
   content: ""; position: absolute; left: 50%; top: 50%; width: 0.6rem; height: 0;
-  border-top: 2px solid var(--accent-text); transform: translate(-50%, -50%);
+  border-top: 2px solid var(--sel); transform: translate(-50%, -50%);
 }
 input[type="checkbox"]:disabled { opacity: 0.5; cursor: default; }
 
@@ -284,6 +288,8 @@ mark { background: var(--mark); color: var(--accent-text); border-radius: var(--
 .empty-icon[hidden] { display: none; }
 .empty-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--sp-2); margin-top: var(--sp-4); }
 .empty-actions[hidden] { display: none; }
+.empty-actions button[hidden] { display: none; }
+.empty > p { margin: 0 auto; max-width: 26rem; }
 .empty .empty-note { margin: var(--sp-4) auto 0; max-width: 26rem; line-height: 1.65; }
 .empty-note[hidden] { display: none; }
 .trash-bar { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-3); color: var(--muted); font-size: var(--fs-md); margin-bottom: var(--sp-2); }
@@ -302,7 +308,18 @@ dialog::backdrop { background: var(--backdrop); }
 h1 { font-family: var(--font-display); font-size: var(--fs-display); }
 .dialog-body h2 { margin: 0 0 var(--sp-4); font-size: var(--fs-xl); font-family: var(--font-display); }
 .dialog-body section { margin-bottom: var(--sp-4); }
-.dialog-body h3 { margin: 0 0 var(--sp-2); font-size: var(--fs-md); color: var(--muted); font-weight: 600; }
+.dialog-body h3 { margin: 0 0 var(--sp-2); font-size: var(--fs-base); color: var(--text); font-weight: 600; }
+/* settings: a line between sections so each title starts a group */
+#settings-dialog section + section { border-top: 1px solid var(--border); padding-top: var(--sp-4); }
+/* scroll shadows without script: the "local" covers scroll with the content and hide the fixed shadows at either end */
+#settings-dialog .dialog-body {
+  background:
+    linear-gradient(var(--raised) 30%, transparent) top / 100% 2rem no-repeat local,
+    linear-gradient(transparent, var(--raised) 70%) bottom / 100% 2rem no-repeat local,
+    radial-gradient(farthest-side at 50% 0, var(--backdrop), transparent) top / 100% 0.6rem no-repeat scroll,
+    radial-gradient(farthest-side at 50% 100%, var(--backdrop), transparent) bottom / 100% 0.6rem no-repeat scroll;
+  background-color: var(--raised);
+}
 .dialog-actions { display: flex; justify-content: flex-end; gap: var(--sp-2); padding: var(--sp-3) var(--sp-5) var(--sp-4); }
 /* a secondary action (not close/cancel) sits at the left of the footer; the closing pair stays at the right */
 .dialog-actions .aux { margin-right: auto; }
@@ -321,22 +338,30 @@ input:user-invalid, input[aria-invalid="true"] { border-color: var(--danger); }
 .import-options .choice .hint { margin: 0; }
 .path-row { display: flex; gap: var(--sp-2); align-items: center; margin-bottom: var(--sp-2); }
 .path-row code { flex: 1; overflow-wrap: anywhere; background: var(--chip); padding: var(--sp-1) var(--sp-2); border-radius: var(--r-sm); font-size: var(--fs-md); }
-.form-grid { display: grid; grid-template-columns: max-content 1fr; gap: var(--sp-2) var(--sp-3); align-items: center; }
+/* labels stacked above their controls */
+.form-grid { display: grid; grid-template-columns: 1fr; gap: var(--sp-1); }
+.form-grid select, .form-grid .dd { margin-bottom: var(--sp-2); }
 .form-grid label { font-size: var(--fs-md); font-weight: 600; }
 .form-grid [hidden] { display: none; }
 .btn-row { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
-.xrow { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; margin: var(--sp-2) 0; }
-.xtoggle { min-width: 8.5rem; text-align: left; }
+/* accordion rows: a full-width toggle line, its buttons below in equal-width columns */
+.xrow { border-top: 1px solid var(--border); }
+.xtoggle {
+  width: 100%; min-height: var(--hit); display: flex; justify-content: space-between; align-items: center; gap: var(--sp-3);
+  padding: 0 var(--sp-2); border: 0; border-radius: 0; background: transparent; text-align: left; font-weight: 600;
+}
+.xtoggle:hover:not(:disabled) { background: var(--field); }
+.xtoggle:focus-visible { outline-offset: -2px; }
 .xtoggle::after {
-  content: ""; float: right; width: 0.42rem; height: 0.42rem; margin: 0.45em 0.1rem 0 0.8rem; opacity: 0.7;
+  content: ""; flex: none; width: 0.42rem; height: 0.42rem; margin-right: 0.2rem; opacity: 0.7;
   border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg);
 }
 .xtoggle[aria-expanded="true"]::after { transform: rotate(45deg); }
-.xopts { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.xopts { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: var(--sp-2); padding: var(--sp-1) 0 var(--sp-3); }
 .xopts[hidden] { display: none; }
-.xprompt-layout { flex: 1 1 100%; margin: 0; }
+.xprompt-layout { grid-column: 1 / -1; margin: 0; }
 .xprompt-layout[hidden] { display: none; }
-.xprompt-hint { flex: 1 1 100%; margin: 0; }
+.xprompt-hint { grid-column: 1 / -1; margin: 0; }
 .message { min-height: 1.4em; margin: 0 0 var(--sp-2); font-size: var(--fs-md); color: var(--muted); }
 .help-table { border-collapse: collapse; width: 100%; margin-bottom: var(--sp-2); }
 .help-table td { padding: var(--sp-1) var(--sp-2) var(--sp-1) 0; vertical-align: top; border-bottom: 1px solid var(--border); }
@@ -348,22 +373,22 @@ code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
 .tag-input .chip button { border: 0; background: transparent; padding: 0 0 0 var(--sp-1); line-height: 1; color: var(--muted); }
 .tag-input .chip button .ico { width: 0.9em; height: 0.9em; vertical-align: -0.1em; }
 
+/* At the bottom of the screen on every width (design section 6), clear of the safe area. */
 .toast {
-  position: fixed; left: 50%; top: calc(var(--sp-2) + var(--inset-top) + var(--top-extra, 0px)); transform: translateX(-50%); z-index: 50; width: max-content;
-  background: var(--toast-bg); color: var(--toast-text); padding: var(--sp-2) var(--sp-4); border-radius: var(--r-md); display: flex; gap: var(--sp-4); align-items: center;
-  box-shadow: var(--shadow); max-width: min(90vw, 37.3333rem);
+  position: fixed; left: 50%; bottom: calc(var(--sp-4) + var(--inset-bottom)); transform: translateX(-50%); z-index: 50; width: max-content;
+  max-width: min(37.3333rem, calc(100vw - 2 * var(--sp-3) - var(--inset-left) - var(--inset-right)));
+  background: var(--toast-bg); color: var(--toast-text); padding: var(--sp-1) var(--sp-2) var(--sp-1) var(--sp-4); border-radius: var(--r-md);
+  display: flex; justify-content: space-between; gap: var(--sp-3); align-items: center; box-shadow: var(--shadow);
 }
 .toast[hidden] { display: none; }
-/* Wide screens: a banner under the top bar that pushes the list down instead of covering it (like the update banner). */
-@media (min-width: 641px) {
-  .toast {
-    position: sticky; top: var(--sp-2); left: auto; transform: none; width: auto; max-width: none; margin: var(--sp-2) var(--sp-4) 0; padding: var(--sp-2) var(--sp-3);
-    justify-content: space-between; border-radius: var(--r-md); border: 1px solid var(--border); box-shadow: none;
-    background: color-mix(in srgb, var(--accent) 24%, var(--panel)); color: var(--text);
-  }
-  #toast button { color: var(--text); }
+/* "Undo" keeps a 44px target on every pointer */
+.toast button { flex: none; min-height: var(--hit); min-width: var(--hit); padding: 0 var(--sp-2); background: transparent; color: var(--toast-action); border: 0; font-weight: 600; }
+/* the usual ring colour is too faint on the dark toast; the action colour has 4.5:1 there */
+.toast button:focus-visible { outline-color: var(--toast-action); outline-offset: -2px; }
+/* below 1024px the selection actions are a bar at the bottom: the toast sits just above it */
+@media (max-width: 1023px) {
+  #app.selecting .toast { bottom: calc(var(--selbar-h) + var(--inset-bottom) + var(--sp-2)); }
 }
-.toast button { background: transparent; color: var(--toast-action); border: 0; padding: 0; font-weight: 600; }
 
 /* ---- platform switches (data-platform is set from the Rust side at start-up) ---- */
 .mobile-only, .web-only { display: none; }
@@ -409,10 +434,6 @@ code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
   .selbar { flex-direction: row; align-items: center; gap: var(--sp-4); }
   .selbar-row:first-child { flex: 1; }
 }
-/* selection checkboxes are tonal like the selected row (design section 1), not the accent the dialogs' checkboxes use */
-input.sel-box:checked, #sel-all:checked, #sel-all:indeterminate { background: var(--sel-text); border-color: var(--sel-text); }
-input.sel-box:checked::after, #sel-all:checked::after { border-color: var(--sel); }
-#sel-all:indeterminate::after { border-top-color: var(--sel); }
 /* Below the drawer breakpoint the actions become a bar at the bottom of the screen (design section 9-4).
    CSS only: the DOM stays as it is, so Tab reaches these buttons before the search box. */
 :root { --selbar-h: calc(var(--hit) + 2 * var(--sp-2)); }
@@ -456,7 +477,6 @@ input.sel-box:checked::after, #sel-all:checked::after { border-color: var(--sel)
   /* the selection bar sits above the search bar and takes the status-bar inset while it is shown */
   #app.selecting .topbar { padding-top: var(--sp-2); }
   .card > * { min-width: 0; }
-  .toast { top: calc(var(--sp-2) + var(--inset-top) + var(--top-extra, 0px)); max-width: calc(100vw - 2 * var(--sp-3) - var(--inset-left) - var(--inset-right)); justify-content: space-between; }
 
   /* full-screen sheets, except the small confirmation and import-choice boxes */
   dialog:not(#confirm-dialog):not(#import-dialog):not(#backup-dialog) {
@@ -469,8 +489,6 @@ input.sel-box:checked::after, #sel-all:checked::after { border-color: var(--sel)
   dialog:not(#confirm-dialog):not(#import-dialog):not(#backup-dialog) > form, dialog:not(#confirm-dialog):not(#import-dialog):not(#backup-dialog) > .dialog-body { flex: 1; min-height: 0; }
   dialog:not(#confirm-dialog):not(#import-dialog):not(#backup-dialog) .dialog-body { max-height: none; padding: var(--sp-4) calc(var(--sp-4) + var(--inset-right)) var(--sp-2) calc(var(--sp-4) + var(--inset-left)); }
   dialog:not(#confirm-dialog):not(#import-dialog):not(#backup-dialog) .dialog-actions { padding: var(--sp-3) calc(var(--sp-4) + var(--inset-right)) var(--sp-4) calc(var(--sp-4) + var(--inset-left)); }
-  .form-grid { grid-template-columns: 1fr; gap: var(--sp-1); }
-  .form-grid select, .form-grid .dd { margin-bottom: var(--sp-2); }
 }
 
 :root[data-platform="mobile"] .switch-row.mobile-only { display: flex; }
@@ -487,6 +505,9 @@ body { word-break: keep-all; overflow-wrap: break-word; }
 .place-row select { min-width: 0; width: 100%; }
 .card .place { font-size: var(--fs-md); color: var(--muted); margin-top: var(--sp-1); }
 .ly-tabs, .ly-row { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; margin-bottom: var(--sp-2); }
+/* the floors / bookcase types switch is a segmented control, not a row of separate buttons */
+.ly-tabs.segmented { display: inline-flex; gap: 0; }
+.ly-tabs .seg { white-space: nowrap; }
 #layout-dialog { width: min(960px, 96vw); }
 #layout-dialog .dialog-body > section { margin-bottom: var(--sp-2); }
 @media (max-width: 480px) { .place-row { grid-template-columns: 1fr; } }

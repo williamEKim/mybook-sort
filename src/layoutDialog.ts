@@ -34,9 +34,9 @@ export function setupLayoutDialog(deps: LayoutDialogDeps): () => Promise<void> {
   dlg.innerHTML = `
     <div class="dialog-body">
       <h2></h2>
-      <div class="ly-tabs" role="tablist">
-        <button type="button" class="small" data-tab="floors" role="tab"></button>
-        <button type="button" class="small" data-tab="types" role="tab"></button>
+      <div class="ly-tabs segmented" role="tablist">
+        <button type="button" class="seg" data-tab="floors" role="tab"></button>
+        <button type="button" class="seg" data-tab="types" role="tab"></button>
       </div>
       <p class="hint" id="ly-hint"></p>
       <section id="ly-floors">
@@ -87,16 +87,17 @@ export function setupLayoutDialog(deps: LayoutDialogDeps): () => Promise<void> {
   function renderFloorTabs() {
     const nav = q("#ly-floor-tabs");
     nav.replaceChildren();
-    const mk = (label: string | SVGSVGElement, cls: string, attrs: Record<string, string>, aria?: string) => {
+    const mk = (label: string | SVGSVGElement, cls: string, attrs: Record<string, string>, aria?: string, pressed?: boolean) => {
       const b = document.createElement("button");
       b.type = "button";
       b.className = cls;
       b.append(label);
       if (aria) b.setAttribute("aria-label", aria);
+      if (pressed !== undefined) b.setAttribute("aria-pressed", String(pressed));
       for (const [k, v] of Object.entries(attrs)) b.dataset[k] = v;
       nav.append(b);
     };
-    work.floors.forEach((f, i) => mk(f.name || `#${i + 1}`, i === activeFloor ? "primary small" : "small", { floor: String(i) }));
+    work.floors.forEach((f, i) => mk(f.name || `#${i + 1}`, "small", { floor: String(i) }, undefined, i === activeFloor));
     mk(plusIcon(), "small", { act: "add" }, t("layout.floor.add"));
     if (work.floors.length) mk(minusIcon(), "small danger", { act: "del" }, t("layout.floor.remove"));
   }
@@ -164,7 +165,7 @@ export function setupLayoutDialog(deps: LayoutDialogDeps): () => Promise<void> {
     q("#ly-floors").hidden = tab !== "floors";
     q("#ly-types").hidden = tab !== "types";
     dlg.querySelectorAll<HTMLElement>("[data-tab]").forEach((b) => {
-      b.classList.toggle("primary", b.dataset.tab === tab);
+      b.classList.toggle("active", b.dataset.tab === tab);
       b.setAttribute("aria-selected", String(b.dataset.tab === tab));
     });
     if (tab === "floors") {
