@@ -40,6 +40,8 @@ import { applyLocTags, isLocTag, layoutForPrompt, locCases, type LocResult } fro
 import { buildPrompt } from "./llmPrompt";
 import { createCopyEditor, type CopyEditor } from "./copyEditor";
 import { setupWhere } from "./whereDialog";
+import { setupTutorial } from "./tutorialDialog";
+import { shouldAutoShowTutorial } from "./tutorial";
 import { setupDrag } from "./pvDrag";
 import { checkForUpdate, type PendingUpdate } from "./updater";
 import { registerServiceWorker, currentInstallEnv, needsInstallHint, requestPersistentStorage } from "./pwa";
@@ -531,6 +533,7 @@ function renderCellMenu(caseUid: string, cellId: string, mode: SortMode): HTMLEl
 
 let caseBox: HTMLDialogElement | null = null;
 let openLayoutFn: (() => Promise<void>) | null = null;
+let openTutorial: () => void = () => undefined;
 
 /** The window of one bookcase: its tiers and cells with the books in them (for the current search). */
 function drawCaseBox() {
@@ -1840,6 +1843,11 @@ function wire() {
 
   $("btn-help").addEventListener("click", () => $<HTMLDialogElement>("help-dialog").showModal());
   $("help-close").addEventListener("click", () => $<HTMLDialogElement>("help-dialog").close());
+  openTutorial = setupTutorial(t);
+  $("help-tutorial").addEventListener("click", () => {
+    $<HTMLDialogElement>("help-dialog").close();
+    openTutorial();
+  });
 
   $("btn-settings").addEventListener("click", () => void openSettings().catch(fail));
   // Phone menu: the same two actions behind one button.
@@ -2144,6 +2152,7 @@ async function main() {
     }
     updateWarningBanner();
     await reload();
+    if (shouldAutoShowTutorial(state.books.length + state.trashed.length) && !document.querySelector("dialog[open]")) openTutorial();
   } catch (err) {
     fail(err);
   }

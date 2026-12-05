@@ -248,7 +248,24 @@
         </table>
         <p class="hint" data-i18n="help.note"></p>
       </div>
-      <div class="dialog-actions"><button type="button" class="primary" id="help-close" data-i18n="action.close"></button></div>
+      <div class="dialog-actions"><button type="button" id="help-tutorial" data-i18n="tutorial.open"></button><button type="button" class="primary" id="help-close" data-i18n="action.close"></button></div>
+    </dialog>
+
+    <!-- Getting-started tutorial -->
+    <dialog id="tutorial-dialog" aria-labelledby="tutorial-name tutorial-heading" aria-describedby="tutorial-text">
+      <div class="dialog-body">
+        <p class="hint" id="tutorial-name" data-i18n="tutorial.title"></p>
+        <div class="tutorial-icon" id="tutorial-icon"></div>
+        <h2 id="tutorial-heading"></h2>
+        <p id="tutorial-text"></p>
+        <p class="hint" id="tutorial-count" aria-live="polite"></p>
+      </div>
+      <div class="dialog-actions">
+        <label class="switch-row tutorial-again"><input type="checkbox" id="tutorial-again" /><span data-i18n="tutorial.showNextTime"></span></label>
+        <button type="button" id="tutorial-close" data-i18n="action.close"></button>
+        <button type="button" id="tutorial-prev" data-i18n="tutorial.prev"></button>
+        <button type="button" class="primary" id="tutorial-next"></button>
+      </div>
     </dialog>
 
     <!-- Confirm -->
