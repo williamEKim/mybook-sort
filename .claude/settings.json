@@ -61,7 +61,9 @@
       "Edit(**/*.key)",
       "Edit(**/*.jks)",
       "Edit(**/keystore.properties)"
-    ]
+    ],
+    "disableAutoMode": "disable",
+    "disableBypassPermissionsMode": "disable"
   },
   "hooks": {
     "PreToolUse": [
