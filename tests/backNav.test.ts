@@ -7,6 +7,10 @@ describe("decideBack", () => {
   it("closes an open window first, whatever else is going on", () => {
     expect(decideBack({ ...base, dialogOpen: true, selecting: true, view: "trash", armed: true })).toBe("closeDialog");
   });
+  it("closes the menu drawer after windows and before selection", () => {
+    expect(decideBack({ ...base, dialogOpen: true, drawerOpen: true })).toBe("closeDialog");
+    expect(decideBack({ ...base, drawerOpen: true, selecting: true, view: "trash" })).toBe("closeDrawer");
+  });
   it("leaves selection mode before changing view", () => {
     expect(decideBack({ ...base, selecting: true, view: "places" })).toBe("exitSelection");
   });
@@ -47,6 +51,20 @@ describe("createBackHandler", () => {
     st.view = "places";
     expect(handle()).toBe("handled");
     expect(calls).toEqual(["close", "select", "library"]);
+  });
+
+  it("closes the drawer without exiting", () => {
+    const calls: string[] = [];
+    const handle = createBackHandler({
+      state: () => ({ dialogOpen: false, drawerOpen: true, selecting: false, view: "library" }),
+      closeTopDialog: () => calls.push("close"),
+      closeDrawer: () => calls.push("drawer"),
+      exitSelection: () => calls.push("select"),
+      toLibrary: () => calls.push("library"),
+      hint: () => calls.push("hint"),
+    });
+    expect(handle()).toBe("handled");
+    expect(calls).toEqual(["drawer"]);
   });
 
   it("exits on the second press within two seconds, not on the first", () => {

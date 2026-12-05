@@ -130,11 +130,6 @@ input[type="checkbox"]:disabled { opacity: 0.5; cursor: default; }
 .pin-section > .card { margin-top: var(--sp-2); }
 .pv-book.pinned, .cb-book.pinned { background: var(--accent); color: var(--accent-text); border-color: var(--accent); font-weight: 600; }
 .author.unknown { color: var(--muted); font-style: italic; }
-.menu-wrap { position: relative; display: none; }
-.topmenu { position: absolute; right: 0; top: calc(100% + var(--sp-1)); z-index: 30; min-width: 10rem; display: grid; background: var(--raised); border: 1px solid var(--border); border-radius: var(--r-lg); box-shadow: var(--shadow); padding: var(--sp-1); }
-.topmenu[hidden] { display: none; }
-.topmenu button { text-align: left; border: 0; background: transparent; padding: var(--sp-3) var(--sp-3); border-radius: var(--r-sm); white-space: nowrap; }
-.topmenu button:hover, .topmenu button:focus-visible { background: var(--field); }
 .search-wrap { flex: 1; display: flex; align-items: center; gap: var(--sp-2); min-width: 0; }
 #search { font-size: var(--fs-base); padding-right: 2.6rem; }
 .search-field { position: relative; flex: 1; min-width: 0; max-width: 37.3333rem; }
@@ -151,7 +146,7 @@ input[type="checkbox"]:disabled { opacity: 0.5; cursor: default; }
 .topbar #search, .topbar #btn-add, .topbar .icon-btn { height: var(--ctl-md); }
 #search::placeholder { text-overflow: clip; }
 .topbar .icon-btn { min-width: var(--ctl-md); padding: 0; display: inline-grid; place-items: center; }
-#btn-menu svg { width: 1.45rem; height: 1.45rem; display: block; }
+#btn-menu svg { width: 1.6rem; height: 1.6rem; display: block; }
 .topbar #btn-add { margin-left: auto; }
 /* title row: page title and count on the left, format, sort and Select on the right */
 .toolbar { display: flex; flex-wrap: wrap; gap: var(--sp-3) var(--sp-4); align-items: center; padding: var(--sp-4) var(--sp-4) var(--sp-1); }
@@ -198,6 +193,24 @@ input[type="checkbox"]:disabled { opacity: 0.5; cursor: default; }
 /* borderless icon buttons: 44px target, 26px icon, tinted on hover */
 .side-foot .icon-btn, .topbar #btn-help { flex: none; width: var(--hit); min-width: var(--hit); height: var(--hit); padding: 0; display: inline-grid; place-items: center; }
 .side-foot .icon-btn svg, #btn-help svg { width: 1.7333rem; height: 1.7333rem; display: block; }
+.scrim { position: fixed; inset: 0; z-index: 39; background: var(--backdrop); }
+.scrim[hidden] { display: none; }
+@media (min-width: 1024px) {
+  #btn-menu, #btn-help-drawer, .scrim { display: none; }
+}
+/* Below 1024px the panel is a drawer (300px) that slides in from the left over a scrim; main.ts moves focus and sets inert. */
+@media (max-width: 1023px) {
+  .sidepanel {
+    position: fixed; z-index: 40; top: 0; bottom: 0; left: 0; width: min(20rem, 85vw); box-shadow: var(--shadow);
+    padding: calc(var(--sp-4) + var(--inset-top) + var(--top-extra, 0px)) var(--sp-3) calc(var(--sp-3) + var(--inset-bottom)) calc(var(--sp-3) + var(--inset-left));
+    transform: translateX(-100%); visibility: hidden; transition: transform var(--dur-slow) var(--ease), visibility 0s linear var(--dur-slow);
+  }
+  .sidepanel.open { transform: none; visibility: visible; transition: transform var(--dur-slow) var(--ease); }
+  .topbar #btn-help { display: none; }
+  .topbar #btn-menu, .topbar #btn-add { flex: none; width: var(--hit); min-width: var(--hit); height: var(--hit); padding: 0; display: inline-grid; place-items: center; }
+  .topbar #btn-add .add-label { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .sidepanel, .sidepanel.open { transition: none; } }
 
 /* list */
 #main { flex: 1; overflow-y: auto; padding: var(--sp-2) var(--sp-4) var(--sp-6); }
@@ -358,10 +371,6 @@ code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
   .topbar { gap: var(--sp-2); padding: calc(var(--sp-2) + var(--inset-top) + var(--top-extra, 0px)) calc(var(--sp-3) + var(--inset-right)) var(--sp-2) calc(var(--sp-3) + var(--inset-left)); }
   .search-wrap { max-width: none; min-width: 0; gap: var(--sp-1); }
   #search { min-width: 0; }
-  .topbar #btn-add .add-label { display: none; }
-  .topbar #btn-add { min-width: var(--ctl-md); padding: 0; }
-  .menu-wrap { display: block; }
-  #btn-help { display: none; }
   .toolbar { padding: var(--sp-2) calc(var(--sp-3) + var(--inset-right)) var(--sp-1) calc(var(--sp-3) + var(--inset-left)); gap: var(--sp-2); }
   .segmented { flex: 1 1 100%; }
   .seg { flex: 1; padding: var(--sp-1) var(--sp-2); }

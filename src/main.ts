@@ -1769,6 +1769,31 @@ async function manualUpdateCheck() {
 // Wiring
 // ---------------------------------------------------------------------------------------------
 
+// Below 1024px the left panel is a drawer (docs/design.md section 3). While it is open the main column is inert,
+// so keyboard focus stays in the drawer; closing gives focus back to the menu button.
+let drawerOpen = false;
+function setDrawer(open: boolean, refocus = true) {
+  if (open === drawerOpen) return;
+  drawerOpen = open;
+  const panel = $("sidepanel");
+  const btn = $("btn-menu");
+  panel.classList.toggle("open", open);
+  $("drawer-scrim").hidden = !open;
+  (document.querySelector(".content") as HTMLElement).inert = open;
+  btn.setAttribute("aria-expanded", String(open));
+  if (open) {
+    panel.setAttribute("role", "dialog");
+    panel.setAttribute("aria-modal", "true");
+    panel.setAttribute("aria-label", t("nav.label"));
+    panel.querySelector<HTMLElement>(".tab.active")?.focus();
+  } else {
+    panel.removeAttribute("role");
+    panel.removeAttribute("aria-modal");
+    panel.removeAttribute("aria-label");
+    if (refocus) btn.focus();
+  }
+}
+
 function toggleTagInQuery(tag: string) {
   const token = `#${tag}`;
   const parts = state.query.split(/\s+/).filter(Boolean);
@@ -1801,6 +1826,7 @@ function wire() {
 
   document.querySelectorAll<HTMLElement>(".tab").forEach((tab) =>
     tab.addEventListener("click", () => {
+      setDrawer(false);
       state.view = tab.dataset.view as View;
       state.selecting = false; // a selection belongs to one list
       state.limit = PAGE_SIZE;
@@ -1821,7 +1847,25 @@ function wire() {
 
   $("tagbar").addEventListener("click", (e) => {
     const chip = (e.target as HTMLElement).closest<HTMLElement>("[data-tag]");
-    if (chip?.dataset.tag) toggleTagInQuery(chip.dataset.tag);
+    if (!chip?.dataset.tag) return;
+    setDrawer(false);
+    toggleTagInQuery(chip.dataset.tag);
+  });
+  $("btn-menu").addEventListener("click", () => setDrawer(true));
+  $("drawer-scrim").addEventListener("click", () => setDrawer(false));
+  // capture phase: Escape closes the drawer before the other Escape handlers (selection, search) see it
+  document.addEventListener(
+    "keydown",
+    (e) => {
+      if (e.key !== "Escape" || !drawerOpen || document.querySelector("dialog[open]")) return;
+      e.preventDefault();
+      e.stopPropagation();
+      setDrawer(false);
+    },
+    true,
+  );
+  window.matchMedia("(min-width: 1024px)").addEventListener("change", (e) => {
+    if (e.matches) setDrawer(false, false);
   });
   $("list").addEventListener("click", (e) => {
     if (state.selecting) {
@@ -1881,7 +1925,13 @@ function wire() {
     });
   }
 
-  $("btn-help").addEventListener("click", () => $<HTMLDialogElement>("help-dialog").showModal());
+  // Close the drawer first so the window gives focus back to the menu button, not to a hidden drawer button.
+  const openHelp = () => {
+    setDrawer(false);
+    $<HTMLDialogElement>("help-dialog").showModal();
+  };
+  $("btn-help").addEventListener("click", openHelp);
+  $("btn-help-drawer").addEventListener("click", openHelp);
   $("help-close").addEventListener("click", () => $<HTMLDialogElement>("help-dialog").close());
   openTutorial = setupTutorial(t);
   $("help-tutorial").addEventListener("click", () => {
@@ -1889,29 +1939,9 @@ function wire() {
     openTutorial();
   });
 
-  $("btn-settings").addEventListener("click", () => void openSettings().catch(fail));
-  // Phone menu: the same two actions behind one button.
-  const menuBtn = $("btn-menu");
-  const menu = $("topmenu");
-  const setMenu = (open: boolean) => {
-    menu.hidden = !open;
-    menuBtn.setAttribute("aria-expanded", String(open));
-  };
-  menuBtn.addEventListener("click", (e) => {
-    e.stopPropagation();
-    setMenu(Boolean(menu.hidden));
-  });
-  menu.addEventListener("click", (e) => {
-    const item = (e.target as HTMLElement).closest<HTMLElement>("[data-menu]");
-    if (!item) return;
-    setMenu(false);
-    $(item.dataset.menu === "help" ? "btn-help" : "btn-settings").click();
-  });
-  document.addEventListener("click", (e) => {
-    if (!menu.hidden && !(e.target as HTMLElement).closest(".menu-wrap")) setMenu(false);
-  });
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && !menu.hidden) setMenu(false);
+  $("btn-settings").addEventListener("click", () => {
+    setDrawer(false);
+    void openSettings().catch(fail);
   });
   $("s-close").addEventListener("click", () => $<HTMLDialogElement>("settings-dialog").close());
   $<HTMLSelectElement>("s-language").addEventListener("change", (e) => {
@@ -2154,7 +2184,8 @@ function startBackNav() {
   }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["open"] });
   document.querySelectorAll("dialog[open]").forEach((d) => stack.push(d as HTMLDialogElement));
   const deps = {
-    state: () => ({ dialogOpen: stack.length > 0, selecting: state.selecting, view: state.view }),
+    state: () => ({ dialogOpen: stack.length > 0, drawerOpen, selecting: state.selecting, view: state.view }),
+    closeDrawer: () => setDrawer(false),
     closeTopDialog: () => {
       const d = stack[stack.length - 1];
       // A window with its own "cancel" handling (unsaved changes) gets to ask first.
