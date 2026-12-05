@@ -1,9 +1,17 @@
 /* Colours come from src/palettes/*.css (variables set per data-palette / data-mode on <html>).
    Sizes use rem so the text-size setting (data-size) scales the whole layout. */
+/* Self-hosted subset (scripts/make-font-subset.sh); characters outside it use the fallback stack below. */
+@font-face {
+  font-family: "Pretendard";
+  src: url("./fonts/PretendardSubset.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
 :root {
   /* Radius scale. A container that holds rounded items uses inner radius + its padding (concentric). */
   --r-xs: 3px; --r-sm: 8px; --r-md: 10px; --r-lg: 12px; --r-xl: 16px; --r-pill: 999px;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
+  font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
   font-size: 15px;
   line-height: 1.5;
 }
