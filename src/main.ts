@@ -233,7 +233,9 @@ function placeTexts(book: Book): string[] {
 }
 
 function computeHits(): Hit[] {
-  const hits = search(currentList(), state.query, { format: state.format || undefined, places: placeTexts });
+  // The Places tab has no format buttons, so the format filter does not apply there (it is kept for the other tabs).
+  const format = state.view === "places" ? "" : state.format;
+  const hits = search(currentList(), state.query, { format: format || undefined, places: placeTexts });
   if (state.sort === "title") {
     hits.sort((a, b) => collator.compare(a.book.title, b.book.title));
   } else if (state.sort === "author") {
@@ -281,22 +283,30 @@ function render() {
   document.getElementById("app")?.classList.toggle("selecting", state.selecting);
   $("btn-select").hidden = state.selecting || list.length === 0 || state.view === "places";
 
+  $("page-title").textContent = t(`tab.${state.view}`);
+  $("page-count").textContent = String(list.length);
   $("count-library").textContent = String(state.books.length);
   $("count-trash").textContent = state.trashed.length ? String(state.trashed.length) : "";
   document.querySelectorAll<HTMLElement>(".tab").forEach((tab) => {
     const active = tab.dataset.view === state.view;
     tab.classList.toggle("active", active);
-    tab.setAttribute("aria-selected", String(active));
+    if (active) tab.setAttribute("aria-current", "page");
+    else tab.removeAttribute("aria-current");
   });
   document.querySelectorAll<HTMLElement>("#format-filter .seg").forEach((b) => {
     b.classList.toggle("active", (b.dataset.format ?? "") === state.format);
   });
 
+  const inPlaces = state.view === "places";
+  $("format-filter").hidden = inPlaces;
+  (document.querySelector(".toolbar .sort") as HTMLElement).hidden = inPlaces;
+
   $("trash-bar").hidden = !(inTrash && state.trashed.length > 0);
   $("status").textContent =
-    list.length && (state.query.trim() || state.format) ? t("search.results", { shown: hits.length, total: list.length }) : "";
+    list.length && (state.query.trim() || (state.format && !inPlaces)) ? t("search.results", { shown: hits.length, total: list.length }) : "";
 
   renderTagbar(list);
+  renderActiveTags();
 
   const container = $("list");
   container.textContent = "";
@@ -729,6 +739,9 @@ function renderPlacesView(hits: Hit[]): HTMLElement {
   return root;
 }
 
+/** Last tag list drawn in the panel: the list is rebuilt only when a name, a count or the active state changes. */
+let lastTagbarKey = "";
+
 function renderTagbar(list: Book[]) {
   const bar = $("tagbar");
   const counts = new Map<string, { tag: string; n: number }>();
@@ -741,17 +754,39 @@ function renderTagbar(list: Book[]) {
       else counts.set(key, { tag, n: 1 });
     }
   }
-  const top = [...counts.values()].sort((a, b) => b.n - a.n || collator.compare(a.tag, b.tag)).slice(0, 14);
-  const scrollLeft = bar.scrollLeft;
-  bar.textContent = "";
-  bar.hidden = top.length === 0;
   const tokens = state.query.split(/\s+/).map((s) => s.toLowerCase());
-  for (const { tag, n } of top) {
-    const active = tokens.includes(`#${tag.toLowerCase()}`);
-    const chip = h("button", { type: "button", class: `chip${active ? " active" : ""}`, "data-tag": tag }, `#${tag}`, n > 1 ? ` ${n}` : "");
-    bar.append(chip);
+  const rows = [...counts.values()]
+    .sort((a, b) => b.n - a.n || collator.compare(a.tag, b.tag))
+    .map(({ tag, n }) => ({ tag, n, active: tokens.includes(`#${tag.toLowerCase()}`) }));
+  (bar.closest(".side-tags") as HTMLElement).hidden = rows.length === 0 || state.view === "places";
+  const key = JSON.stringify(rows.map((r) => [r.tag, r.n, r.active]));
+  if (key === lastTagbarKey) return;
+  lastTagbarKey = key;
+  bar.textContent = "";
+  for (const { tag, n, active } of rows) {
+    bar.append(
+      h("button", { type: "button", class: `side-tag${active ? " active" : ""}`, "aria-pressed": String(active), "data-tag": tag },
+        h("span", { class: "side-tag-name" }, `#${tag}`),
+        h("span", { class: "count" }, String(n)),
+      ),
+    );
   }
-  bar.scrollLeft = scrollLeft; // phones show one scrollable row; keep the position across re-renders
+}
+
+/** The `#tag` words of the search as removable chips. Hidden tags (`loc:`, `status:`) still filter but get no chip. */
+function renderActiveTags() {
+  const box = $("active-tags");
+  const seen = new Set<string>();
+  box.textContent = "";
+  if (state.view !== "places") {
+    for (const word of state.query.split(/\s+/)) {
+      const tag = word.startsWith("#") ? word.slice(1) : "";
+      if (!tag || isHiddenTag(tag) || seen.has(tag.toLowerCase())) continue;
+      seen.add(tag.toLowerCase());
+      box.append(h("button", { type: "button", class: "chip active-tag", "data-tag": tag, "aria-label": t("filter.removeTag", { tag: `#${tag}` }) }, `#${tag}`, closeIcon()));
+    }
+  }
+  box.hidden = seen.size === 0;
 }
 
 const cellLabel = (tier: number, cell: number) => t("place.cell", { tier, cell });
@@ -1757,6 +1792,31 @@ async function manualUpdateCheck() {
 // Wiring
 // ---------------------------------------------------------------------------------------------
 
+// Below 1024px the left panel is a drawer (docs/design.md section 3). While it is open the main column is inert,
+// so keyboard focus stays in the drawer; closing gives focus back to the menu button.
+let drawerOpen = false;
+function setDrawer(open: boolean, refocus = true) {
+  if (open === drawerOpen) return;
+  drawerOpen = open;
+  const panel = $("sidepanel");
+  const btn = $("btn-menu");
+  panel.classList.toggle("open", open);
+  $("drawer-scrim").hidden = !open;
+  (document.querySelector(".content") as HTMLElement).inert = open;
+  btn.setAttribute("aria-expanded", String(open));
+  if (open) {
+    panel.setAttribute("role", "dialog");
+    panel.setAttribute("aria-modal", "true");
+    panel.setAttribute("aria-label", t("nav.label"));
+    panel.querySelector<HTMLElement>(".tab.active")?.focus();
+  } else {
+    panel.removeAttribute("role");
+    panel.removeAttribute("aria-modal");
+    panel.removeAttribute("aria-label");
+    if (refocus) btn.focus();
+  }
+}
+
 function toggleTagInQuery(tag: string) {
   const token = `#${tag}`;
   const parts = state.query.split(/\s+/).filter(Boolean);
@@ -1789,6 +1849,7 @@ function wire() {
 
   document.querySelectorAll<HTMLElement>(".tab").forEach((tab) =>
     tab.addEventListener("click", () => {
+      setDrawer(false);
       state.view = tab.dataset.view as View;
       state.selecting = false; // a selection belongs to one list
       state.limit = PAGE_SIZE;
@@ -1809,7 +1870,29 @@ function wire() {
 
   $("tagbar").addEventListener("click", (e) => {
     const chip = (e.target as HTMLElement).closest<HTMLElement>("[data-tag]");
+    if (!chip?.dataset.tag) return;
+    setDrawer(false);
+    toggleTagInQuery(chip.dataset.tag);
+  });
+  $("active-tags").addEventListener("click", (e) => {
+    const chip = (e.target as HTMLElement).closest<HTMLElement>("[data-tag]");
     if (chip?.dataset.tag) toggleTagInQuery(chip.dataset.tag);
+  });
+  $("btn-menu").addEventListener("click", () => setDrawer(true));
+  $("drawer-scrim").addEventListener("click", () => setDrawer(false));
+  // capture phase: Escape closes the drawer before the other Escape handlers (selection, search) see it
+  document.addEventListener(
+    "keydown",
+    (e) => {
+      if (e.key !== "Escape" || !drawerOpen || document.querySelector("dialog[open]")) return;
+      e.preventDefault();
+      e.stopPropagation();
+      setDrawer(false);
+    },
+    true,
+  );
+  window.matchMedia("(min-width: 1024px)").addEventListener("change", (e) => {
+    if (e.matches) setDrawer(false, false);
   });
   $("list").addEventListener("click", (e) => {
     if (state.selecting) {
@@ -1869,7 +1952,13 @@ function wire() {
     });
   }
 
-  $("btn-help").addEventListener("click", () => $<HTMLDialogElement>("help-dialog").showModal());
+  // Close the drawer first so the window gives focus back to the menu button, not to a hidden drawer button.
+  const openHelp = () => {
+    setDrawer(false);
+    $<HTMLDialogElement>("help-dialog").showModal();
+  };
+  $("btn-help").addEventListener("click", openHelp);
+  $("btn-help-drawer").addEventListener("click", openHelp);
   $("help-close").addEventListener("click", () => $<HTMLDialogElement>("help-dialog").close());
   openTutorial = setupTutorial(t);
   $("help-tutorial").addEventListener("click", () => {
@@ -1877,29 +1966,9 @@ function wire() {
     openTutorial();
   });
 
-  $("btn-settings").addEventListener("click", () => void openSettings().catch(fail));
-  // Phone menu: the same two actions behind one button.
-  const menuBtn = $("btn-menu");
-  const menu = $("topmenu");
-  const setMenu = (open: boolean) => {
-    menu.hidden = !open;
-    menuBtn.setAttribute("aria-expanded", String(open));
-  };
-  menuBtn.addEventListener("click", (e) => {
-    e.stopPropagation();
-    setMenu(Boolean(menu.hidden));
-  });
-  menu.addEventListener("click", (e) => {
-    const item = (e.target as HTMLElement).closest<HTMLElement>("[data-menu]");
-    if (!item) return;
-    setMenu(false);
-    $(item.dataset.menu === "help" ? "btn-help" : "btn-settings").click();
-  });
-  document.addEventListener("click", (e) => {
-    if (!menu.hidden && !(e.target as HTMLElement).closest(".menu-wrap")) setMenu(false);
-  });
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && !menu.hidden) setMenu(false);
+  $("btn-settings").addEventListener("click", () => {
+    setDrawer(false);
+    void openSettings().catch(fail);
   });
   $("s-close").addEventListener("click", () => $<HTMLDialogElement>("settings-dialog").close());
   $<HTMLSelectElement>("s-language").addEventListener("change", (e) => {
@@ -2142,7 +2211,8 @@ function startBackNav() {
   }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["open"] });
   document.querySelectorAll("dialog[open]").forEach((d) => stack.push(d as HTMLDialogElement));
   const deps = {
-    state: () => ({ dialogOpen: stack.length > 0, selecting: state.selecting, view: state.view }),
+    state: () => ({ dialogOpen: stack.length > 0, drawerOpen, selecting: state.selecting, view: state.view }),
+    closeDrawer: () => setDrawer(false),
     closeTopDialog: () => {
       const d = stack[stack.length - 1];
       // A window with its own "cancel" handling (unsaved changes) gets to ask first.

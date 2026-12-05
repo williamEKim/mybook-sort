@@ -66,6 +66,10 @@ describe("palettes", () => {
           ];
           for (const [fg, bg] of pairs) expect(contrast(v[fg], v[bg]), `${fg} on ${bg}`).toBeGreaterThanOrEqual(4.5);
         });
+        // Non-text contrast (WCAG 1.4.11) only for the input edge; decorative --border stays faint on purpose.
+        it(`${label} ${k} has a visible input border (3:1)`, () => {
+          for (const bg of ["--bg", "--panel", "--raised"]) expect(contrast(v["--border-strong"], v[bg]), `--border-strong on ${bg}`).toBeGreaterThanOrEqual(3);
+        });
       }
     }
   }

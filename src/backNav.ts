@@ -1,5 +1,5 @@
 // Android back button. The app is one page, so without help "back" leaves it at once. Here a back press first
-// closes an open window, then leaves selection mode, then returns from another tab to the library, and only
+// closes an open window, then the menu drawer, then leaves selection mode, then returns from another tab to the library, and only
 // a second press within two seconds leaves the app.
 //
 // Two ways to receive the press:
@@ -10,10 +10,12 @@
 //    it, and the next tap puts a guard back. The guard is added from a tap, not from the popstate handler,
 //    because Chrome skips history entries a page added without a user gesture.
 
-export type BackAction = "closeDialog" | "exitSelection" | "toLibrary" | "armExit" | "exit";
+export type BackAction = "closeDialog" | "closeDrawer" | "exitSelection" | "toLibrary" | "armExit" | "exit";
 
 export interface BackState {
   dialogOpen: boolean;
+  /** The left panel is open as a drawer (narrow screens). */
+  drawerOpen?: boolean;
   selecting: boolean;
   view: string;
   /** A first press at the library was seen in the last two seconds. */
@@ -22,6 +24,7 @@ export interface BackState {
 
 export function decideBack(s: BackState): BackAction {
   if (s.dialogOpen) return "closeDialog";
+  if (s.drawerOpen) return "closeDrawer";
   if (s.selecting) return "exitSelection";
   if (s.view !== "library") return "toLibrary";
   return s.armed ? "exit" : "armExit";
@@ -30,6 +33,7 @@ export function decideBack(s: BackState): BackAction {
 export interface BackDeps {
   state(): Omit<BackState, "armed">;
   closeTopDialog(): void;
+  closeDrawer?(): void;
   exitSelection(): void;
   toLibrary(): void;
   /** "Press back again to exit". */
@@ -45,6 +49,7 @@ export function createBackHandler(deps: BackDeps): () => "handled" | "exit" {
   return () => {
     const action = decideBack({ ...deps.state(), armed });
     if (action === "closeDialog") deps.closeTopDialog();
+    else if (action === "closeDrawer") deps.closeDrawer?.();
     else if (action === "exitSelection") deps.exitSelection();
     else if (action === "toLibrary") deps.toLibrary();
     else if (action === "armExit") {
