@@ -347,7 +347,20 @@ input[type="checkbox"]:disabled { opacity: 0.5; cursor: default; }
 .tile-text { min-width: 0; }
 .tile-title { -webkit-line-clamp: 2; margin: 0; font-size: var(--fs-md); font-weight: 600; line-height: 1.35; }
 .tile-text .author { display: block; color: var(--muted); font-size: var(--fs-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tile .row-end { align-self: start; margin: calc(var(--sp-3) * -1) calc(var(--sp-2) * -1) 0 0; }
+/* ⋮ on a card: the 44px box starts in the gap under the cover (never over it) and ends at the card edge. The glyph
+   stays where it was (centre --hit/2 - --sp-3 below the name row top, --hit/2 - --sp-2 in from the card edge), and the
+   hover/open tint is a smaller square around it (::before) so it stays inside the card too. */
+.tile .row-end { align-self: start; margin: calc(var(--sp-2) * -1) 0 0 0; }
+.tile .row-more {
+  --more-bg: calc(var(--hit) - 2 * var(--sp-2));
+  --more-top: calc(var(--sp-2) + var(--hit) / 2 - var(--sp-3) - var(--more-bg) / 2);
+  position: relative; isolation: isolate; place-items: start end; border-width: 0;
+  padding: calc(var(--more-top) + var(--more-bg) / 2 - 0.65rem) calc(var(--more-bg) / 2 - 0.65rem) 0 0;
+}
+.tile .row-more:hover:not(:disabled), .tile .row-more[aria-expanded="true"] { background: transparent; }
+.tile .row-more::before { content: ""; position: absolute; z-index: -1; top: var(--more-top); right: 0; width: var(--more-bg); height: var(--more-bg); border-radius: var(--r-sm); }
+.tile .row-more:hover:not(:disabled)::before, .tile .row-more[aria-expanded="true"]::before { background: var(--chip); }
+.tile .row-more:focus-visible { outline-offset: -2px; }
 .tile .row-snippet { margin: 0; }
 /* pinned books: the first section of the grid, set off by a line below it (the list keeps .pin-section) */
 .grid-pins { margin: 0 0 var(--sp-5); padding-bottom: var(--sp-5); border-bottom: 1px solid var(--border); }
