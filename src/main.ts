@@ -1,8 +1,9 @@
 import { alertIcon, bookIcon, checkIcon, closeIcon, docIcon, importIcon, moreIcon, pinIcon, placeIcon, plusIcon, tabletIcon } from "./icons";
 import { rowTags, snippetField } from "./rowView";
+import { bookViewFields } from "./bookView";
 import { createMenuGroup, placeMenu, type MenuView } from "./rowMenu";
 import SAMPLE_CSV from "./sample/sample-books.csv?raw";
-import { setupCopyMenu } from "./copyMenu";
+import { makeCopyBox, setupCopyMenu } from "./copyMenu";
 import "./styles.css";
 import "./appearance";
 import { enhanceAllSelects } from "./select";
@@ -1301,6 +1302,13 @@ function setDuplicateWarning(show: boolean) {
   $("book-save").textContent = t(show ? "action.saveAnyway" : "action.save");
 }
 
+/** The title is the only required field; its message shows after leaving it empty or trying to save. */
+function setTitleError(show: boolean) {
+  if (show) $("f-title").setAttribute("aria-invalid", "true");
+  else $("f-title").removeAttribute("aria-invalid");
+  $("f-title-error").textContent = show ? t("form.titleRequired") : "";
+}
+
 // ---- place picker in the book dialog: floor, bookcase, cell (+ a note) for the book's first copy ----
 
 const LAST_PLACE_KEY = "mybooksort.lastPlace";
@@ -1383,43 +1391,53 @@ async function savePlace(book: Book) {
   }
 }
 
-/** View mode: the same form, read-only, with the floor plan underneath. "Edit" switches the dialog to edit mode. */
+/** View mode: a read-only detail view of the book, with the floor plan. "Edit" switches the dialog to the form,
+ *  which stays filled underneath (hidden) the whole time. */
 let viewing = false;
+
+/** A copy box named "Copy: <label>"; its text span gets the id `<id>-text`. */
+function viewCopyBox(id: string, value: string, labelKey: string): HTMLElement {
+  return makeCopyBox(value, `${t("copy.button")}: ${t(labelKey)}`, `${id}-text`);
+}
+
+/** Shows a value in a copy box, or nothing (null = hide the row). */
+function fillViewValue(id: string, value: string | null, labelKey: string, rowId?: string) {
+  if (rowId) $(rowId).hidden = value === null;
+  $(id).replaceChildren(value === null ? "" : viewCopyBox(id, value, labelKey));
+}
+
+function renderBookView(book: Book) {
+  const v = bookViewFields(book);
+  const format = $("bv-format");
+  format.hidden = !v.formatKey;
+  format.textContent = v.formatKey ? t(v.formatKey) : "";
+  $("book-dialog-title").replaceChildren(viewCopyBox("bv-title", v.title, "form.title"));
+  if (v.author === null) $("bv-author").replaceChildren(h("span", { class: "bv-unknown" }, t("author.unknown")));
+  else fillViewValue("bv-author", v.author, "form.author");
+  fillViewValue("bv-publisher", v.publisher, "form.publisher", "bv-publisher-row");
+  fillViewValue("bv-desc", v.description, "form.description", "bv-desc-row");
+  $("bv-tags-row").hidden = v.tags.length === 0;
+  $("bv-tags").replaceChildren(...v.tags.map((tag) => h("span", { class: "chip" }, `#${tag}`)));
+  const where = $("f-where");
+  where.hidden = !renderWhere(where, book);
+  $("bv-where-row").hidden = where.hidden;
+}
 
 function setViewing(on: boolean) {
   viewing = on;
   const dlg = $<HTMLDialogElement>("book-dialog");
   dlg.classList.toggle("viewing", on);
-  for (const id of ["f-title", "f-author", "f-publisher"]) $<HTMLInputElement>(id).readOnly = on;
-  $<HTMLTextAreaElement>("f-desc").readOnly = on;
-  $<HTMLSelectElement>("f-format").disabled = on;
-  $("f-tags").classList.toggle("readonly", on);
-  const heading = $("book-dialog-title");
-  if (on) {
-    // "Book info: " then the title in a code-like box; tapping the title copies it
-    const [before, after = ""] = t("dialog.viewTitle", { title: "\u0001" }).split("\u0001");
-    const name = h("span", { class: "title-code", "data-copy": editing!.title, "data-instant": "1" }, editing!.title);
-    heading.replaceChildren(before, name, after);
-  } else heading.textContent = t(editing ? "dialog.edit" : "dialog.add");
-  $<HTMLInputElement>("f-title").closest("label")!.hidden = on; // the heading already shows the title
+  // in view mode the heading holds a copy box named "Copy: Title"; name the dialog by the title text itself
+  dlg.setAttribute("aria-labelledby", on ? "bv-title-text" : "book-dialog-title");
+  $("book-view").hidden = !on;
+  $("book-fields").hidden = on;
   if (on) {
     setDuplicateWarning(false);
-    $("f-place").hidden = true;
-    $("f-copies").hidden = true;
-    $("f-place-empty").hidden = true;
-    const book = editing!;
-    // empty optional fields add nothing to a read-only view
-    $<HTMLInputElement>("f-author").closest("label")!.hidden = !book.author;
-    $<HTMLInputElement>("f-publisher").closest("label")!.hidden = !book.publisher;
-    $<HTMLTextAreaElement>("f-desc").closest("label")!.hidden = !book.description;
-    $<HTMLSelectElement>("f-format").closest("label")!.hidden = !book.format;
-    $("f-tags").closest(".field")!.toggleAttribute("hidden", book.tags.length === 0);
-    const where = $("f-where");
-    where.hidden = !renderWhere(where, book);
+    renderBookView(editing!);
   } else {
-    for (const id of ["f-author", "f-publisher", "f-desc", "f-format"]) $(id).closest("label")!.hidden = false;
-    $("f-tags").closest(".field")!.removeAttribute("hidden");
+    $("bv-format").hidden = true;
     $("f-where").hidden = true;
+    $("book-dialog-title").textContent = t(editing ? "dialog.edit" : "dialog.add");
     fillPlace(editing ? state.copies.get(editing.uid) : undefined);
   }
   $("book-save").textContent = t(on ? "action.edit" : duplicateAcknowledged ? "action.saveAnyway" : "action.save");
@@ -1442,6 +1460,7 @@ function openBookDialog(book?: Book, view = false) {
   for (const b of state.books) b.tags.forEach((tag) => !isHiddenTag(tag) && all.add(tag));
   [...all].sort(collator.compare).forEach((tag) => options.append(h("option", { value: tag })));
   setDuplicateWarning(false);
+  setTitleError(false);
   setViewing(view && !!book);
   const dlg = $<HTMLDialogElement>("book-dialog");
   const body = dlg.querySelector<HTMLElement>(".dialog-body")!;
@@ -1467,8 +1486,6 @@ async function submitBook(e: Event) {
     $<HTMLInputElement>("f-title").focus();
     return;
   }
-  const form = $<HTMLFormElement>("book-form");
-  if (!form.reportValidity()) return;
   const input: BookInput = {
     title: $<HTMLInputElement>("f-title").value,
     author: $<HTMLInputElement>("f-author").value,
@@ -1478,7 +1495,9 @@ async function submitBook(e: Event) {
     format: $<HTMLSelectElement>("f-format").value,
   };
   if (!input.title.trim()) {
-    form.reportValidity();
+    // our own message instead of the browser bubble (the form is novalidate), for the button and Enter alike
+    setTitleError(true);
+    $<HTMLInputElement>("f-title").focus();
     return;
   }
   const key = dupKey(input.title, input.author);
@@ -2042,6 +2061,15 @@ function wire() {
       if (duplicateAcknowledged) setDuplicateWarning(false);
     });
   }
+  const titleInput = $<HTMLInputElement>("f-title");
+  titleInput.addEventListener("blur", (e) => {
+    // not when the window loses focus or the dialog is being cancelled
+    if (!document.hasFocus() || (e as FocusEvent).relatedTarget === $("book-cancel")) return;
+    if (!viewing && $<HTMLDialogElement>("book-dialog").open && !titleInput.value.trim()) setTitleError(true);
+  });
+  titleInput.addEventListener("input", () => {
+    if (titleInput.value.trim()) setTitleError(false);
+  });
 
   // Close the drawer first so the window gives focus back to the menu button, not to a hidden drawer button.
   const openHelp = () => {
@@ -2182,14 +2210,13 @@ function wire() {
     host: $("book-dialog").querySelector<HTMLElement>(".dialog-body")!,
     active: () => viewing,
     resolve: (target) => {
+      // only values marked with data-copy; tags and the format have no copy button.
+      // Copy boxes copy on their own and must never get the pop-up "Copy" button.
+      if (target.closest(".copy-box")) return null;
       const marked = target.closest<HTMLElement>("[data-copy]");
-      if (marked?.dataset.copy) return { text: marked.dataset.copy, anchor: marked, instant: !!marked.dataset.instant };
-      // tags and the format have no copy button
-      const field = target.closest<HTMLElement>(".field");
-      if (!field || field.closest("#f-where") || field.id === "f-tags" || field.querySelector("#f-tags, #f-format")) return null;
-      const ctl = field.querySelector<HTMLInputElement | HTMLTextAreaElement>("input, textarea");
-      return ctl ? { text: ctl.value, anchor: ctl } : null;
+      return marked?.dataset.copy ? { text: marked.dataset.copy, anchor: marked, instant: !!marked.dataset.instant } : null;
     },
+    status: $("bv-copy-status"),
   });
   renderWhere = setupWhere({
     t,

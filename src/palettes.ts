@@ -38,6 +38,7 @@ export const PALETTE_VARS = [
   "--chip",
   "--shadow",
   "--warn",
+  "--warn-bg",
   "--toast-bg",
   "--toast-text",
   "--toast-action",

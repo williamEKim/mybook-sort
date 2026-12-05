@@ -1,6 +1,9 @@
-// Read-only book view: tapping a value shows a small "Copy" button inside the same box, at its side (tapping the box
-// again hides it). The button copies that one value
-// (a tag copies only itself). Nothing is shown while text is selected, so selecting and copying by hand keeps working.
+// Read-only book view. The main values (title, author, publisher, description) are copy boxes: a tap, click,
+// Enter or Space on the box copies it at once, with a check icon and a short "Copied" note. Other marked text
+// (the place lines) still shows a small "Copy" button at its side on tap (tapping again hides it); a copy box
+// never shows that button. Nothing is copied while text is selected, so selecting and copying by hand keeps working.
+
+import { alertIcon, checkIcon, copyIcon } from "./icons";
 
 export interface CopyMenuDeps {
   t(key: string): string;
@@ -9,27 +12,89 @@ export interface CopyMenuDeps {
   /** The text a tapped element stands for, or null when it has none. Only asked while `active()`. */
   resolve(target: HTMLElement): { text: string; anchor: HTMLElement; instant?: boolean } | null;
   active(): boolean;
+  /** Polite live region that reads out the result of a copy-box copy. */
+  status: HTMLElement;
 }
 
-export async function copyText(text: string): Promise<boolean> {
+export interface CopyEnv {
+  clipboard?: { writeText(text: string): Promise<void> } | null;
+  /** Synchronous copy (execCommand); true when it worked. */
+  fallback(text: string): boolean;
+}
+
+/**
+ * Clipboard API first. Without it (plain http on a LAN address is not a secure context, so `navigator.clipboard`
+ * is missing) the fallback runs synchronously, still inside the user's tap, which Safari requires.
+ */
+export function copyTextWith(text: string, env: CopyEnv): Promise<boolean> {
+  const clipboard = env.clipboard;
+  if (!clipboard || typeof clipboard.writeText !== "function") return Promise.resolve(env.fallback(text));
+  let pending: Promise<void>;
   try {
-    await navigator.clipboard.writeText(text);
-    return true;
+    pending = clipboard.writeText(text);
   } catch {
-    try {
-      const ta = document.createElement("textarea");
-      ta.value = text;
-      ta.style.position = "fixed";
-      ta.style.opacity = "0";
-      document.body.append(ta);
-      ta.select();
-      const ok = document.execCommand("copy");
-      ta.remove();
-      return ok;
-    } catch {
-      return false;
-    }
+    return Promise.resolve(env.fallback(text));
   }
+  return pending.then(
+    () => true,
+    () => env.fallback(text),
+  );
+}
+
+/**
+ * The old way: select a temporary textarea and run the copy command. The textarea goes into `container`, which must
+ * be inside an open modal dialog when there is one: everything outside a modal dialog is inert and cannot be selected.
+ * iOS needs it readonly (no keyboard), 16px (no zoom) and setSelectionRange (select() alone selects nothing).
+ */
+export function execCopy(text: string, container: HTMLElement): boolean {
+  const back = document.activeElement as HTMLElement | null;
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  ta.readOnly = true;
+  ta.tabIndex = -1;
+  ta.setAttribute("aria-hidden", "true");
+  ta.style.cssText = "position:fixed;top:0;left:-9999px;font-size:16px;opacity:0;";
+  container.append(ta);
+  try {
+    ta.focus({ preventScroll: true });
+    ta.select();
+    ta.setSelectionRange(0, text.length);
+    return document.execCommand("copy");
+  } catch {
+    return false;
+  } finally {
+    ta.remove();
+    back?.focus?.({ preventScroll: true });
+  }
+}
+
+export function copyText(text: string, container: HTMLElement = document.body): Promise<boolean> {
+  return copyTextWith(text, { clipboard: navigator.clipboard, fallback: (s) => execCopy(s, container) });
+}
+
+/** A click right after dragging over the box's text is a selection, not a copy request. */
+export function selectionBlocksCopy(selectedText: string, insideBox: boolean): boolean {
+  return insideBox && selectedText.length > 0;
+}
+
+/** A copy box: the value, then a small copy icon at the right. `name` is its accessible name ("Copy: Author"). */
+export function makeCopyBox(text: string, name: string, textId: string): HTMLElement {
+  const box = document.createElement("div");
+  box.className = "copy-box";
+  box.setAttribute("role", "button");
+  box.tabIndex = 0;
+  box.dataset.copy = text;
+  box.setAttribute("aria-label", name);
+  box.setAttribute("aria-describedby", textId);
+  const value = document.createElement("span");
+  value.className = "copy-box-text";
+  value.id = textId;
+  value.textContent = text;
+  const icon = document.createElement("span");
+  icon.className = "copy-box-ico";
+  icon.append(copyIcon());
+  box.append(value, icon);
+  return box;
 }
 
 function hasSelection(target: HTMLElement): boolean {
@@ -62,19 +127,61 @@ export function setupCopyMenu(deps: CopyMenuDeps): { hide(): void } {
     true,
   );
 
+  const boxTimers = new WeakMap<HTMLElement, number>();
+  const setBoxIcon = (box: HTMLElement, icon: SVGSVGElement) => box.querySelector(".copy-box-ico")?.replaceChildren(icon);
+
+  // Runs inside the tap or key press (no timer before copyText), so the synchronous fallback still counts as the
+  // user's gesture.
+  const copyBox = async (box: HTMLElement) => {
+    hide();
+    const ok = await copyText(box.dataset.copy ?? "", host);
+    const message = t(ok ? "copy.done" : "copy.failed");
+    window.clearTimeout(boxTimers.get(box));
+    setBoxIcon(box, ok ? checkIcon() : alertIcon());
+    box.dataset.done = message;
+    box.classList.toggle("copy-ok", ok);
+    box.classList.toggle("copy-fail", !ok);
+    // clear first so the same message is read again on a second copy
+    deps.status.textContent = "";
+    requestAnimationFrame(() => (deps.status.textContent = message));
+    boxTimers.set(
+      box,
+      window.setTimeout(() => {
+        box.classList.remove("copy-ok", "copy-fail");
+        setBoxIcon(box, copyIcon());
+      }, 1500),
+    );
+  };
+
+  host.addEventListener("keydown", (e) => {
+    const box = (e.target as HTMLElement).closest<HTMLElement>(".copy-box");
+    if (!box || !deps.active() || (e.key !== "Enter" && e.key !== " ") || e.repeat) return;
+    e.preventDefault(); // Space would scroll the dialog
+    void copyBox(box);
+  });
+
   host.addEventListener("click", (e) => {
     if (!deps.active()) return;
     const target = e.target as HTMLElement;
     if (pop?.contains(target)) return;
+    // A copy box copies by itself and never gets the "Copy" button below.
+    const box = target.closest<HTMLElement>(".copy-box");
+    if (box) {
+      const sel = window.getSelection();
+      const inside = !!sel && !sel.isCollapsed && (box.contains(sel.anchorNode) || box.contains(sel.focusNode));
+      if (!selectionBlocksCopy(sel?.toString() ?? "", inside)) void copyBox(box);
+      else hide();
+      return;
+    }
     // give a selection started by this tap a moment to settle, then decide
     window.setTimeout(async () => {
       if (hasSelection(target)) return hide();
       const hit = deps.resolve(target);
-      if (!hit || !hit.text) return hide();
+      if (!hit || !hit.text || hit.anchor.closest(".copy-box")) return hide();
       if (hit.instant) {
         // copies at once (no button, so nothing around it moves); the box flashes "Copied"
         hide();
-        const ok = await copyText(hit.text);
+        const ok = await copyText(hit.text, host);
         hit.anchor.dataset.done = t(ok ? "copy.done" : "copy.failed");
         hit.anchor.classList.add("copied");
         window.setTimeout(() => hit.anchor.classList.remove("copied"), 1000);
@@ -90,7 +197,7 @@ export function setupCopyMenu(deps: CopyMenuDeps): { hide(): void } {
       button.addEventListener("click", async (ev) => {
         ev.preventDefault();
         ev.stopPropagation();
-        const ok = await copyText(hit.text);
+        const ok = await copyText(hit.text, host);
         button.textContent = t(ok ? "copy.done" : "copy.failed");
         window.clearTimeout(timer);
         timer = window.setTimeout(hide, 900);

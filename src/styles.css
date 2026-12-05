@@ -165,7 +165,7 @@ input[type="checkbox"]:disabled { opacity: 0.5; cursor: default; }
 .banner { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-3); margin: var(--sp-2) var(--sp-4) 0; padding: var(--sp-2) var(--sp-3); border-radius: var(--r-md); border: 1px solid var(--border); }
 .banner[hidden] { display: none; }
 .banner.info { background: color-mix(in srgb, var(--accent) 24%, var(--panel)); }
-.banner.warn { background: color-mix(in srgb, var(--warn) 18%, var(--panel)); }
+.banner.warn { background: var(--warn-bg); }
 .banner-actions { display: flex; gap: var(--sp-2); white-space: nowrap; }
 
 /* active tag filters under the title row; the x removes the word from the search */
@@ -304,12 +304,17 @@ h1 { font-family: var(--font-display); font-size: var(--fs-display); }
 .dialog-body section { margin-bottom: var(--sp-4); }
 .dialog-body h3 { margin: 0 0 var(--sp-2); font-size: var(--fs-md); color: var(--muted); font-weight: 600; }
 .dialog-actions { display: flex; justify-content: flex-end; gap: var(--sp-2); padding: var(--sp-3) var(--sp-5) var(--sp-4); }
+/* a secondary action (not close/cancel) sits at the left of the footer; the closing pair stays at the right */
+.dialog-actions .aux { margin-right: auto; }
 .field { display: block; margin-bottom: var(--sp-3); }
 .field > span { display: block; margin-bottom: var(--sp-1); font-size: var(--fs-md); font-weight: 600; }
-.field > span em { font-weight: 400; }
-.inline-warning { margin: calc(-1 * var(--sp-1)) 0 var(--sp-3); padding: var(--sp-2) var(--sp-3); border-radius: var(--r-md); font-size: var(--fs-md); background: color-mix(in srgb, var(--warn) 18%, var(--panel)); }
+/* A field followed by a message slot: the slot keeps one line free, so showing a message moves nothing. */
+.field.has-msg { margin-bottom: var(--sp-1); }
+.field-msg { min-height: calc(1.5em + 0.4rem); margin: 0 0 var(--sp-2); font-size: var(--fs-sm); line-height: 1.5; }
+.field-error { color: var(--danger); padding: 0.2rem 0; }
+.inline-warning { display: inline-block; padding: 0.2rem var(--sp-2); border-radius: var(--r-sm); color: var(--warn); background: var(--warn-bg); }
 .inline-warning[hidden] { display: none; }
-input:user-invalid { border-color: var(--danger); }
+input:user-invalid, input[aria-invalid="true"] { border-color: var(--danger); }
 .hint { color: var(--muted); font-size: var(--fs-md); margin: 0 0 var(--sp-2); }
 .import-options { display: grid; gap: var(--sp-2); margin-top: var(--sp-4); }
 .import-options .choice { display: grid; gap: var(--sp-1); text-align: left; padding: var(--sp-3) var(--sp-4); height: auto; }
@@ -542,15 +547,27 @@ button.place { display: block; border: 0; background: transparent; padding: 0.1r
 
 /* read-only book view */
 .card.viewable { cursor: pointer; }
-.tag-input.readonly input { display: none; }
-.tag-input.readonly .chip button { display: none; }
-#book-dialog.viewing .field input, #book-dialog.viewing textarea { cursor: default; }
-#f-where { margin: 0 0 var(--sp-4); }
 #book-dialog .dialog-body { position: relative; }
 #book-dialog.viewing #book-dialog-title { overflow-wrap: anywhere; cursor: default; }
-.title-code { position: relative; display: inline; padding: 0.08em 0.5em; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--field); box-decoration-break: clone; -webkit-box-decoration-break: clone; cursor: pointer; }
-.title-code.copied { background: var(--toast-bg); color: var(--toast-text); border-color: var(--toast-bg); }
-.title-code.copied::after { content: attr(data-done); position: absolute; left: 0; top: calc(100% + var(--sp-1)); z-index: 4; padding: 0.1rem var(--sp-2); border-radius: var(--r-sm); background: var(--toast-bg); color: var(--toast-text); font-size: 0.8rem; font-weight: 600; white-space: nowrap; box-shadow: var(--shadow); pointer-events: none; }
+.bv-format { margin: 0 0 var(--sp-1); color: var(--muted); font-size: var(--fs-sm); }
+.book-view { display: grid; gap: var(--sp-4); margin: 0 0 var(--sp-4); }
+.bv-row dt { margin-bottom: var(--sp-1); color: var(--muted); font-size: var(--fs-sm); font-weight: 600; }
+.bv-row dd { margin: 0; overflow-wrap: anywhere; }
+.bv-unknown { color: var(--muted); }
+.bv-tags { display: flex; flex-wrap: wrap; gap: var(--sp-1); }
+.bv-desc { white-space: pre-wrap; }
+/* copy box: the whole box copies on tap/click/Enter/Space; text stays selectable (long press on iOS, drag on desktop) */
+.copy-box { position: relative; display: flex; align-items: flex-start; gap: var(--sp-2); min-height: var(--hit); padding: var(--sp-2) var(--sp-3); background: var(--field); border: 1px solid var(--border); border-radius: var(--r-md); cursor: pointer; -webkit-user-select: text; user-select: text; }
+.copy-box:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.copy-box-text { flex: 1; min-width: 0; align-self: center; overflow-wrap: anywhere; }
+.copy-box-ico { flex: none; display: inline-flex; align-items: center; height: 1.5em; color: var(--muted); }
+.copy-box-ico .ico { width: 1rem; height: 1rem; }
+.copy-box.copy-ok .copy-box-ico { color: var(--text); }
+.copy-box.copy-fail .copy-box-ico { color: var(--danger); }
+/* result note just below the box's right edge: floats, so nothing moves */
+.copy-box.copy-ok::after, .copy-box.copy-fail::after { content: attr(data-done); position: absolute; right: 0; top: calc(100% + var(--sp-1)); z-index: 4; padding: 0.1rem var(--sp-2); border-radius: var(--r-sm); font-family: var(--font-body); font-size: 0.8rem; font-weight: 600; white-space: nowrap; box-shadow: var(--shadow); pointer-events: none; }
+.copy-box.copy-ok::after { background: var(--toast-bg); color: var(--toast-text); }
+.copy-box.copy-fail::after { background: var(--danger-bg); color: var(--danger); }
 .copy-pop { padding: 0.15rem var(--sp-3); background: var(--toast-bg); color: var(--toast-text); border: 0; border-radius: var(--r-sm); font-weight: 600; white-space: nowrap; font-size: 0.85rem; }
 .copy-over { position: absolute; right: 0.45rem; z-index: 2; }
 .copy-inline { display: inline-block; margin-left: var(--sp-1); vertical-align: baseline; }
@@ -580,7 +597,7 @@ button.place { display: block; border: 0; background: transparent; padding: 0.1r
 .settings-banner .msg-ico .ico { width: 0.9rem; height: 0.9rem; }
 .settings-banner.error { background: var(--danger); color: var(--toast-text); }
 .settings-banner.error .msg-ico { background: var(--toast-text); color: var(--danger); }
-.field[hidden], fieldset[hidden], #f-where[hidden] { display: none; }
+.field[hidden], fieldset[hidden], #f-where[hidden], .book-view[hidden], .bv-row[hidden], .bv-format[hidden] { display: none; }
 
 /* librarian mode: copy rows in the book dialog */
 .copies-field .copy-row { border: 1px solid var(--border); border-radius: var(--r-lg); padding: var(--sp-2); margin-bottom: var(--sp-2); display: grid; gap: var(--sp-2); }
