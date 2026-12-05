@@ -45,6 +45,8 @@ Everything under "Proposed" is a draft direction, not permission to build. Only 
 - scripts/check-web-build.mjs에 sw.js 프리캐시에 woff2가 있는지 확인하는 항목 추가
 - .gitignore에 assets/fonts-src/ 추가 (원본 폰트 실수 커밋 방지)
 - CLAUDE.md에 "계획과 질문은 한국어로, 코드·경로·명령은 원문 그대로" 한 줄 추가
+- docs/web-deploy.md에 `release` Environment 승인 단계와 CI 대기 순서 추가 (README와 일치시키기)
+- README "Releasing"에 Cargo.lock 확인 단계 추가, bump 스크립트의 `git push --tags` 안내를 `git push origin vX.Y.Z`로 정리
 
 ## Rules for this file
 

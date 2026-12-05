@@ -17,3 +17,6 @@ dist-web/
 # Claude Code: personal files that must never be committed
 .claude/settings.local.json
 CLAUDE.local.md
+
+# font OG file
+assets/fonts-src

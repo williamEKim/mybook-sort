@@ -6,20 +6,20 @@ Replace `X.Y.Z` with the new version. Release notes go in `docs/release-notes-vX
 
 ## Before the release
 
-- [ ] `main` is up to date and every change for this release is merged.
-- [ ] The `ci` workflow is green on the latest `main` commit (jobs `frontend`, `core`, `shell`, `android`).
+- [x] `main` is up to date and every change for this release is merged.
+- [x] The `ci` workflow is green on the latest `main` commit (jobs `frontend`, `core`, `shell`, `android`).
 - [ ] `git status` is clean (no stray or untracked files that belong in the release).
-- [ ] Local checks pass:
-  - [ ] `npm run typecheck`
-  - [ ] `npm test`
-  - [ ] `cargo test -p mybooksort-core`
-  - [ ] `npm run build`
-  - [ ] `npm run build:web`, then `node scripts/check-web-build.mjs`
-- [ ] `npm run check-version` passes (package.json, src-tauri/tauri.conf.json, src-tauri/Cargo.toml agree).
-- [ ] Bundle size: look at the `npm run build:web` output and `dist-web/` for an unexpected jump. The repository has no size limit or script for this; it is a manual look.
-- [ ] Offline: on the Vercel preview of the release commit, add a record, switch to airplane mode and reopen
+- [x] Local checks pass:
+  - [x] `npm run typecheck`
+  - [x] `npm test`
+  - [x] `cargo test -p mybooksort-core`
+  - [x] `npm run build`
+  - [x] `npm run build:web`, then `node scripts/check-web-build.mjs`
+- [x] `npm run check-version` passes (package.json, src-tauri/tauri.conf.json, src-tauri/Cargo.toml agree).
+- [x] Bundle size: look at the `npm run build:web` output and `dist-web/` for an unexpected jump. The repository has no size limit or script for this; it is a manual look.
+- [x] Offline: on the Vercel preview of the release commit, add a record, switch to airplane mode and reopen
       (the iPhone steps in [docs/web-deploy.md](web-deploy.md#checking-a-deployment-on-an-iphone)).
-- [ ] Release notes `docs/release-notes-vX.Y.Z.md` are written and reviewed.
+- [x] Release notes `docs/release-notes-vX.Y.Z.md` are written and reviewed.
 
 ## Release (Will only)
 
