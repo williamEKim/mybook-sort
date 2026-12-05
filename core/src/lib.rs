@@ -1077,6 +1077,37 @@ mod tests {
         }
     }
 
+    /// The sample books the empty library offers (src/sample/sample-books.csv) go through this import
+    /// in the desktop/Android app; src/library.ts is tested against the same expected records.
+    #[test]
+    fn sample_books_match_expected_records() {
+        let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../");
+        let csv = std::fs::read_to_string(format!("{root}src/sample/sample-books.csv")).unwrap();
+        let exp: serde_json::Value =
+            serde_json::from_str(&std::fs::read_to_string(format!("{root}tests/fixtures/sample-books.expected.json")).unwrap()).unwrap();
+        let db = Db::open_in_memory().unwrap();
+        let summary = db.import_csv(&csv, ImportMode::Skip).unwrap();
+        assert_eq!(summary.added as u64, exp["added"].as_u64().unwrap());
+        assert_eq!(summary.skipped as u64, exp["skipped"].as_u64().unwrap());
+        let mut got: Vec<serde_json::Value> = db
+            .list(false)
+            .unwrap()
+            .iter()
+            .map(|b| {
+                serde_json::json!({
+                    "title": b.title, "author": b.author, "publisher": b.publisher,
+                    "tags": b.tags, "description": b.description, "format": b.format,
+                })
+            })
+            .collect();
+        let key = |v: &serde_json::Value| v["title"].as_str().unwrap().to_string();
+        got.sort_by_key(key);
+        let mut want = exp["books"].as_array().unwrap().clone();
+        want.sort_by_key(key);
+        assert_eq!(got, want);
+        assert_eq!(db.import_csv(&csv, ImportMode::Skip).unwrap().added, 0);
+    }
+
     #[test]
     fn shared_fixture_without_title_and_author_columns_is_rejected() {
         let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../tests/fixtures/");

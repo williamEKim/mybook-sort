@@ -82,6 +82,31 @@ describe("shared CSV fixtures (also run by the Rust core tests)", () => {
   });
 });
 
+describe("sample books (src/sample/sample-books.csv, also run by the Rust core tests)", () => {
+  const sample = readFileSync(new URL("../src/sample/sample-books.csv", import.meta.url), "utf8");
+  const exp = expected("sample-books.expected.json");
+
+  it("imports to the expected records", () => {
+    const plan = planImport(sample, [], "skip");
+    expect(plan.adds.length).toBe(exp.added);
+    expect(plan.ignored).toBe(exp.skipped);
+    expect([...plan.adds].sort(byTitle)).toEqual(exp.books);
+  });
+  it("tags every book 'sample' and covers every format and both languages", () => {
+    const { adds } = planImport(sample, [], "skip");
+    expect(adds.every((b) => b.tags.includes("sample"))).toBe(true);
+    expect(new Set(adds.map((b) => b.format))).toEqual(new Set(["physical", "ebook", "edoc"]));
+    expect(adds.some((b) => /[가-힣]/.test(b.title))).toBe(true);
+    expect(adds.some((b) => /^[A-Za-z]/.test(b.title))).toBe(true);
+    expect(adds.some((b) => b.tags.some((x) => x.startsWith("loc:")))).toBe(false);
+  });
+  it("adds nothing when imported a second time", async () => {
+    const api = freshApi();
+    expect((await api.importCsvText(sample, "skip")).added).toBe(exp.added);
+    expect(await api.importCsvText(sample, "skip")).toEqual({ added: 0, updated: 0, unchanged: 0, skipped: exp.added });
+  });
+});
+
 describe("import modes (shared fixtures import-update.*)", () => {
   type Fields = Pick<Book, "title" | "author" | "publisher" | "tags" | "description" | "format">;
   const exp = JSON.parse(fixture("import-update.expected.json")) as {

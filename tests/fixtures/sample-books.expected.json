@@ -1,0 +1,12 @@
+{
+  "added": 6,
+  "skipped": 0,
+  "books": [
+    { "title": "Attention Is All You Need", "author": "Ashish Vaswani", "publisher": "", "tags": ["sample", "paper", "ml"], "description": "The paper that introduced the Transformer.", "format": "edoc" },
+    { "title": "Meditations", "author": "Marcus Aurelius", "publisher": "Penguin Classics", "tags": ["sample", "philosophy", "status:pinned"], "description": "Personal notes on Stoic philosophy.", "format": "physical" },
+    { "title": "The Pragmatic Programmer", "author": "David Thomas", "publisher": "Addison-Wesley", "tags": ["sample", "programming"], "description": "Practical advice for working programmers.", "format": "ebook" },
+    { "title": "이사 체크리스트", "author": "", "publisher": "", "tags": ["sample", "문서"], "description": "이사 전에 챙길 일을 적어 둔 문서.", "format": "edoc" },
+    { "title": "채식주의자", "author": "한강", "publisher": "창비", "tags": ["sample", "소설"], "description": "세 편의 이야기로 이어지는 연작 소설.", "format": "physical" },
+    { "title": "코스모스", "author": "칼 세이건", "publisher": "사이언스북스", "tags": ["sample", "과학"], "description": "우주와 과학의 역사를 다룬 교양서.", "format": "ebook" }
+  ]
+}
