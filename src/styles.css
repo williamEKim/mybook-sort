@@ -321,8 +321,8 @@ h1 { font-family: var(--font-display); font-size: var(--fs-display); }
   background:
     linear-gradient(var(--raised) 30%, transparent) top / 100% 2rem no-repeat local,
     linear-gradient(transparent, var(--raised) 70%) bottom / 100% 2rem no-repeat local,
-    radial-gradient(farthest-side at 50% 0, var(--backdrop), transparent) top / 100% 0.6rem no-repeat scroll,
-    radial-gradient(farthest-side at 50% 100%, var(--backdrop), transparent) bottom / 100% 0.6rem no-repeat scroll;
+    radial-gradient(farthest-side at 50% 0, color-mix(in srgb, var(--backdrop) 50%, transparent), transparent) top / 100% 0.3rem no-repeat scroll,
+    radial-gradient(farthest-side at 50% 100%, color-mix(in srgb, var(--backdrop) 50%, transparent), transparent) bottom / 100% 0.3rem no-repeat scroll;
   background-color: var(--raised);
 }
 .dialog-actions { display: flex; justify-content: flex-end; gap: var(--sp-2); padding: var(--sp-3) var(--sp-5) var(--sp-4); }
