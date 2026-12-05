@@ -252,3 +252,5 @@ Code signing (Apple Developer ID and notarization for macOS, a signing service f
 ## License
 
 MIT
+
+The UI font is a subset of [Pretendard](https://github.com/orioncactus/pretendard) by Kil Hyung-jin, under the SIL Open Font License 1.1 (see `NOTICE`).

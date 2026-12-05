@@ -1,0 +1,12 @@
+mybooksort
+Copyright (c) 2026 williamEKim. Licensed under the MIT License (see LICENSE).
+
+This product includes third-party software:
+
+Pretendard (UI font)
+  Copyright (c) 2021, Kil Hyung-jin, with Reserved Font Name 'Pretendard'.
+  Source: https://github.com/orioncactus/pretendard
+  License: SIL Open Font License, Version 1.1
+  Shipped as a subset (weights 400-700, Latin, KS X 1001 Hangul and the characters the UI uses),
+  made with scripts/make-font-subset.sh: src/fonts/PretendardSubset.woff2.
+  License text: src/fonts/LICENSE-Pretendard.txt, included in builds as /fonts/LICENSE-Pretendard.txt.
