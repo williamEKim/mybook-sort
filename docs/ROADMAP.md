@@ -5,7 +5,7 @@ Everything under "Proposed" is a draft direction, not permission to build. Only 
 
 ## Approved now
 
-0.7.0-C1: 빈 상태 개선, 샘플 데이터 가져오기
+0.7.0-B2: 튜토리얼 다이얼로그 레이아웃 (닫기를 우측 상단 ✕로, 하단은 이전/다음 둘만, 체크박스는 버튼 줄 위로, 체크박스 모양 수정) + 책 보기 다이얼로그 하단의 파란 포커스 선 제거
 0.7.0-C2: UI 폰트를 Pretendard(자체 호스팅)로 통일
 (C2는 C1 머지 후 별도 브랜치. 스크린샷, README, 공지는 Will이 직접 함)
 
