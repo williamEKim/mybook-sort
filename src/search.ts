@@ -462,3 +462,21 @@ export function placeSnippet(places: readonly string[], locs: readonly string[])
   }
   return null;
 }
+
+/**
+ * The place a card shows for a `loc:` search: the first copy whose search text (both languages, see placeSearchText)
+ * matched, written as the list's place line in the current language. Only matches inside that display text are
+ * highlighted; a match only in the hidden other-language alias shows the display text plain. Copies with no place in
+ * the layout have nothing to show and are skipped.
+ */
+export function placeDisplaySnippet(
+  places: readonly { search: string; display: string | null }[],
+  locs: readonly string[],
+): { text: string; ranges: Range[] } | null {
+  if (!locs.length) return null;
+  for (const p of places) {
+    if (!p.display || !placeSnippet([p.search], locs)) continue;
+    return { text: p.display, ranges: placeSnippet([p.display], locs)?.ranges ?? [] };
+  }
+  return null;
+}
