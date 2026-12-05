@@ -52,6 +52,16 @@ describe("coverGenre by keyword", () => {
     expect(coverGenre(book([], "The Art of War"))?.name).toBe("art");
   });
 
+  it("checks ai keywords before programming ones", () => {
+    expect(coverIcon(book([], "Deep Learning with Python"))).toBe("cover-network");
+  });
+
+  it("does not read design as art", () => {
+    expect(coverIcon(book([], "Domain-Driven Design", "Eric Evans"))).toBe(DEFAULT_COVER_ICON);
+    expect(coverIcon(book(["programming"], "Domain-Driven Design", "Eric Evans"))).toBe("cover-code");
+    expect(coverIcon(book(["programming"], "Deep Learning with Python"))).toBe("cover-code");
+  });
+
   it("gives the default icon when nothing matches", () => {
     expect(coverGenre(book(["sample"], "Untitled"))).toBeNull();
     expect(coverIcon(book(["sample"], "Untitled"))).toBe(DEFAULT_COVER_ICON);
@@ -89,6 +99,10 @@ describe("coverIcon pick", () => {
 
 describe("coverGenres.json", () => {
   const allIcons = COVER_GENRES.flatMap((g) => g.icons);
+
+  it("has the 22 genres of docs/design.md 5", () => {
+    expect(COVER_GENRES.length).toBe(22);
+  });
 
   it("points only at symbols that exist in the sprite", () => {
     expect(spriteIds.length).toBe(33);

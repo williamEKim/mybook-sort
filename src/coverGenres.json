@@ -43,16 +43,16 @@
       "keywords": ["수학", "mathematics", "math", "통계학", "statistics"]
     },
     {
-      "name": "programming",
-      "icons": ["cover-code"],
-      "tags": ["프로그래밍", "컴퓨터", "개발", "코딩", "programming", "computer", "computers", "coding", "software", "it"],
-      "keywords": ["프로그래밍", "코딩", "알고리즘", "파이썬", "자바스크립트", "programming", "programmer", "programmers", "coding", "algorithms", "python", "javascript", "software"]
-    },
-    {
       "name": "ai",
       "icons": ["cover-network"],
       "tags": ["ai", "ml", "인공지능", "머신러닝", "딥러닝", "machinelearning", "deeplearning"],
       "keywords": ["인공지능", "머신러닝", "딥러닝", "ai", "machine learning", "deep learning", "neural"]
+    },
+    {
+      "name": "programming",
+      "icons": ["cover-code"],
+      "tags": ["프로그래밍", "컴퓨터", "개발", "코딩", "programming", "computer", "computers", "coding", "software", "it"],
+      "keywords": ["프로그래밍", "코딩", "알고리즘", "파이썬", "자바스크립트", "programming", "programmer", "programmers", "coding", "algorithms", "python", "javascript", "software"]
     },
     {
       "name": "paper",
@@ -70,7 +70,7 @@
       "name": "politics",
       "icons": ["cover-scale", "cover-speech"],
       "tags": ["정치", "사회", "법", "법학", "politics", "society", "law", "sociology", "사회학"],
-      "keywords": ["정치", "사회학", "민주주의", "정의", "politics", "democracy", "justice", "sociology"]
+      "keywords": ["정치", "사회학", "민주주의", "politics", "democracy", "justice", "sociology"]
     },
     {
       "name": "economics",
@@ -88,7 +88,7 @@
       "name": "art",
       "icons": ["cover-palette"],
       "tags": ["예술", "미술", "디자인", "art", "arts", "design", "drawing", "그림"],
-      "keywords": ["예술", "미술", "디자인", "art", "design", "drawing", "painting"]
+      "keywords": ["예술", "미술", "art", "drawing", "painting"]
     },
     {
       "name": "music",
