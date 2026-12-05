@@ -5,7 +5,7 @@ Everything under "Proposed" is a draft direction, not permission to build. Only 
 
 ## Approved now
 
-0.8.1-A0: 폴리시 3가지(포커스 링을 얇고 부드럽게 + 포인터 동작 뒤 프로그램 포커스에서는 링 숨김, 스크롤 그림자 축소, 설정 아코디언 마지막 행 아래 선과 섹션 간격 정리). 기존 id, data-act, 동작, 색 토큰 값은 유지한다.
+0.8.1-A: 그리드 보기(목록/그리드 전환, 기본값 그리드, 선택 기억), 생성형 표지(6색 해시, 제목·저자 타이포그래피, 전자문서 문서 카드), 그리드의 ⋮ 메뉴·고정 섹션·선택 모드 (docs/design.md 4.2절, 9절 2번). 표지 아이콘과 종이 질감은 이 단계가 아니다. 기존 id, data-act, 동작은 유지한다.
 
 ## Proposed (not approved)
 
@@ -21,8 +21,8 @@ Design reference: `docs/design.md` (values there win over any mockup description
 
 ### 0.8.1 grid view and generated covers (single release with 0.8.0)
 Release plan: no separate 0.8.0 tag. Everything in 0.8.0 (A-C2) and 0.8.1 ships as one release, version bumped from 0.7.0 straight to 0.8.1 (Will checks that `npm run bump` accepts an explicit version). For urgent fixes before that, branch a hotfix from `v0.7.0`. Before releasing: device pass (iPhone PWA, Android APK, desktop app, light/dark, backup/restore, selection mode, toast).
-- A0. Polish: softer focus ring (no ring for script-moved focus after pointer use), smaller scroll shadows, settings accordion bottom line and section spacing. **Approved now.**
-- A. Grid view (list/grid toggle, default grid, remembered), generated covers (six pastel pairs by book-id hash, title/author typography, document-style card for e-docs), pinned section, ⋮ menu and selection mode in the grid, search snippet only for hidden-field matches.
+- A0. Polish: softer focus ring (no ring for script-moved focus after pointer use), smaller scroll shadows, settings accordion bottom line and section spacing. Done.
+- A. **Approved now.** Grid view (list/grid toggle, default grid, remembered), generated covers (six pastel pairs by book-id hash, title/author typography, document-style card for e-docs), pinned section, ⋮ menu and selection mode in the grid, search snippet only for hidden-field matches.
 - B. Cover icons: sprite from `assets/cover-icons.svg` (PWA precache), tag → icon mapping JSON with aliases, title/author keyword fallback, hash pick when a genre has several icons.
 - C (small, before release). Re-evaluate the cover color pairs against plum. The paper-grain texture (docs/design.md 2.4) is deferred until after the release.
 
