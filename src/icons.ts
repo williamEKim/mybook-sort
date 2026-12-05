@@ -35,6 +35,13 @@ export const importIcon = () => line("ico-import", "M12 4V15M7 10L12 15L17 10", 
 /** Open book, for the empty library. */
 export const bookIcon = () => line("ico-book", "M12 7C10.5 5.5 8 5 4 5V18C8 18 10.5 18.5 12 20C13.5 18.5 16 18 20 18V5C16 5 13.5 5.5 12 7Z", "M12 7V20");
 
+/** Tablet, for an e-book row. */
+export const tabletIcon = () => line("ico-tablet", "M7 3H17A2 2 0 0 1 19 5V19A2 2 0 0 1 17 21H7A2 2 0 0 1 5 19V5A2 2 0 0 1 7 3Z", "M11 18H13");
+/** Page with a folded corner, for an e-document row. */
+export const docIcon = () => line("ico-doc", "M14 3H7A2 2 0 0 0 5 5V19A2 2 0 0 0 7 21H17A2 2 0 0 0 19 19V8Z", "M14 3V8H19", "M9 13H15M9 17H15");
+/** Vertical "more" dots; a thicker stroke so the dots read at icon size. */
+export const moreIcon = () => make("ico-more", [{ ...LINE, "stroke-width": "3", d: "M12 5H12.01M12 12H12.01M12 19H12.01" }]);
+
 /** Bookmark: solid when the book is pinned, outline when it is not. */
 export function pinIcon(filled: boolean): SVGSVGElement {
   const d = "M7 3H17V21L12 17L7 21Z";

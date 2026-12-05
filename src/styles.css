@@ -127,7 +127,6 @@ input[type="checkbox"]:disabled { opacity: 0.5; cursor: default; }
 .pin-btn.pinned { opacity: 1; border-color: var(--sel); background: var(--sel); }
 .pin-section { margin: 0 0 var(--sp-3); border: 1px solid var(--accent); border-radius: var(--r-lg); padding: var(--sp-1) var(--sp-2) var(--sp-2); background: color-mix(in srgb, var(--accent) 12%, transparent); }
 .pin-section > summary { cursor: pointer; font-weight: 600; padding: var(--sp-1) 0; }
-.pin-section > .card { margin-top: var(--sp-2); }
 .pv-book.pinned, .cb-book.pinned { background: var(--accent); color: var(--accent-text); border-color: var(--accent); font-weight: 600; }
 .author.unknown { color: var(--muted); font-style: italic; }
 .search-wrap { flex: 1; display: flex; align-items: center; gap: var(--sp-2); min-width: 0; }
@@ -150,7 +149,8 @@ input[type="checkbox"]:disabled { opacity: 0.5; cursor: default; }
 .topbar #btn-add { margin-left: auto; }
 /* title row: page title and count on the left, format, sort and Select on the right */
 .toolbar { display: flex; flex-wrap: wrap; gap: var(--sp-3) var(--sp-4); align-items: center; padding: var(--sp-4) var(--sp-4) var(--sp-1); }
-.page-head { display: flex; align-items: baseline; gap: var(--sp-2); min-width: 0; margin-right: auto; }
+/* min-height keeps the title row as tall when the Places tab hides the controls beside it */
+.page-head { display: flex; flex-wrap: wrap; align-items: baseline; align-content: center; gap: var(--sp-2); min-width: 0; min-height: var(--ctl-md); margin-right: auto; }
 .page-head h1 { margin: 0; line-height: 1.2; font-weight: 600; }
 .page-head .count { font-size: var(--fs-base); }
 .count { color: var(--muted); font-weight: 400; font-size: var(--fs-md); }
@@ -169,11 +169,17 @@ input[type="checkbox"]:disabled { opacity: 0.5; cursor: default; }
 .banner-actions { display: flex; gap: var(--sp-2); white-space: nowrap; }
 
 /* active tag filters under the title row; the x removes the word from the search */
-.active-tags { display: flex; flex-wrap: wrap; gap: var(--sp-2); padding: var(--sp-2) var(--sp-4) 0; }
+/* row gap 12px: each chip's touch area reaches 6px above and below, so wrapped rows never overlap */
+.active-tags { display: flex; flex-wrap: wrap; gap: var(--sp-3) var(--sp-2); padding: var(--sp-2) var(--sp-4) 0; }
 .active-tags[hidden] { display: none; }
-.active-tag { gap: var(--sp-1); border: 0; background: var(--sel); color: var(--sel-text); font-weight: 600; padding: var(--sp-1) var(--sp-2) var(--sp-1) var(--sp-3); }
+/* 32px tall chip; ::before widens the tap area to 44px (--hit) without making the chip bigger */
+.active-tag {
+  position: relative; gap: var(--sp-2); height: var(--ctl-sm); min-height: var(--ctl-sm); padding: 0 var(--sp-1) 0 var(--sp-3);
+  border: 0; border-radius: var(--r-pill); background: var(--sel); color: var(--sel-text); font-weight: 600; font-size: var(--fs-md);
+}
+.active-tag::before { content: ""; position: absolute; inset: calc((var(--ctl-sm) - var(--hit)) / 2) 0; }
 .active-tag:hover:not(:disabled) { background: color-mix(in srgb, var(--sel) 85%, var(--sel-text)); }
-.active-tag .ico { width: 1em; height: 1em; }
+.active-tag .ico { width: 1.4rem; height: 1.4rem; padding: 0.2rem; border-radius: var(--r-pill); background: color-mix(in srgb, var(--sel-text) 14%, transparent); }
 
 /* left panel (docs/design.md section 3): logo, views, tags (the only part that scrolls), settings at the bottom right */
 .sidepanel {
@@ -223,22 +229,50 @@ input[type="checkbox"]:disabled { opacity: 0.5; cursor: default; }
 /* list */
 #main { flex: 1; overflow-y: auto; padding: var(--sp-2) var(--sp-4) var(--sp-6); }
 .status { color: var(--muted); font-size: var(--fs-md); padding: var(--sp-2) 2px; min-height: 1.9em; }
-.list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 32rem), 1fr)); gap: var(--sp-3); align-items: start; }
-.card {
-  display: grid; grid-template-columns: 1fr auto; gap: var(--sp-3); padding: var(--sp-3) var(--sp-4);
-  background: var(--panel); border: 1px solid var(--border); border-radius: var(--r-lg); box-shadow: var(--shadow);
-  transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease);
-}
-.card h3 { margin: 0; font-size: var(--fs-lg); line-height: 1.35; overflow-wrap: anywhere; }
-.meta { color: var(--muted); display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-3); align-items: center; margin-top: 0.0667rem; }
 .badge { font-size: var(--fs-xs); padding: 1px var(--sp-2); border-radius: var(--r-pill); border: 1px solid var(--border); color: var(--muted); }
 .chips { display: flex; flex-wrap: wrap; gap: var(--sp-1); margin-top: var(--sp-2); }
 .chip { display: inline-flex; align-items: center; gap: 0.1333rem; background: var(--chip); border-radius: var(--r-pill); padding: 1px var(--sp-3); font-size: var(--fs-sm); }
-.desc { margin: var(--sp-2) 0 0; color: var(--text); opacity: 0.88; display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; white-space: pre-line; overflow-wrap: anywhere; }
-.matched { margin-top: var(--sp-2); font-size: var(--fs-xs); color: var(--muted); }
-.card-actions { display: flex; flex-direction: column; gap: var(--sp-2); opacity: 0; transition: opacity var(--dur-fast) var(--ease); }
-.card:hover .card-actions, .card:focus-within .card-actions { opacity: 1; }
-@media (hover: none) { .card-actions { opacity: 1; } }
+/* List view (docs/design.md section 4): one column of rows on one panel. The Places view reuses #list and keeps its own layout. */
+.list { display: grid; gap: var(--sp-3); }
+.list:not(.places-view) { display: flex; flex-direction: column; gap: 0; background: var(--panel); border: 1px solid var(--border); border-radius: var(--r-lg); box-shadow: var(--shadow); overflow: clip; }
+.list:not(.places-view):empty { display: none; }
+.list > .pin-section { margin: 0; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; padding: var(--sp-1) 0 0; }
+.pin-section > summary { padding-left: var(--sp-4); padding-right: var(--sp-4); }
+/* row: [format icon] [title · author / place / tags / snippet] [⋮]; in selection mode [checkbox] [icon] [text] */
+.card.row {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--sp-3);
+  min-height: var(--hit); padding: var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-4);
+  transition: background-color var(--dur-fast) var(--ease);
+}
+.card.row + .card.row, .pin-section > summary + .card.row { border-top: 1px solid var(--border); }
+.card.row.selectable { grid-template-columns: auto auto minmax(0, 1fr); padding-right: var(--sp-4); cursor: pointer; }
+@media (hover: hover) { .card.row:hover { background: var(--field); } }
+.card.row:focus-within { background: var(--field); }
+.card.row.selected, .card.row.selected:hover { background: var(--sel); color: var(--sel-text); }
+.card.row.selected .author, .card.row.selected .row-fmt, .card.row.selected button.place, .card.row.selected .row-snippet { color: inherit; }
+.row-fmt { display: inline-grid; place-items: center; width: 1.6rem; color: var(--muted); }
+.row-fmt .ico { width: 1.3rem; height: 1.3rem; }
+.row-line { display: flex; align-items: baseline; gap: var(--sp-2); min-width: 0; }
+.row-title { margin: 0; font-size: var(--fs-base); font-weight: 600; line-height: 1.4; min-width: 0; flex: 0 1 auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* the author gives way first, down to a few characters, so the title stays readable */
+.row-line .author { flex: 0 100 auto; min-width: 3em; color: var(--muted); font-size: var(--fs-md); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card .chips { flex-wrap: nowrap; overflow: hidden; margin-top: var(--sp-1); }
+.card .chips .chip { flex: none; white-space: nowrap; }
+.chip-more { color: var(--muted); }
+.row-snippet { margin: var(--sp-1) 0 0; font-size: var(--fs-sm); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row-snippet-label { font-weight: 600; margin-right: var(--sp-2); }
+.row-snippet .chip { margin-right: var(--sp-1); }
+.row-end { display: flex; align-self: center; }
+.row-more { width: var(--hit); min-width: var(--hit); height: var(--hit); padding: 0; display: inline-grid; place-items: center; color: var(--muted); }
+.row-more:hover:not(:disabled), .row-more[aria-expanded="true"] { background: var(--chip); color: var(--text); }
+.row-more .ico { width: 1.3rem; height: 1.3rem; }
+/* the ⋮ menu: fixed so the list never clips it; placed by src/rowMenu.ts placeMenu */
+.row-menu { position: fixed; z-index: 60; display: grid; min-width: 10rem; padding: var(--sp-1); background: var(--raised); color: var(--text); border: 1px solid var(--border); border-radius: var(--r-lg); box-shadow: var(--shadow); }
+.row-menu[hidden] { display: none; }
+.row-menu .row-menu-item { display: flex; align-items: center; min-height: var(--hit); padding: 0 var(--sp-3); border: 0; border-radius: var(--r-sm); background: transparent; color: var(--text); text-align: left; white-space: nowrap; }
+.row-menu .row-menu-item:hover:not(:disabled), .row-menu .row-menu-item:focus-visible { background: var(--field); }
+.row-menu .row-menu-item:focus-visible { outline-offset: -2px; }
+.row-menu .row-menu-item.danger { color: var(--danger); }
 mark { background: var(--mark); color: var(--accent-text); border-radius: var(--r-xs); padding: 0 1px; }
 .more-wrap { text-align: center; margin-top: var(--sp-3); }
 .more-wrap button[hidden] { display: none; }
@@ -370,9 +404,22 @@ code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
   .selbar { flex-direction: row; align-items: center; gap: var(--sp-4); }
   .selbar-row:first-child { flex: 1; }
 }
-.card.selectable { grid-template-columns: auto minmax(0, 1fr); align-items: start; cursor: pointer; }
-.card.selectable.selected { border-color: var(--sel-text); background: var(--sel); }
-.card .sel-box { margin-top: 0.15rem; }
+/* selection checkboxes are tonal like the selected row (design section 1), not the accent the dialogs' checkboxes use */
+input.sel-box:checked, #sel-all:checked, #sel-all:indeterminate { background: var(--sel-text); border-color: var(--sel-text); }
+input.sel-box:checked::after, #sel-all:checked::after { border-color: var(--sel); }
+#sel-all:indeterminate::after { border-top-color: var(--sel); }
+/* Below the drawer breakpoint the actions become a bar at the bottom of the screen (design section 9-4).
+   CSS only: the DOM stays as it is, so Tab reaches these buttons before the search box. */
+:root { --selbar-h: calc(var(--hit) + 2 * var(--sp-2)); }
+@media (max-width: 1023px) {
+  .selbar-actions {
+    position: fixed; z-index: 30; left: 0; right: 0; bottom: 0; flex-wrap: nowrap; gap: var(--sp-2);
+    padding: var(--sp-2) calc(var(--sp-3) + var(--inset-right)) calc(var(--sp-2) + var(--inset-bottom)) calc(var(--sp-3) + var(--inset-left));
+    background: var(--raised); color: var(--text); border-top: 1px solid var(--border); box-shadow: var(--shadow);
+  }
+  .selbar-actions button { flex: 1; min-height: var(--hit); }
+  #app.selecting #main { padding-bottom: calc(var(--selbar-h) + var(--inset-bottom) + var(--sp-3)); }
+}
 
 /* ---- narrow screens (phones) ---- */
 @media (max-width: 640px) {
@@ -392,8 +439,8 @@ code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
   .chips::-webkit-scrollbar { display: none; }
   .chips .chip { flex: none; white-space: nowrap; }
   #main { padding: var(--sp-2) calc(var(--sp-3) + var(--inset-right)) calc(var(--sp-5) + var(--inset-bottom)) calc(var(--sp-3) + var(--inset-left)); }
-  .card { grid-template-columns: minmax(0, 1fr); gap: var(--sp-2); }
-  .card.selectable { grid-template-columns: auto minmax(0, 1fr); gap: var(--sp-3); }
+  .card.row { padding-left: var(--sp-3); gap: var(--sp-2); }
+  .card.row.selectable { padding-right: var(--sp-3); }
   .selbar { padding: calc(var(--sp-2) + var(--inset-top) + var(--top-extra, 0px)) calc(var(--sp-3) + var(--inset-right)) var(--sp-2) calc(var(--sp-3) + var(--inset-left)); }
   .selbar-actions button { flex: 1; }
   /* "Select" sits on the title row; the filters get full-width rows below it */
@@ -404,7 +451,6 @@ code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
   /* the selection bar sits above the search bar and takes the status-bar inset while it is shown */
   #app.selecting .topbar { padding-top: var(--sp-2); }
   .card > * { min-width: 0; }
-  .card-actions { flex-direction: row; justify-content: flex-end; opacity: 1; }
   .toast { top: calc(var(--sp-2) + var(--inset-top) + var(--top-extra, 0px)); max-width: calc(100vw - 2 * var(--sp-3) - var(--inset-left) - var(--inset-right)); justify-content: space-between; }
 
   /* full-screen sheets, except the small confirmation and import-choice boxes */
@@ -473,7 +519,8 @@ button.linklike { border: 0; background: transparent; padding: 0; text-align: le
 .pv-book.pv-dragging { opacity: 0.35; }
 .pv-ghost { position: fixed; z-index: 1000; pointer-events: none; transform: translate(-50%, -120%); box-shadow: var(--shadow); background: var(--panel); touch-action: none; }
 body.pv-drag-on { user-select: none; -webkit-user-select: none; cursor: grabbing; }
-.card .places { display: grid; justify-items: start; gap: 0.1rem; margin-top: var(--sp-1); }
+.card .places { display: grid; justify-items: start; gap: 0.1rem; margin-top: var(--sp-1); min-width: 0; }
+.card .places .place { margin-top: 0; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 button.place { display: block; border: 0; background: transparent; padding: 0.1rem 0; text-align: left; font-size: var(--fs-md); color: var(--muted); cursor: pointer; text-decoration: none; }
 
 /* "Where is it" window */
