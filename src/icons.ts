@@ -32,6 +32,8 @@ export const checkIcon = () => line("ico-check", "M5 12.5L9.5 17L19 7");
 export const alertIcon = () => line("ico-alert", "M12 6V13.5M12 18H12.01");
 export const searchIcon = () => line("ico-search", "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14Z", "M20 20L16 16");
 export const importIcon = () => line("ico-import", "M12 4V15M7 10L12 15L17 10", "M5 20H19");
+/** Open book, for the empty library. */
+export const bookIcon = () => line("ico-book", "M12 7C10.5 5.5 8 5 4 5V18C8 18 10.5 18.5 12 20C13.5 18.5 16 18 20 18V5C16 5 13.5 5.5 12 7Z", "M12 7V20");
 
 /** Bookmark: solid when the book is pinned, outline when it is not. */
 export function pinIcon(filled: boolean): SVGSVGElement {

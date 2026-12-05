@@ -5,9 +5,9 @@ Everything under "Proposed" is a draft direction, not permission to build. Only 
 
 ## Approved now
 
-0.7.0-B: 튜토리얼 팝업 (1-4단계, "다음에도 보기" 체크박스, 도움말 항목에서 열기, 텍스트+아이콘만)
-0.7.0-C: 빈 상태 개선, 샘플 데이터 가져오기 (B 끝난 뒤에 진행)
-(스크린샷, README, 베타 공지는 Will이 직접 함. 만들지 말 것)
+0.7.0-C1: 빈 상태 개선, 샘플 데이터 가져오기
+0.7.0-C2: UI 폰트를 Pretendard(자체 호스팅)로 통일
+(C2는 C1 머지 후 별도 브랜치. 스크린샷, README, 공지는 Will이 직접 함)
 
 ## Proposed (not approved)
 

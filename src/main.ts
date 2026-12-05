@@ -1,4 +1,5 @@
-import { alertIcon, checkIcon, closeIcon, pinIcon, placeIcon } from "./icons";
+import { alertIcon, bookIcon, checkIcon, closeIcon, importIcon, pinIcon, placeIcon, plusIcon } from "./icons";
+import SAMPLE_CSV from "./sample/sample-books.csv?raw";
 import { setupCopyMenu } from "./copyMenu";
 import "./styles.css";
 import "./appearance";
@@ -320,6 +321,11 @@ function render() {
 
   const empty = $("empty");
   empty.hidden = hits.length > 0;
+  // The icon and the ways to start are only for an empty library, not for an empty Trash or a search without matches.
+  const startHere = !hits.length && !inTrash && !list.length;
+  $("empty-icon").hidden = !startHere;
+  $("empty-actions").hidden = !startHere;
+  $("empty-note").hidden = !startHere;
   if (!hits.length) {
     if (inTrash) {
       $("empty-title").textContent = t("empty.trash");
@@ -1061,6 +1067,21 @@ async function importCsvFlow(text: string): Promise<void> {
       ? t("settings.imported", { added: sum.added, skipped: sum.skipped })
       : t("settings.importedUpdate", { added: sum.added, updated: sum.updated, unchanged: sum.unchanged, skipped: sum.skipped });
   setSettingsMessage(loc.placed + loc.left > 0 ? `${base} ${t("settings.importedLoc", { placed: loc.placed, left: loc.left })}` : base);
+}
+
+/** Adds the sample books through the ordinary CSV import, so they are stored exactly like an imported file. */
+async function importSample(): Promise<void> {
+  const btn = $<HTMLButtonElement>("empty-sample");
+  btn.disabled = true;
+  try {
+    const sum = await api.importCsvText(SAMPLE_CSV, "skip");
+    await reload();
+    toast(t("toast.sampleAdded", { n: sum.added }));
+  } catch (err) {
+    toast(t("toast.error", { error: errorText(err) }));
+  } finally {
+    btn.disabled = false;
+  }
 }
 
 /** Asks how to apply a full backup. Replace needs a second, explicit confirmation. */
@@ -1833,6 +1854,11 @@ function wire() {
   $("sel-delete").addEventListener("click", () => void selectionDelete());
 
   $("btn-add").addEventListener("click", () => openBookDialog());
+  $("empty-icon").append(bookIcon());
+  $("empty-add").prepend(plusIcon(), " ");
+  $("empty-add").addEventListener("click", () => openBookDialog());
+  $("empty-sample").prepend(importIcon(), " ");
+  $("empty-sample").addEventListener("click", () => void importSample());
   $("book-form").addEventListener("submit", (e) => void submitBook(e));
   $("book-cancel").addEventListener("click", () => $<HTMLDialogElement>("book-dialog").close());
   for (const id of ["f-title", "f-author"]) {
