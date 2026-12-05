@@ -303,6 +303,12 @@ input[type="checkbox"]:disabled { opacity: 0.5; cursor: default; }
   position: relative; display: flex; flex-direction: column; aspect-ratio: 2 / 3; padding: var(--sp-3); overflow: hidden;
   border-radius: var(--r-md); background: var(--cv-bg); color: var(--cv-fg); text-align: left;
 }
+/* genre icon (src/coverIcon.ts): cover text colour, centred, 40% of the cover width; fill/stroke stay the symbol's own (the owl is filled) */
+.cover-icon { position: absolute; top: 50%; left: 50%; width: 40%; height: auto; aspect-ratio: 1; transform: translate(-50%, -50%); opacity: 0.82; pointer-events: none; }
+.cover > .cover-title, .cover > .cover-author { position: relative; } /* paint the text above the positioned icon */
+/* the sprite is hidden by size, not display:none (some webviews then skip its symbols); its root svg carries an inline display:none */
+.cover-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+.cover-sprite > svg { display: block !important; }
 .cover.tone-sky { --cv-bg: var(--cover-sky-bg); --cv-fg: var(--cover-sky-fg); }
 .cover.tone-peach { --cv-bg: var(--cover-peach-bg); --cv-fg: var(--cover-peach-fg); }
 .cover.tone-sage { --cv-bg: var(--cover-sage-bg); --cv-fg: var(--cover-sage-fg); }

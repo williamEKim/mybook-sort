@@ -5,6 +5,8 @@ import { bookViewFields } from "./bookView";
 import { createMenuGroup, placeMenu, type MenuView } from "./rowMenu";
 import { loadViewMode, saveViewMode } from "./viewMode";
 import { coverTone } from "./cover";
+import { coverIcon } from "./coverIcon";
+import COVER_SPRITE from "../assets/cover-icons.svg?raw";
 import SAMPLE_CSV from "./sample/sample-books.csv?raw";
 import { copyText, makeCopyBox, setupCopyMenu } from "./copyMenu";
 import "./styles.css";
@@ -925,7 +927,33 @@ function rowMenuEnd(b: Book, inTrash: boolean): HTMLElement {
 function renderCover(b: Book): HTMLElement {
   if (b.format === "edoc") return h("div", { class: "cover doc", "aria-hidden": "true" }, docIcon(), h("span", { class: "cover-title" }, b.title));
   const tone = coverTone(b.uid, `${b.title}\u0000${b.author}`);
-  return h("div", { class: `cover tone-${tone}`, "aria-hidden": "true" }, h("span", { class: "cover-title" }, b.title), h("span", { class: "cover-author" }, b.author || t("author.unknown")));
+  return h("div", { class: `cover tone-${tone}`, "aria-hidden": "true" }, coverIconSvg(coverIcon(b)), h("span", { class: "cover-title" }, b.title), h("span", { class: "cover-author" }, b.author || t("author.unknown")));
+}
+
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+/** A `<use>` of one sprite symbol; colour comes from the cover text colour, the symbol's own fill/stroke are left alone. */
+function coverIconSvg(id: string): SVGSVGElement {
+  const svg = document.createElementNS(SVG_NS, "svg");
+  svg.setAttribute("class", "cover-icon");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("focusable", "false");
+  const use = document.createElementNS(SVG_NS, "use");
+  use.setAttribute("href", `#${id}`);
+  svg.append(use);
+  return svg;
+}
+
+/**
+ * Puts the cover icon sprite (assets/cover-icons.svg, unchanged) into the page once, so `<use href="#cover-…">` works
+ * offline and in every webview without fetching. The box is 0×0 instead of display:none, which some WebKit and
+ * Android webviews do not resolve `<use>` into (see .cover-sprite in styles.css).
+ */
+function installCoverSprite(): void {
+  const box = h("div", { class: "cover-sprite", "aria-hidden": "true" });
+  box.innerHTML = COVER_SPRITE;
+  document.body.prepend(box);
 }
 
 /**
@@ -2452,6 +2480,7 @@ function startBackNav() {
 }
 
 async function main() {
+  installCoverSprite();
   enhanceAllSelects();
   api = await apiPromise;
   rebuildLocalizedUi();
