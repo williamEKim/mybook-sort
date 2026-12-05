@@ -8,10 +8,10 @@
   <body>
     <div id="app">
       <div id="selbar" class="selbar" hidden>
-        <div class="selbar-row">
-          <button type="button" id="sel-done" class="ghost small" data-i18n="select.done"></button>
+        <div class="selbar-row selbar-top">
+          <label class="sel-all"><input type="checkbox" id="sel-all" /><span data-i18n="select.all"></span></label>
           <span id="sel-count" class="sel-count" aria-live="polite"></span>
-          <button type="button" id="sel-all" class="small"></button>
+          <button type="button" id="sel-done" class="primary small" data-i18n="select.done"></button>
         </div>
         <div class="selbar-row selbar-actions">
           <button type="button" id="sel-export" class="small" data-i18n="select.export"></button>

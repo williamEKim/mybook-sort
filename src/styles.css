@@ -262,7 +262,14 @@ code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
 }
 .selbar[hidden] { display: none; }
 .selbar-row { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
-.sel-count { font-weight: 600; flex: 1; min-width: 0; }
+.selbar-top { flex-wrap: nowrap; }
+/* on a narrow screen the labels shrink with an ellipsis instead of wrapping the row */
+.sel-all { display: flex; align-items: center; gap: 0.5rem; flex: 0 1 auto; min-width: 0; cursor: pointer; }
+.sel-all span, .sel-count { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#sel-all { width: 1.25rem; height: 1.25rem; min-height: 0; margin: 0; padding: 0; accent-color: var(--accent); flex: none; cursor: pointer; }
+.sel-count { font-weight: 600; flex: 1; min-width: 0; text-align: center; }
+#sel-done { flex: none; }
+@media (pointer: coarse) { .sel-all { min-height: 2.75rem; } }
 .selbar-actions { justify-content: flex-end; }
 #btn-select { margin-left: auto; }
 @media (min-width: 641px) {
