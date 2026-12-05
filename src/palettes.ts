@@ -25,6 +25,7 @@ export const PALETTE_VARS = [
   "--text",
   "--muted",
   "--border",
+  "--border-strong",
   "--accent",
   "--accent-text",
   "--sel",

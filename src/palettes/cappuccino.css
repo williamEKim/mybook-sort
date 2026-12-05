@@ -11,6 +11,8 @@
   --text: #3a2f28;
   --muted: #6f6055;
   --border: #e3d7c6;
+  /* input and secondary-button edge: 3:1 on bg and surface (docs/design.md 2.2) */
+  --border-strong: #958776;
   --accent: #f1c7af;
   --accent-text: #3a2f28;
   --sel: #dde8d6;
@@ -43,6 +45,7 @@
   --text: #efe8de;
   --muted: #aba195;
   --border: #3b3732;
+  --border-strong: #7c746a;
   --accent: #e9bba2;
   --accent-text: #2a211b;
   --sel: #37433a;

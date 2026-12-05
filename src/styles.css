@@ -41,7 +41,7 @@ button, select, input, textarea { font: inherit; color: inherit; }
 /* Button roles: default = secondary (outlined surface), .primary = the one positive action, .danger = delete,
    .ghost = no frame. Hover/active only tint; the focus ring is always shown for keyboard focus. */
 button {
-  border: 1px solid var(--border); background: var(--panel); border-radius: var(--r-md);
+  border: 1px solid var(--border-strong); background: var(--panel); border-radius: var(--r-md);
   padding: var(--sp-2) var(--sp-4); cursor: pointer;
   transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
 }
@@ -62,7 +62,7 @@ button:disabled { opacity: 0.5; cursor: default; }
 .icon-btn { padding: var(--sp-2) var(--sp-3); line-height: 1; }
 
 input, select, textarea {
-  background: var(--field); border: 1px solid var(--border); border-radius: var(--r-md); padding: var(--sp-2) var(--sp-3); width: 100%;
+  background: var(--field); border: 1px solid var(--border-strong); border-radius: var(--r-md); padding: var(--sp-2) var(--sp-3); width: 100%;
   transition: border-color var(--dur-fast) var(--ease);
 }
 input:hover:not(:disabled):not(:focus), textarea:hover:not(:disabled):not(:focus) { border-color: var(--muted); }
@@ -91,7 +91,7 @@ input[type="checkbox"]:disabled { opacity: 0.5; cursor: default; }
 .dd-native { position: absolute; opacity: 0; pointer-events: none; width: 1px; height: 1px; padding: 0; border: 0; overflow: hidden; }
 .dd-btn {
   width: 100%; display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); text-align: left;
-  padding: var(--sp-2) var(--sp-3); background: var(--field); border: 1px solid var(--border); border-radius: var(--r-md);
+  padding: var(--sp-2) var(--sp-3); background: var(--field); border: 1px solid var(--border-strong); border-radius: var(--r-md);
 }
 .sort .dd-btn { width: auto; padding: var(--sp-1) var(--sp-3); }
 .dd-btn::after {
@@ -259,7 +259,7 @@ input:user-invalid { border-color: var(--danger); }
 .help-table td:first-child { white-space: nowrap; }
 code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
 
-.tag-input { display: flex; flex-wrap: wrap; gap: var(--sp-1); align-items: center; padding: var(--sp-1) var(--sp-2); background: var(--field); border: 1px solid var(--border); border-radius: var(--r-md); }
+.tag-input { display: flex; flex-wrap: wrap; gap: var(--sp-1); align-items: center; padding: var(--sp-1) var(--sp-2); background: var(--field); border: 1px solid var(--border-strong); border-radius: var(--r-md); }
 .tag-input input { flex: 1; min-width: 8rem; border: 0; padding: var(--sp-1) 2px; outline: none; background: transparent; }
 .tag-input .chip button { border: 0; background: transparent; padding: 0 0 0 var(--sp-1); line-height: 1; color: var(--muted); }
 .tag-input .chip button .ico { width: 0.9em; height: 0.9em; vertical-align: -0.1em; }
