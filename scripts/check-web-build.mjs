@@ -34,6 +34,17 @@ if (list) {
   need(files.some((f) => f.startsWith("/assets/") && f.endsWith(".js")), "precache list has no JavaScript bundle");
   for (const f of files) if (f !== "/") need(existsSync(file(f.slice(1))), `precached file does not exist: ${f}`);
   need(!files.includes("/sw.js"), "sw.js must not precache itself");
+
+  // The cover icon sprite is bundled into the JavaScript (src/main.ts imports it ?raw), so offline covers need every
+  // symbol of assets/cover-icons.svg inside a precached script.
+  const symbols = [...readFileSync("assets/cover-icons.svg", "utf8").matchAll(/<symbol id="([^"]+)"/g)].map((m) => m[1]);
+  need(symbols.length > 0, "assets/cover-icons.svg has no <symbol id> (cannot check the sprite)");
+  const scripts = files
+    .filter((f) => f.endsWith(".js") && existsSync(file(f.slice(1))))
+    .map((f) => readFileSync(file(f.slice(1)), "utf8"))
+    .join("\n");
+  const missing = symbols.filter((id) => !new RegExp(`<symbol id=\\\\?["']${id}\\\\?["']`).test(scripts));
+  need(missing.length === 0, `cover icon sprite not precached: missing symbols ${missing.join(", ")}`);
 }
 need(/mybooksort-[0-9a-f]{12}/.test(sw), "sw.js has no content-based cache version");
 
