@@ -5,9 +5,7 @@ Everything under "Proposed" is a draft direction, not permission to build. Only 
 
 ## Approved now
 
-0.8.1-B: 표지 아이콘(스프라이트, 장르 매핑 JSON, 선택 규칙, uid 해시 선택, PWA 프리캐시) (docs/design.md 5절). 종이 질감과 표지 색 조정은 이 항목이 아니다.
-
-0.8.1-D: 서고 배치 편집기 `저장`을 눌렀을 때 결과 피드백이 없는 문제를 고친다. 저장 성공을 알리는 토스트("저장되었습니다")가 모달 대화상자 위에서도 보이게 하고, 실패는 기존 오류 표시를 유지한다. 저장 데이터, id, data-act는 바꾸지 않는다.
+0.8.1-D: 폴리시 2가지. (1) 서고 배치 편집기 `저장`을 눌렀을 때 결과 피드백이 없는 문제를 고친다. 저장 성공 토스트("저장되었습니다")가 모달 대화상자 위에서도 보이게 하고, 실패는 기존 오류 표시를 유지한다. (2) 목록 보기 행에서 형식 아이콘과 ⋮ 버튼이 여러 줄 행의 한가운데에 떠 있는 것을 제목 줄에 맞춘다. 저장 데이터, id, data-act, 색 토큰은 바꾸지 않는다.
 
 ## Proposed (not approved)
 
@@ -24,10 +22,10 @@ Design reference: `docs/design.md` (values there win over any mockup description
 ### 0.8.1 grid view and generated covers (single release with 0.8.0)
 Release plan: no separate 0.8.0 tag. Everything in 0.8.0 (A-C2) and 0.8.1 ships as one release, version bumped from 0.7.0 straight to 0.8.1 (Will checks that `npm run bump` accepts an explicit version). For urgent fixes before that, branch a hotfix from `v0.7.0`. Before releasing: device pass (iPhone PWA, Android APK, desktop app, light/dark, backup/restore, selection mode, toast).
 - A0. Polish: softer focus ring (no ring for script-moved focus after pointer use), smaller scroll shadows, settings accordion bottom line and section spacing. Done.
-- A. Grid view (list/grid toggle, default grid, remembered), generated covers (six pastel pairs by book-id hash, title/author typography, document-style card for e-docs), pinned section, ⋮ menu and selection mode in the grid, search snippet only for hidden-field matches.
-- B. Cover icons: sprite from `assets/cover-icons.svg` (PWA precache), tag → icon mapping JSON with aliases, title/author keyword fallback, hash pick (uid) when a genre has several icons. **Approved now.**
-- C (small, before release, same branch as B, last commit). Re-evaluate the cover color pairs against plum: text/icon contrast already passes; the open point is cover-vs-background separation in light mode (butter 1.13). Values are decided by Will/Claude chat after B is visible, then sent as a short addendum. The paper-grain texture (docs/design.md 2.4) is deferred until after the release.
-- D. Layout editor `저장` feedback (success toast that is visible above the modal dialog). **Approved now.**
+- A. Done. Grid view (list/grid toggle, default grid, remembered), generated covers (six pastel pairs by book-id hash, title/author typography, document-style card for e-docs), pinned section, ⋮ menu and selection mode in the grid, search snippet only for hidden-field matches.
+- B. Done. Cover icons: sprite from `assets/cover-icons.svg` (PWA precache), tag → icon mapping JSON with aliases, title/author keyword fallback, hash pick (uid) when a genre has several icons. Done (22 genres, inline sprite, 3-line cover titles).
+- C (done: checked on desktop and iPhone, light and dark; no color value change). Re-evaluate the cover color pairs against plum: text/icon contrast already passes; the open point is cover-vs-background separation in light mode (butter 1.13). Values are decided by Will/Claude chat after B is visible, then sent as a short addendum. The paper-grain texture (docs/design.md 2.4) is deferred until after the release.
+- D. Polish: layout editor `저장` feedback (success toast visible above the modal dialog) + list row icon/⋮ alignment to the title line. **Approved now.**
 
 ### 0.8.2 data
 - E-doc / e-book storage, reference-first (link/path + metadata; file attach only where storage allows; PWA is limited).
