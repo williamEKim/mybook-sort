@@ -1,0 +1,73 @@
+/* Plum: default palette from docs/design.md section 2 (bg, side, surface, surface2, text, muted, line,
+   border-strong, prim, pin, sel, danger, focus, scrim, shadow). Existing variable names keep their role:
+   --panel/--raised = surface, --field/--chip = surface2, --border = line, --accent = prim, --backdrop = scrim.
+   Not in the doc: --mark (= prim), --toast-* (bg = text, text = surface/bg, action 4.5:1 on toast bg), --warn (kept). */
+:root[data-palette="plum"][data-mode="light"] {
+  --bg: #f6f1ee;
+  --side: #eee7e3;
+  --field: #f1e9e5;
+  --panel: #fffcfa;
+  --raised: #fffcfa;
+  --text: #38302f;
+  --muted: #6d6262;
+  --border: #e4dad5;
+  /* input and secondary-button edge: 3:1 on bg and surface (docs/design.md 2.2) */
+  --border-strong: #948687;
+  --accent: #e2bfc6;
+  --accent-text: #3a2a2e;
+  /* pinned marker only; 3:1 on bg and surface */
+  --pin: #a97783;
+  --sel: #dde8d6;
+  --sel-text: #2f4a32;
+  --danger: #a63f4a;
+  --danger-bg: #f4d8db;
+  --focus: #6d6262;
+  --mark: #e2bfc6;
+  --chip: #f1e9e5;
+  --shadow: 0 1px 2px rgba(56, 48, 47, 0.08), 0 4px 14px rgba(56, 48, 47, 0.06);
+  --warn: #c98f00;
+  --toast-bg: #38302f;
+  --toast-text: #fffcfa;
+  --toast-action: #e2bfc6;
+  --backdrop: rgba(56, 48, 47, 0.35);
+  /* generated cover pairs (background / text and icon), used from 0.8.1 */
+  --cover-sky-bg: #bfd7ea; --cover-sky-fg: #25384a;
+  --cover-peach-bg: #f4cdb8; --cover-peach-fg: #5a3523;
+  --cover-sage-bg: #cfe0c8; --cover-sage-fg: #2d4630;
+  --cover-lavender-bg: #dcd3ee; --cover-lavender-fg: #3e3560;
+  --cover-butter-bg: #f4e4a8; --cover-butter-fg: #5b4b12;
+  --cover-rose-bg: #f0cdd3; --cover-rose-fg: #5e2b36;
+}
+:root[data-palette="plum"][data-mode="dark"] {
+  --bg: #1d1a1f;
+  --side: #242027;
+  --field: #332e39;
+  --panel: #2b2730;
+  --raised: #2b2730;
+  --text: #ede7ee;
+  --muted: #a79dad;
+  --border: #373240;
+  --border-strong: #776e81;
+  --accent: #d2aeb9;
+  --accent-text: #2a1f25;
+  --pin: #d2aeb9;
+  --sel: #394541;
+  --sel-text: #d6e4da;
+  --danger: #f2a6ae;
+  --danger-bg: #4a262e;
+  --focus: #d2aeb9;
+  --mark: #d2aeb9;
+  --chip: #332e39;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+  --warn: #e0a100;
+  --toast-bg: #ede7ee;
+  --toast-text: #1d1a1f;
+  --toast-action: #7a3f4e;
+  --backdrop: rgba(0, 0, 0, 0.55);
+  --cover-sky-bg: #3e566b; --cover-sky-fg: #dce9f5;
+  --cover-peach-bg: #6e4b3c; --cover-peach-fg: #f6dfd1;
+  --cover-sage-bg: #475b49; --cover-sage-fg: #ddebd7;
+  --cover-lavender-bg: #54496f; --cover-lavender-fg: #e6dff5;
+  --cover-butter-bg: #6b5f2e; --cover-butter-fg: #f6ebbf;
+  --cover-rose-bg: #6e4650; --cover-rose-fg: #f6dce1;
+}

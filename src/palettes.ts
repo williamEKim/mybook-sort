@@ -1,5 +1,5 @@
 // Palette registry. To add a palette:
-//   1. copy src/palettes/cappuccino.css to src/palettes/<id>.css and change the values
+//   1. copy src/palettes/plum.css to src/palettes/<id>.css and change the values
 //      (both the light and the dark block; every variable must be defined),
 //   2. add `{ id: "<id>", nameKey: "palette.<id>" }` below,
 //   3. add "palette.<id>" to every file in src/locales/.
@@ -11,9 +11,9 @@ export interface PaletteInfo {
   nameKey: string;
 }
 
-export const DEFAULT_PALETTE = "cappuccino";
+export const DEFAULT_PALETTE = "plum";
 
-export const PALETTES: readonly PaletteInfo[] = [{ id: "cappuccino", nameKey: "palette.cappuccino" }];
+export const PALETTES: readonly PaletteInfo[] = [{ id: "plum", nameKey: "palette.plum" }];
 
 /** Every palette must define these custom properties for both light and dark. */
 export const PALETTE_VARS = [
@@ -28,6 +28,7 @@ export const PALETTE_VARS = [
   "--border-strong",
   "--accent",
   "--accent-text",
+  "--pin",
   "--sel",
   "--sel-text",
   "--danger",

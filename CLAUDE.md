@@ -50,7 +50,7 @@ Code, comments, commit messages and file contents stay in English unless a local
 - Storage formats are a promise to users. Never change the CSV format, the JSON full-backup format or the DB schema without Will's explicit approval. If approved: add a migration and a test that opens old data.
 - Hidden-data tags are stored as ordinary tags and hidden in lists: `loc:<floor>/<bookcase>/<tier>-<cell>` (place hint) and `status:pinned` (pin). Use `isHiddenTag` (`src/pin.ts`) and `src/locTag.ts`. They stay visible in the book edit/view dialog, backups and CSV.
 - Unknown author = blank or `N/A`, stored as `""`, shown as "저자 미상" (`author.unknown`). Duplicate key is title + author.
-- Palette tokens live in `src/palettes/cappuccino.css` (light and dark). Use the CSS variables; do not add raw colours in components. `tests/palettes.test.ts` checks the variable set.
+- Palette tokens live in `src/palettes/plum.css` (light and dark). Use the CSS variables; do not add raw colours in components. `tests/palettes.test.ts` checks the variable set.
 - Web mock storage and IndexedDB are in `src/api.ts` and `src/webdb.ts`. The desktop/APK path goes through Tauri commands into `core/`.
 
 ## 6. UI and CSS gotchas (these have caused bugs before)

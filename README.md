@@ -164,7 +164,7 @@ Settings → Appearance has three choices, saved on this computer:
 
 ### Adding a palette
 
-1. Copy `src/palettes/cappuccino.css` to `src/palettes/<id>.css` and change the values (both the light and the dark block, every variable).
+1. Copy `src/palettes/plum.css` to `src/palettes/<id>.css` and change the values (both the light and the dark block, every variable).
 2. Register it in `src/palettes.ts` and add `"palette.<id>"` to every file in `src/locales/`.
 3. Run `npm test`. It checks that the files, the registry and the translations agree, and that text stays readable (WCAG AA contrast).
 

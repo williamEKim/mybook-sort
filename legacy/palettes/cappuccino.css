@@ -1,4 +1,7 @@
-/* Cappuccino: warm pastel palette from docs/design.md section 2 (bg, side, surface, surface2, text, muted, line,
+/* Legacy "Cappuccino" palette: the default of 0.8.0 A/B1, replaced by plum in 0.8.0 A2. NOT part of the app.
+   To bring it back: move this file to src/palettes/cappuccino.css, register it in src/palettes.ts
+   ({ id: "cappuccino", nameKey: "palette.cappuccino" }) and add "palette.cappuccino" to src/locales/*.json.
+   Cappuccino: warm pastel palette from docs/design.md section 2 (bg, side, surface, surface2, text, muted, line,
    prim, sel, danger, scrim, shadow). Existing variable names keep their role:
    --panel/--raised = surface, --field/--chip = surface2, --border = line, --accent = prim, --backdrop = scrim.
    Not in the doc: --focus (prim is too faint as a ring on light), --mark (= prim), --toast-*, --warn (kept). */
@@ -15,6 +18,8 @@
   --border-strong: #958776;
   --accent: #f1c7af;
   --accent-text: #3a2f28;
+  /* added in 0.8.0 A2: pinned marker, = --text so pins look as before */
+  --pin: #3a2f28;
   --sel: #dde8d6;
   --sel-text: #2f4a32;
   --danger: #a9402f;
@@ -48,6 +53,7 @@
   --border-strong: #7c746a;
   --accent: #e9bba2;
   --accent-text: #2a211b;
+  --pin: #efe8de;
   --sel: #37433a;
   --sel-text: #d8e6d2;
   --danger: #f0a394;
