@@ -2168,6 +2168,8 @@ async function main() {
   rebuildLocalizedUi();
   window.addEventListener("resize", fitSearchPlaceholder);
   void document.fonts?.ready.then(fitSearchPlaceholder);
+  // fonts.ready can settle before a lazily started web-font load; refit when any load finishes.
+  document.fonts?.addEventListener?.("loadingdone", fitSearchPlaceholder);
   wire();
   try {
     state.settings = await api.getSettings();
