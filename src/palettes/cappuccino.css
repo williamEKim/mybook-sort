@@ -1,41 +1,67 @@
-/* Cappuccino. Base colours: sand #D6B588, greige #C6C0B9, mocha #705E46, espresso #422701. */
+/* Cappuccino: warm pastel palette from docs/design.md section 2 (bg, side, surface, surface2, text, muted, line,
+   prim, sel, danger, scrim, shadow). Existing variable names keep their role:
+   --panel/--raised = surface, --field/--chip = surface2, --border = line, --accent = prim, --backdrop = scrim.
+   Not in the doc: --focus (prim is too faint as a ring on light), --mark (= prim), --toast-*, --warn (kept). */
 :root[data-palette="cappuccino"][data-mode="light"] {
-  --bg: #f1ede8;
-  --field: #efe9e1;
-  --panel: #fbf9f6;
-  --raised: #fbf9f6;
-  --text: #422701;
-  --muted: #6b5a45;
-  --border: rgba(66, 39, 1, 0.18);
-  --accent: #705e46;
-  --accent-text: #ffffff;
-  --danger: #a63a28;
-  --mark: #d6b588;
-  --chip: #e8e2da;
-  --shadow: 0 1px 2px rgba(66, 39, 1, 0.08);
+  --bg: #f7f1e7;
+  --side: #efe6d8;
+  --field: #f3eadc;
+  --panel: #fffcf7;
+  --raised: #fffcf7;
+  --text: #3a2f28;
+  --muted: #6f6055;
+  --border: #e3d7c6;
+  --accent: #f1c7af;
+  --accent-text: #3a2f28;
+  --sel: #dde8d6;
+  --sel-text: #2f4a32;
+  --danger: #a9402f;
+  --danger-bg: #f6dad3;
+  --focus: #6f6055;
+  --mark: #f1c7af;
+  --chip: #f3eadc;
+  --shadow: 0 1px 2px rgba(58, 47, 40, 0.08), 0 4px 14px rgba(58, 47, 40, 0.06);
   --warn: #c98f00;
-  --toast-bg: #422701;
-  --toast-text: #fbf9f6;
-  --toast-action: #d6b588;
-  --backdrop: rgba(40, 24, 4, 0.45);
+  --toast-bg: #3a2f28;
+  --toast-text: #fffcf7;
+  --toast-action: #f1c7af;
+  --backdrop: rgba(58, 47, 40, 0.35);
+  /* generated cover pairs (background / text and icon), used from 0.8.1 */
+  --cover-sky-bg: #bfd7ea; --cover-sky-fg: #25384a;
+  --cover-peach-bg: #f4cdb8; --cover-peach-fg: #5a3523;
+  --cover-sage-bg: #cfe0c8; --cover-sage-fg: #2d4630;
+  --cover-lavender-bg: #dcd3ee; --cover-lavender-fg: #3e3560;
+  --cover-butter-bg: #f4e4a8; --cover-butter-fg: #5b4b12;
+  --cover-rose-bg: #f0cdd3; --cover-rose-fg: #5e2b36;
 }
 :root[data-palette="cappuccino"][data-mode="dark"] {
-  --bg: #1f1507;
-  --field: #241a11;
-  --panel: #2b1d0c;
-  --raised: #36260f;
-  --text: #f1e6d6;
-  --muted: #bba98f;
-  --border: rgba(241, 230, 214, 0.14);
-  --accent: #d6b588;
-  --accent-text: #2a1a06;
-  --danger: #ff9a85;
-  --mark: #705e46;
-  --chip: #45321a;
-  --shadow: none;
+  --bg: #1c1a18;
+  --side: #232120;
+  --field: #34302c;
+  --panel: #2b2825;
+  --raised: #2b2825;
+  --text: #efe8de;
+  --muted: #aba195;
+  --border: #3b3732;
+  --accent: #e9bba2;
+  --accent-text: #2a211b;
+  --sel: #37433a;
+  --sel-text: #d8e6d2;
+  --danger: #f0a394;
+  --danger-bg: #4a2a25;
+  --focus: #e9bba2;
+  --mark: #e9bba2;
+  --chip: #34302c;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
   --warn: #e0a100;
-  --toast-bg: #f1e6d6;
-  --toast-text: #2a1a06;
-  --toast-action: #705e46;
-  --backdrop: rgba(10, 6, 0, 0.6);
+  --toast-bg: #efe8de;
+  --toast-text: #1c1a18;
+  --toast-action: #7a3f26;
+  --backdrop: rgba(0, 0, 0, 0.55);
+  --cover-sky-bg: #3e566b; --cover-sky-fg: #dce9f5;
+  --cover-peach-bg: #6e4b3c; --cover-peach-fg: #f6dfd1;
+  --cover-sage-bg: #475b49; --cover-sage-fg: #ddebd7;
+  --cover-lavender-bg: #54496f; --cover-lavender-fg: #e6dff5;
+  --cover-butter-bg: #6b5f2e; --cover-butter-fg: #f6ebbf;
+  --cover-rose-bg: #6e4650; --cover-rose-fg: #f6dce1;
 }

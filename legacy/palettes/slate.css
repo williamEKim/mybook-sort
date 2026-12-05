@@ -11,6 +11,12 @@
   --border: #e1e4ec;
   --accent: #2f5dd1;
   --accent-text: #ffffff;
+  /* added in 0.8.0 so the file still defines every PALETTE_VARS entry */
+  --side: #eceff6;
+  --sel: #e3ebfb;
+  --sel-text: #1d3f99;
+  --danger-bg: #fbe4e1;
+  --focus: #2f5dd1;
   --danger: #c0392b;
   --mark: #ffe27a;
   --chip: #eceff6;
@@ -31,6 +37,11 @@
   --border: #2b3242;
   --accent: #7399ff;
   --accent-text: #0c1222;
+  --side: #161a23;
+  --sel: #22304f;
+  --sel-text: #c9d8ff;
+  --danger-bg: #3a1f1c;
+  --focus: #7399ff;
   --danger: #ff8173;
   --mark: #7a6512;
   --chip: #272e3d;
