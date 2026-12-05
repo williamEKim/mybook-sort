@@ -1,0 +1,167 @@
+[
+  {
+    "id": "cover-owl",
+    "label": "철학 · 올빼미",
+    "style": "filled"
+  },
+  {
+    "id": "cover-bulb",
+    "label": "철학 · 전구",
+    "style": "line"
+  },
+  {
+    "id": "cover-column",
+    "label": "철학 · 기둥",
+    "style": "line"
+  },
+  {
+    "id": "cover-quill",
+    "label": "소설 · 깃펜",
+    "style": "line"
+  },
+  {
+    "id": "cover-inkwell",
+    "label": "문학/시 · 잉크병",
+    "style": "line"
+  },
+  {
+    "id": "cover-flower",
+    "label": "문학/시 · 꽃",
+    "style": "line"
+  },
+  {
+    "id": "cover-teacup",
+    "label": "에세이 · 찻잔",
+    "style": "line"
+  },
+  {
+    "id": "cover-letter",
+    "label": "에세이 · 편지지",
+    "style": "line"
+  },
+  {
+    "id": "cover-flask",
+    "label": "과학 · 플라스크",
+    "style": "line"
+  },
+  {
+    "id": "cover-atom",
+    "label": "과학 · 원자",
+    "style": "line"
+  },
+  {
+    "id": "cover-planet",
+    "label": "우주 · 행성",
+    "style": "line"
+  },
+  {
+    "id": "cover-moon",
+    "label": "우주 · 달",
+    "style": "line"
+  },
+  {
+    "id": "cover-pi",
+    "label": "수학 · 파이",
+    "style": "line"
+  },
+  {
+    "id": "cover-code",
+    "label": "프로그래밍",
+    "style": "line"
+  },
+  {
+    "id": "cover-network",
+    "label": "ML/AI · 노드망",
+    "style": "line"
+  },
+  {
+    "id": "cover-paper",
+    "label": "논문 · 문서+돋보기",
+    "style": "line"
+  },
+  {
+    "id": "cover-scroll",
+    "label": "역사 · 두루마리",
+    "style": "line"
+  },
+  {
+    "id": "cover-scale",
+    "label": "정치/사회 · 저울",
+    "style": "line"
+  },
+  {
+    "id": "cover-speech",
+    "label": "정치/사회 · 말풍선",
+    "style": "line"
+  },
+  {
+    "id": "cover-chart",
+    "label": "경제/경영 · 그래프",
+    "style": "line"
+  },
+  {
+    "id": "cover-head",
+    "label": "심리 · 두상",
+    "style": "line"
+  },
+  {
+    "id": "cover-palette",
+    "label": "예술 · 팔레트",
+    "style": "line"
+  },
+  {
+    "id": "cover-note",
+    "label": "음악 · 음표",
+    "style": "line"
+  },
+  {
+    "id": "cover-cutlery",
+    "label": "요리 · 수저",
+    "style": "line"
+  },
+  {
+    "id": "cover-home",
+    "label": "생활 · 집",
+    "style": "line"
+  },
+  {
+    "id": "cover-compass",
+    "label": "여행 · 나침반",
+    "style": "line"
+  },
+  {
+    "id": "cover-pin",
+    "label": "여행 · 지도 핀",
+    "style": "line"
+  },
+  {
+    "id": "cover-sprout",
+    "label": "자기계발 · 새싹",
+    "style": "line"
+  },
+  {
+    "id": "cover-peak",
+    "label": "자기계발 · 산봉우리",
+    "style": "line"
+  },
+  {
+    "id": "cover-candle",
+    "label": "영성 · 촛불",
+    "style": "line"
+  },
+  {
+    "id": "cover-sparkle",
+    "label": "영성 · 별",
+    "style": "line"
+  },
+  {
+    "id": "cover-checklist",
+    "label": "문서/체크리스트",
+    "style": "line"
+  },
+  {
+    "id": "cover-book",
+    "label": "기본 · 책",
+    "style": "line"
+  }
+]
