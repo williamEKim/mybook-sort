@@ -1,4 +1,4 @@
-import { importIcon, placeIcon, plusIcon, searchIcon } from "./icons";
+import { closeIcon, importIcon, placeIcon, plusIcon, searchIcon } from "./icons";
 import { getShowNextTime, setShowNextTime, TUTORIAL_STEPS } from "./tutorial";
 
 // The getting-started window: four steps of text with one icon each, Back/Next, and "Show this next time".
@@ -41,6 +41,7 @@ export function setupTutorial(t: (key: string, vars?: Record<string, string | nu
       render();
     }
   });
+  el("tutorial-close").append(closeIcon());
   el("tutorial-close").addEventListener("click", () => dlg.close());
   // Every way out (buttons, Esc, the Android back button) ends here.
   dlg.addEventListener("close", () => setShowNextTime(again.checked));

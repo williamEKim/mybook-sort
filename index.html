@@ -259,16 +259,18 @@
 
     <!-- Getting-started tutorial -->
     <dialog id="tutorial-dialog" aria-labelledby="tutorial-name tutorial-heading" aria-describedby="tutorial-text">
-      <div class="dialog-body">
+      <div class="tutorial-head">
         <p class="hint" id="tutorial-name" data-i18n="tutorial.title"></p>
+        <button type="button" class="ghost tutorial-close" id="tutorial-close" data-i18n-aria="action.close"></button>
+      </div>
+      <div class="dialog-body">
         <div class="tutorial-icon" id="tutorial-icon"></div>
         <h2 id="tutorial-heading"></h2>
         <p id="tutorial-text"></p>
         <p class="hint" id="tutorial-count" aria-live="polite"></p>
       </div>
+      <label class="switch-row tutorial-again"><input type="checkbox" id="tutorial-again" /><span data-i18n="tutorial.showNextTime"></span></label>
       <div class="dialog-actions">
-        <label class="switch-row tutorial-again"><input type="checkbox" id="tutorial-again" /><span data-i18n="tutorial.showNextTime"></span></label>
-        <button type="button" id="tutorial-close" data-i18n="action.close"></button>
         <button type="button" id="tutorial-prev" data-i18n="tutorial.prev"></button>
         <button type="button" class="primary" id="tutorial-next"></button>
       </div>
