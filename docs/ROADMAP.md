@@ -5,7 +5,10 @@ Everything under "Proposed" is a draft direction, not permission to build. Only 
 
 ## Approved now
 
-0.7.0: .dialog-body의 100vh를 100dvh로 (src/styles.css, 한 줄)
+0.7.0-A: 디자인 기반 (radius 토큰, alpha 테두리, 다크모드 surface 3단계, 아이콘 체계 통일, 모바일 태그 행 가장자리 fade 마스크)
+0.7.0-B: 튜토리얼 팝업 (1-4단계, "다음에도 보기" 체크박스, 도움말 항목에서 열기, 텍스트+아이콘만)
+0.7.0-C: 빈 상태 개선, 샘플 데이터 가져오기
+(README/설치 페이지 스크린샷, 베타 공지는 Will이 직접 함. 만들지 말 것)
 
 ## Proposed (not approved)
 

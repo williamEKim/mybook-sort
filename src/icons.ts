@@ -16,12 +16,25 @@ function make(cls: string, paths: Record<string, string>[]): SVGSVGElement {
   return svg;
 }
 
+/** The one line style for every outline icon: 24px box, stroke 2, round caps and joins. */
+const LINE = { fill: "none", stroke: "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" };
+
+function line(cls: string, ...ds: string[]): SVGSVGElement {
+  return make(cls, ds.map((d) => ({ ...LINE, d })));
+}
+
+export const plusIcon = () => line("ico-plus", "M12 5V19M5 12H19");
+export const minusIcon = () => line("ico-minus", "M5 12H19");
+export const closeIcon = () => line("ico-close", "M6 6L18 18M18 6L6 18");
+export const arrowUpIcon = () => line("ico-up", "M12 19V5M5 12L12 5L19 12");
+export const arrowDownIcon = () => line("ico-down", "M12 5V19M19 12L12 19L5 12");
+export const checkIcon = () => line("ico-check", "M5 12.5L9.5 17L19 7");
+export const alertIcon = () => line("ico-alert", "M12 6V13.5M12 18H12.01");
+
 /** Bookmark: solid when the book is pinned, outline when it is not. */
 export function pinIcon(filled: boolean): SVGSVGElement {
   const d = "M7 3H17V21L12 17L7 21Z";
-  return make(filled ? "ico-pin ico-pin-on" : "ico-pin", [
-    filled ? { d, fill: "currentColor", stroke: "currentColor", "stroke-width": "1.5", "stroke-linejoin": "round" } : { d, fill: "none", stroke: "currentColor", "stroke-width": "2", "stroke-linejoin": "round" },
-  ]);
+  return make(filled ? "ico-pin ico-pin-on" : "ico-pin", [{ ...LINE, d, fill: filled ? "currentColor" : "none" }]);
 }
 
 /** Map pin (teardrop with a hole), the place marker. */

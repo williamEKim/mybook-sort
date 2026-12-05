@@ -19,6 +19,7 @@ export const PALETTES: readonly PaletteInfo[] = [{ id: "cappuccino", nameKey: "p
 export const PALETTE_VARS = [
   "--bg",
   "--panel",
+  "--raised",
   "--field",
   "--text",
   "--muted",
