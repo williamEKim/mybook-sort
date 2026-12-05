@@ -533,7 +533,7 @@ function renderCaseBlocks(g: PlaceGroup, bookButton: (uid: string, bookcaseUid?:
 function renderCellMenu(caseUid: string, cellId: string, mode: SortMode): HTMLElement {
   const menu = h("div", { class: "cb-menu" });
   const btn = (label: string, attrs: Record<string, string>, pressed?: boolean) => {
-    const b = h("button", { type: "button", class: `small${pressed ? " primary" : ""}`, ...attrs }, label);
+    const b = h("button", { type: "button", class: "small", ...attrs }, label);
     if (pressed !== undefined) b.setAttribute("aria-pressed", String(pressed));
     return b;
   };
@@ -673,7 +673,7 @@ function renderPlanBlock(counts: (readonly [string, number])[]): HTMLElement | n
   const box = pvDetails("plan", true, "pv-floor pv-plan", h("summary", {}, t("pv.plan")));
   if (floors.length > 1) {
     const tabs = h("div", { class: "po-tabs" });
-    for (const f of floors) tabs.append(h("button", { type: "button", class: `small${f.id === floor.id ? " primary" : ""}`, "data-act": "pv-planfloor", "data-floor": f.id, "aria-pressed": String(f.id === floor.id) }, f.name));
+    for (const f of floors) tabs.append(h("button", { type: "button", class: "small", "data-act": "pv-planfloor", "data-floor": f.id, "aria-pressed": String(f.id === floor.id) }, f.name));
     box.append(tabs);
   }
   const svg = drawPlanOverview(floor, new Map(counts), openable);
@@ -706,7 +706,7 @@ function renderPlacesView(hits: Hit[]): HTMLElement {
   const withCount = (label: string, n: number) => h("summary", {}, label, h("span", { class: "count" }, ` ${n}`));
 
   const root = h("div", { class: `pv${pvArrange ? " pv-arrange" : ""}` });
-  const arrangeBtn = h("button", { type: "button", class: `small${pvArrange ? " primary" : ""}`, "data-act": "pv-arrange", "aria-pressed": String(pvArrange) }, t("pv.arrange"));
+  const arrangeBtn = h("button", { type: "button", class: "small", "data-act": "pv-arrange", "aria-pressed": String(pvArrange) }, t("pv.arrange"));
   const editAllBtn = h("button", { type: "button", class: "small", "data-act": "pv-editall" }, t("pv.editAll"));
   const layoutBtn = h("button", { type: "button", class: groups.length ? "small" : "primary", "data-act": "pv-layout" }, groups.length ? t("layout.edit") : t("layout.open"));
   root.append(

@@ -60,6 +60,9 @@ button.danger:hover:not(:disabled), button.danger:active:not(:disabled) { backgr
 button.ghost { border-color: transparent; background: transparent; }
 button.ghost:hover:not(:disabled) { border-color: transparent; background: var(--field); }
 button.small { padding: var(--sp-1) var(--sp-3); font-size: var(--fs-md); }
+/* a pressed toggle or the chosen tab of a row of small buttons: tonal, not primary (design section 1) */
+button.small[aria-pressed="true"] { background: var(--sel); border-color: var(--sel); color: var(--sel-text); font-weight: 600; }
+button.small[aria-pressed="true"]:hover:not(:disabled) { background: color-mix(in srgb, var(--sel) 85%, var(--sel-text)); border-color: color-mix(in srgb, var(--sel) 85%, var(--sel-text)); }
 button:disabled { opacity: 0.5; cursor: default; }
 .icon-btn { padding: var(--sp-2) var(--sp-3); line-height: 1; }
 
@@ -487,6 +490,8 @@ body { word-break: keep-all; overflow-wrap: break-word; }
 .place-row select { min-width: 0; width: 100%; }
 .card .place { font-size: var(--fs-md); color: var(--muted); margin-top: var(--sp-1); }
 .ly-tabs, .ly-row { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; margin-bottom: var(--sp-2); }
+/* the floors / bookcase types switch is a segmented control, not a row of separate buttons */
+.ly-tabs.segmented { display: inline-flex; gap: 0; }
 #layout-dialog { width: min(960px, 96vw); }
 #layout-dialog .dialog-body > section { margin-bottom: var(--sp-2); }
 @media (max-width: 480px) { .place-row { grid-template-columns: 1fr; } }
