@@ -3,7 +3,7 @@ import { rowTags, snippetField } from "./rowView";
 import { bookViewFields } from "./bookView";
 import { createMenuGroup, placeMenu, type MenuView } from "./rowMenu";
 import SAMPLE_CSV from "./sample/sample-books.csv?raw";
-import { setupCopyMenu } from "./copyMenu";
+import { makeCopyBox, setupCopyMenu } from "./copyMenu";
 import "./styles.css";
 import "./appearance";
 import { enhanceAllSelects } from "./select";
@@ -1395,11 +1395,15 @@ async function savePlace(book: Book) {
  *  which stays filled underneath (hidden) the whole time. */
 let viewing = false;
 
-/** Shows a value with its own copy target, or nothing (null = hide the row). */
-function fillViewValue(id: string, value: string | null, rowId?: string) {
-  const dd = $(id);
+/** A copy box named "Copy: <label>"; its text span gets the id `<id>-text`. */
+function viewCopyBox(id: string, value: string, labelKey: string): HTMLElement {
+  return makeCopyBox(value, `${t("copy.button")}: ${t(labelKey)}`, `${id}-text`);
+}
+
+/** Shows a value in a copy box, or nothing (null = hide the row). */
+function fillViewValue(id: string, value: string | null, labelKey: string, rowId?: string) {
   if (rowId) $(rowId).hidden = value === null;
-  dd.replaceChildren(value === null ? "" : h("span", { "data-copy": value }, value));
+  $(id).replaceChildren(value === null ? "" : viewCopyBox(id, value, labelKey));
 }
 
 function renderBookView(book: Book) {
@@ -1407,11 +1411,11 @@ function renderBookView(book: Book) {
   const format = $("bv-format");
   format.hidden = !v.formatKey;
   format.textContent = v.formatKey ? t(v.formatKey) : "";
-  $("book-dialog-title").replaceChildren(h("span", { "data-copy": v.title }, v.title));
+  $("book-dialog-title").replaceChildren(viewCopyBox("bv-title", v.title, "form.title"));
   if (v.author === null) $("bv-author").replaceChildren(h("span", { class: "bv-unknown" }, t("author.unknown")));
-  else fillViewValue("bv-author", v.author);
-  fillViewValue("bv-publisher", v.publisher, "bv-publisher-row");
-  fillViewValue("bv-desc", v.description, "bv-desc-row");
+  else fillViewValue("bv-author", v.author, "form.author");
+  fillViewValue("bv-publisher", v.publisher, "form.publisher", "bv-publisher-row");
+  fillViewValue("bv-desc", v.description, "form.description", "bv-desc-row");
   $("bv-tags-row").hidden = v.tags.length === 0;
   $("bv-tags").replaceChildren(...v.tags.map((tag) => h("span", { class: "chip" }, `#${tag}`)));
   const where = $("f-where");
@@ -1423,6 +1427,8 @@ function setViewing(on: boolean) {
   viewing = on;
   const dlg = $<HTMLDialogElement>("book-dialog");
   dlg.classList.toggle("viewing", on);
+  // in view mode the heading holds a copy box named "Copy: Title"; name the dialog by the title text itself
+  dlg.setAttribute("aria-labelledby", on ? "bv-title-text" : "book-dialog-title");
   $("book-view").hidden = !on;
   $("book-fields").hidden = on;
   if (on) {
@@ -2204,10 +2210,13 @@ function wire() {
     host: $("book-dialog").querySelector<HTMLElement>(".dialog-body")!,
     active: () => viewing,
     resolve: (target) => {
-      // only values marked with data-copy; tags and the format have no copy button
+      // only values marked with data-copy; tags and the format have no copy button.
+      // Copy boxes copy on their own and must never get the pop-up "Copy" button.
+      if (target.closest(".copy-box")) return null;
       const marked = target.closest<HTMLElement>("[data-copy]");
       return marked?.dataset.copy ? { text: marked.dataset.copy, anchor: marked, instant: !!marked.dataset.instant } : null;
     },
+    status: $("bv-copy-status"),
   });
   renderWhere = setupWhere({
     t,

@@ -556,6 +556,18 @@ button.place { display: block; border: 0; background: transparent; padding: 0.1r
 .bv-unknown { color: var(--muted); }
 .bv-tags { display: flex; flex-wrap: wrap; gap: var(--sp-1); }
 .bv-desc { white-space: pre-wrap; }
+/* copy box: the whole box copies on tap/click/Enter/Space; text stays selectable (long press on iOS, drag on desktop) */
+.copy-box { position: relative; display: flex; align-items: flex-start; gap: var(--sp-2); min-height: var(--hit); padding: var(--sp-2) var(--sp-3); background: var(--field); border: 1px solid var(--border); border-radius: var(--r-md); cursor: pointer; -webkit-user-select: text; user-select: text; }
+.copy-box:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.copy-box-text { flex: 1; min-width: 0; align-self: center; overflow-wrap: anywhere; }
+.copy-box-ico { flex: none; display: inline-flex; align-items: center; height: 1.5em; color: var(--muted); }
+.copy-box-ico .ico { width: 1rem; height: 1rem; }
+.copy-box.copy-ok .copy-box-ico { color: var(--text); }
+.copy-box.copy-fail .copy-box-ico { color: var(--danger); }
+/* result note just below the box's right edge: floats, so nothing moves */
+.copy-box.copy-ok::after, .copy-box.copy-fail::after { content: attr(data-done); position: absolute; right: 0; top: calc(100% + var(--sp-1)); z-index: 4; padding: 0.1rem var(--sp-2); border-radius: var(--r-sm); font-family: var(--font-body); font-size: 0.8rem; font-weight: 600; white-space: nowrap; box-shadow: var(--shadow); pointer-events: none; }
+.copy-box.copy-ok::after { background: var(--toast-bg); color: var(--toast-text); }
+.copy-box.copy-fail::after { background: var(--danger-bg); color: var(--danger); }
 .copy-pop { padding: 0.15rem var(--sp-3); background: var(--toast-bg); color: var(--toast-text); border: 0; border-radius: var(--r-sm); font-weight: 600; white-space: nowrap; font-size: 0.85rem; }
 .copy-over { position: absolute; right: 0.45rem; z-index: 2; }
 .copy-inline { display: inline-block; margin-left: var(--sp-1); vertical-align: baseline; }

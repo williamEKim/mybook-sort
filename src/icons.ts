@@ -29,7 +29,9 @@ export const closeIcon = () => line("ico-close", "M6 6L18 18M18 6L6 18");
 export const arrowUpIcon = () => line("ico-up", "M12 19V5M5 12L12 5L19 12");
 export const arrowDownIcon = () => line("ico-down", "M12 5V19M19 12L12 19L5 12");
 export const checkIcon = () => line("ico-check", "M5 12.5L9.5 17L19 7");
-export const alertIcon = () => line("ico-alert", "M12 6V13.5M12 18H12.01");
+/** Two overlapping sheets, for "copy". */
+export const copyIcon = () => line("ico-copy", "M9 9H19A1 1 0 0 1 20 10V20A1 1 0 0 1 19 21H9A1 1 0 0 1 8 20V10A1 1 0 0 1 9 9Z", "M16 9V5A1 1 0 0 0 15 4H5A1 1 0 0 0 4 5V15A1 1 0 0 0 5 16H8");
+export const alertIcon =() => line("ico-alert", "M12 6V13.5M12 18H12.01");
 export const searchIcon = () => line("ico-search", "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14Z", "M20 20L16 16");
 export const importIcon = () => line("ico-import", "M12 4V15M7 10L12 15L17 10", "M5 20H19");
 /** Open book, for the empty library. */
