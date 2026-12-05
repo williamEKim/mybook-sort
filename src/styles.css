@@ -508,10 +508,14 @@ button.place { display: block; border: 0; background: transparent; padding: 0.1r
 #tutorial-dialog .dialog-body { padding-top: 0.4rem; }
 .tutorial-close { min-width: 44px; min-height: 44px; padding: 0; display: inline-grid; place-items: center; }
 .tutorial-close .ico { width: 1.3em; height: 1.3em; }
-/* the checkbox row sits below the buttons, so it takes over the bottom padding of .dialog-actions */
-.tutorial-again { margin: 0; padding: 0 1.4667rem 1.2rem; }
+/* One row: checkbox left, Back/Next right. The label's small basis makes its text wrap before the row does;
+   when even that is too wide, the button pair moves to its own line and stays at the right. */
+#tutorial-dialog .dialog-actions { flex-wrap: wrap; align-items: center; }
+.tutorial-again { flex: 1 1 8rem; min-width: 0; margin: 0; flex-wrap: wrap; align-items: flex-start; align-content: center; }
+.tutorial-again span { flex: 1 1 0; min-width: 0; }
+#tutorial-again { margin-top: 0.15rem; }
+.tutorial-nav { display: flex; gap: inherit; flex: none; margin-left: auto; }
 @media (max-width: 640px) {
   .tutorial-head { padding: 0.4rem calc(0.4rem + var(--inset-right)) 0 calc(1rem + var(--inset-left)); }
-  .tutorial-again { padding: 0 calc(1rem + var(--inset-right)) 1rem calc(1rem + var(--inset-left)); }
 }
 .tutorial-icon .ico { width: 2rem; height: 2rem; color: var(--accent); margin-bottom: 0.5rem; }
