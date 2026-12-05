@@ -830,8 +830,10 @@ function updateSelectionBar(hits: Hit[]) {
   const n = state.selected.size;
   const all = hits.length > 0 && hits.every((x) => state.selected.has(x.book.id));
   $("sel-count").textContent = n ? t("select.count", { n }) : t("select.countNone");
-  $("sel-all").textContent = all ? t("select.none") : t("select.all");
-  $<HTMLButtonElement>("sel-all").disabled = hits.length === 0;
+  const box = $<HTMLInputElement>("sel-all");
+  box.checked = all;
+  box.indeterminate = n > 0 && !all;
+  box.disabled = hits.length === 0;
   $("sel-export").hidden = inTrash;
   $("sel-restore").hidden = !inTrash;
   $("sel-delete").textContent = inTrash ? t("select.purge") : t("select.delete");
@@ -1848,7 +1850,7 @@ function wire() {
   $("btn-empty-trash").addEventListener("click", () => void emptyTrash());
   $("btn-select").addEventListener("click", enterSelection);
   $("sel-done").addEventListener("click", exitSelection);
-  $("sel-all").addEventListener("click", toggleSelectAll);
+  $("sel-all").addEventListener("change", toggleSelectAll);
   $("sel-export").addEventListener("click", () => void selectionExport());
   $("sel-restore").addEventListener("click", () => void selectionRestore());
   $("sel-delete").addEventListener("click", () => void selectionDelete());

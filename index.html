@@ -8,10 +8,10 @@
   <body>
     <div id="app">
       <div id="selbar" class="selbar" hidden>
-        <div class="selbar-row">
-          <button type="button" id="sel-done" class="ghost small" data-i18n="select.done"></button>
+        <div class="selbar-row selbar-top">
+          <label class="sel-all"><input type="checkbox" id="sel-all" /><span data-i18n="select.all"></span></label>
           <span id="sel-count" class="sel-count" aria-live="polite"></span>
-          <button type="button" id="sel-all" class="small"></button>
+          <button type="button" id="sel-done" class="primary small" data-i18n="select.done"></button>
         </div>
         <div class="selbar-row selbar-actions">
           <button type="button" id="sel-export" class="small" data-i18n="select.export"></button>
@@ -259,8 +259,11 @@
 
     <!-- Getting-started tutorial -->
     <dialog id="tutorial-dialog" aria-labelledby="tutorial-name tutorial-heading" aria-describedby="tutorial-text">
-      <div class="dialog-body">
+      <div class="tutorial-head">
         <p class="hint" id="tutorial-name" data-i18n="tutorial.title"></p>
+        <button type="button" class="ghost tutorial-close" id="tutorial-close" data-i18n-aria="action.close"></button>
+      </div>
+      <div class="dialog-body">
         <div class="tutorial-icon" id="tutorial-icon"></div>
         <h2 id="tutorial-heading"></h2>
         <p id="tutorial-text"></p>
@@ -268,9 +271,10 @@
       </div>
       <div class="dialog-actions">
         <label class="switch-row tutorial-again"><input type="checkbox" id="tutorial-again" /><span data-i18n="tutorial.showNextTime"></span></label>
-        <button type="button" id="tutorial-close" data-i18n="action.close"></button>
-        <button type="button" id="tutorial-prev" data-i18n="tutorial.prev"></button>
-        <button type="button" class="primary" id="tutorial-next"></button>
+        <div class="tutorial-nav">
+          <button type="button" id="tutorial-prev" data-i18n="tutorial.prev"></button>
+          <button type="button" class="primary" id="tutorial-next"></button>
+        </div>
       </div>
     </dialog>
 
