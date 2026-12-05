@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { editDistance, normalize, normalizeFormat, parseQuery, placeSnippet, search, snippet } from "../src/search";
+import { editDistance, normalize, normalizeFormat, parseQuery, placeDisplaySnippet, placeSnippet, search, snippet } from "../src/search";
 import type { Book } from "../src/types";
 
 let nextId = 1;
@@ -268,5 +268,51 @@ describe("placeSnippet", () => {
     expect(placeSnippet(places, parseQuery("loc:none").locs)).toBeNull();
     expect(placeSnippet(places, parseQuery("loc:eading").locs)).toBeNull(); // not at a word start, as in search
     expect(placeSnippet([], parseQuery("loc:reading").locs)).toBeNull();
+  });
+});
+
+describe("placeDisplaySnippet", () => {
+  // placeSearchText of one copy, and placeText of the same copy in each UI language
+  const search = "1F · 책장 1 · tier 3 cell 1 · 3단 1번 칸";
+  const ko = "1F · 책장 1 · 3단 1번 칸";
+  const en = "1F · 책장 1 · Tier 3, cell 1";
+  const marked = (sn: { text: string; ranges: [number, number][] } | null) => sn!.ranges.map((r) => sn!.text.slice(...r));
+  const run = (display: string, q: string) => placeDisplaySnippet([{ search, display }], parseQuery(q).locs);
+
+  it("shows the Korean place line, not the search text, with Korean matches highlighted", () => {
+    expect(run(ko, "loc:책장")?.text).toBe(ko);
+    expect(marked(run(ko, "loc:책장"))).toEqual(["책장"]);
+    expect(marked(run(ko, "loc:3단"))).toEqual(["3단"]);
+  });
+
+  it("shows the Korean place line without highlight when only the English alias matched", () => {
+    expect(run(ko, "loc:tier")).toEqual({ text: ko, ranges: [] });
+    expect(run(ko, "loc:cell")).toEqual({ text: ko, ranges: [] });
+  });
+
+  it("shows the English place line, with English matches highlighted", () => {
+    expect(run(en, "loc:tier")?.text).toBe(en);
+    expect(marked(run(en, "loc:tier"))).toEqual(["Tier"]);
+    expect(marked(run(en, "loc:cell"))).toEqual(["cell"]);
+    expect(marked(run(en, "loc:책장"))).toEqual(["책장"]);
+  });
+
+  it("shows the English place line without highlight when only the Korean alias matched", () => {
+    expect(run(en, "loc:3단")).toEqual({ text: en, ranges: [] });
+  });
+
+  it("uses the first copy that matched and skips copies with no place in the layout", () => {
+    const places = [
+      { search: "2F · 서재 · tier 1 cell 1 · 1단 1번 칸", display: "2F · 서재 · 1단 1번 칸" },
+      { search: "borrowed", display: null },
+      { search, display: ko },
+    ];
+    expect(placeDisplaySnippet(places, parseQuery("loc:책장").locs)?.text).toBe(ko);
+    expect(placeDisplaySnippet(places, parseQuery("loc:borrowed").locs)).toBeNull();
+  });
+
+  it("is null without a place operator or when nothing matches", () => {
+    expect(run(ko, "책장")).toBeNull();
+    expect(run(ko, "loc:거실")).toBeNull();
   });
 });
