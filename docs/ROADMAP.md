@@ -5,7 +5,9 @@ Everything under "Proposed" is a draft direction, not permission to build. Only 
 
 ## Approved now
 
-0.8.1-A: 그리드 보기(목록/그리드 전환, 기본값 그리드, 선택 기억), 생성형 표지(6색 해시, 제목·저자 타이포그래피, 전자문서 문서 카드), 그리드의 ⋮ 메뉴·고정 섹션·선택 모드 (docs/design.md 4.2절, 9절 2번). 표지 아이콘과 종이 질감은 이 단계가 아니다. 기존 id, data-act, 동작은 유지한다.
+0.8.1-B: 표지 아이콘(스프라이트, 장르 매핑 JSON, 선택 규칙, uid 해시 선택, PWA 프리캐시) (docs/design.md 5절). 종이 질감과 표지 색 조정은 이 항목이 아니다.
+
+0.8.1-D: 서고 배치 편집기 `저장`을 눌렀을 때 결과 피드백이 없는 문제를 고친다. 저장 성공을 알리는 토스트("저장되었습니다")가 모달 대화상자 위에서도 보이게 하고, 실패는 기존 오류 표시를 유지한다. 저장 데이터, id, data-act는 바꾸지 않는다.
 
 ## Proposed (not approved)
 
@@ -22,9 +24,10 @@ Design reference: `docs/design.md` (values there win over any mockup description
 ### 0.8.1 grid view and generated covers (single release with 0.8.0)
 Release plan: no separate 0.8.0 tag. Everything in 0.8.0 (A-C2) and 0.8.1 ships as one release, version bumped from 0.7.0 straight to 0.8.1 (Will checks that `npm run bump` accepts an explicit version). For urgent fixes before that, branch a hotfix from `v0.7.0`. Before releasing: device pass (iPhone PWA, Android APK, desktop app, light/dark, backup/restore, selection mode, toast).
 - A0. Polish: softer focus ring (no ring for script-moved focus after pointer use), smaller scroll shadows, settings accordion bottom line and section spacing. Done.
-- A. **Approved now.** Grid view (list/grid toggle, default grid, remembered), generated covers (six pastel pairs by book-id hash, title/author typography, document-style card for e-docs), pinned section, ⋮ menu and selection mode in the grid, search snippet only for hidden-field matches.
-- B. Cover icons: sprite from `assets/cover-icons.svg` (PWA precache), tag → icon mapping JSON with aliases, title/author keyword fallback, hash pick when a genre has several icons.
-- C (small, before release). Re-evaluate the cover color pairs against plum. The paper-grain texture (docs/design.md 2.4) is deferred until after the release.
+- A. Grid view (list/grid toggle, default grid, remembered), generated covers (six pastel pairs by book-id hash, title/author typography, document-style card for e-docs), pinned section, ⋮ menu and selection mode in the grid, search snippet only for hidden-field matches.
+- B. Cover icons: sprite from `assets/cover-icons.svg` (PWA precache), tag → icon mapping JSON with aliases, title/author keyword fallback, hash pick (uid) when a genre has several icons. **Approved now.**
+- C (small, before release, same branch as B, last commit). Re-evaluate the cover color pairs against plum: text/icon contrast already passes; the open point is cover-vs-background separation in light mode (butter 1.13). Values are decided by Will/Claude chat after B is visible, then sent as a short addendum. The paper-grain texture (docs/design.md 2.4) is deferred until after the release.
+- D. Layout editor `저장` feedback (success toast that is visible above the modal dialog). **Approved now.**
 
 ### 0.8.2 data
 - E-doc / e-book storage, reference-first (link/path + metadata; file attach only where storage allows; PWA is limited).
@@ -43,6 +46,8 @@ Release plan: no separate 0.8.0 tag. Everything in 0.8.0 (A-C2) and 0.8.1 ships 
 - Backup/DB schema frozen with migration tests. CONTRIBUTING + issue templates. Tutorial screenshots. Re-apply for code signing when there is public usage.
 
 ## Ideas (not planned, do not build)
+
+- Persist sort and format filter (today memory only; `mybooksort.viewMode` is the only saved view setting).
 
 - HTTP (LAN) clipboard: the CSV/backup copy path copies after an `await`, so the fallback copy can miss the user-gesture window on iOS. Only affects non-HTTPS testing. Consider copying synchronously in the gesture.
 - Soft-keyboard-aware toast (VisualViewport) once the keyboard overlap is confirmed on devices.
