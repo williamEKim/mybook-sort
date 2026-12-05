@@ -4,7 +4,7 @@ import { rowTags, snippetField } from "./rowView";
 import { bookViewFields } from "./bookView";
 import { createMenuGroup, placeMenu, type MenuView } from "./rowMenu";
 import SAMPLE_CSV from "./sample/sample-books.csv?raw";
-import { makeCopyBox, setupCopyMenu } from "./copyMenu";
+import { copyText, makeCopyBox, setupCopyMenu } from "./copyMenu";
 import "./styles.css";
 import "./appearance";
 import { enhanceAllSelects } from "./select";
@@ -1732,7 +1732,8 @@ async function exportCsvMobile(
     if (!partial) noteBackup();
     return true;
   }
-  await navigator.clipboard.writeText(text);
+  // copyText also works where navigator.clipboard is missing (plain http on a LAN address)
+  if (!(await copyText(text, document.querySelector<HTMLElement>("dialog[open]") ?? document.body))) throw new Error(t("copy.failed"));
   say(json ? t("settings.backup.copied") : t("settings.copied"));
   return true;
 }
@@ -2179,10 +2180,9 @@ function wire() {
     syncPromptRow();
     const withLayout = !$("s-prompt-layout-row").hidden && $<HTMLInputElement>("s-prompt-layout").checked;
     const layoutText = withLayout ? layoutForPrompt(state.layout, { tier: t("prompt.tier"), cell: t("prompt.cell"), cells: t("prompt.cells") }) : null;
-    navigator.clipboard
-      .writeText(buildPrompt(t, layoutText))
-      .then(() => setSettingsMessage(t("settings.prompt.copied")))
-      .catch(() => setSettingsError(t("settings.prompt.failed")));
+    void copyText(buildPrompt(t, layoutText), $("settings-dialog")).then((ok) =>
+      ok ? setSettingsMessage(t("settings.prompt.copied")) : setSettingsError(t("settings.prompt.failed")),
+    );
   });
   const showErr = (err: unknown) => setSettingsError(t("toast.error", { error: errorText(err) }));
   if (androidFiles()) $("s-bsave").classList.remove("web-only");
