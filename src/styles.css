@@ -285,6 +285,12 @@ code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
   .tagbar, .chips { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
   .tagbar::-webkit-scrollbar, .chips::-webkit-scrollbar { display: none; }
   .tagbar .chip, .chips .chip { flex: none; white-space: nowrap; }
+  /* fade as wide as the side padding: chips at rest are untouched, chips scrolled under an edge fade out */
+  .tagbar {
+    --fade-l: calc(0.7rem + var(--inset-left)); --fade-r: calc(0.7rem + var(--inset-right));
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent);
+    mask-image: linear-gradient(to right, transparent, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent);
+  }
   #main { padding: 0.5rem calc(0.7rem + var(--inset-right)) calc(1.5rem + var(--inset-bottom)) calc(0.7rem + var(--inset-left)); }
   .card { grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
   .card.selectable { grid-template-columns: auto minmax(0, 1fr); gap: 0.7rem; }
