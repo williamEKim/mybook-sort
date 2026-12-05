@@ -151,18 +151,20 @@
             <div class="bv-row" id="bv-desc-row"><dt data-i18n="form.description"></dt><dd id="bv-desc" class="bv-desc"></dd></div>
           </dl>
           <div id="book-fields">
-          <label class="field"><span><span data-i18n="form.title"></span> *</span>
-            <input id="f-title" required maxlength="500" autocomplete="off" /></label>
-          <label class="field"><span data-i18n="form.author"></span>
+          <label class="field has-msg"><span><span data-i18n="form.title"></span> <span aria-hidden="true">*</span></span>
+            <input id="f-title" required maxlength="500" autocomplete="off" aria-describedby="f-title-error" /></label>
+          <!-- message slots keep their height, so a message never pushes the fields below -->
+          <p class="field-msg field-error" id="f-title-error"></p>
+          <label class="field has-msg"><span data-i18n="form.author"></span>
             <input id="f-author" maxlength="500" autocomplete="off" /></label>
-          <div id="dup-warning" class="inline-warning" role="alert" hidden data-i18n="form.duplicate"></div>
-          <label class="field"><span><span data-i18n="form.publisher"></span> <em data-i18n="form.optional"></em></span>
+          <div class="field-msg"><div id="dup-warning" class="inline-warning" role="alert" hidden data-i18n="form.duplicate"></div></div>
+          <label class="field"><span data-i18n="form.publisher"></span>
             <input id="f-publisher" maxlength="500" autocomplete="off" /></label>
-          <div class="field"><span><span data-i18n="form.tags"></span> <em data-i18n="form.optional"></em></span>
+          <div class="field"><span data-i18n="form.tags"></span>
             <div class="tag-input" id="f-tags"><input id="f-tags-input" list="tag-options" autocomplete="off" autocapitalize="off" spellcheck="false" data-i18n-placeholder="form.tags.placeholder" /></div>
             <datalist id="tag-options"></datalist>
           </div>
-          <label class="field"><span><span data-i18n="form.format"></span> <em data-i18n="form.optional"></em></span>
+          <label class="field"><span data-i18n="form.format"></span>
             <select id="f-format">
               <option value="" data-i18n="format.none"></option>
               <option value="physical" data-i18n="format.physical"></option>
@@ -170,7 +172,7 @@
               <option value="edoc" data-i18n="format.edoc"></option>
             </select></label>
           <fieldset class="field place-field" id="f-place" hidden>
-            <legend><span data-i18n="place.legend"></span> <em data-i18n="form.optional"></em></legend>
+            <legend><span data-i18n="place.legend"></span></legend>
             <div class="place-row">
               <select id="f-floor" aria-label="" data-i18n-aria="place.floor"></select>
               <select id="f-case" aria-label="" data-i18n-aria="place.case"></select>
@@ -180,7 +182,7 @@
           </fieldset>
           <fieldset class="place-field copies-field" id="f-copies" hidden></fieldset>
           <p class="hint" id="f-place-empty" data-i18n="place.empty" hidden></p>
-          <label class="field"><span><span data-i18n="form.description"></span> <em data-i18n="form.optional"></em></span>
+          <label class="field"><span data-i18n="form.description"></span>
             <textarea id="f-desc" rows="4" maxlength="5000"></textarea></label>
           </div>
         </div>

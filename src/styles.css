@@ -306,10 +306,13 @@ h1 { font-family: var(--font-display); font-size: var(--fs-display); }
 .dialog-actions { display: flex; justify-content: flex-end; gap: var(--sp-2); padding: var(--sp-3) var(--sp-5) var(--sp-4); }
 .field { display: block; margin-bottom: var(--sp-3); }
 .field > span { display: block; margin-bottom: var(--sp-1); font-size: var(--fs-md); font-weight: 600; }
-.field > span em { font-weight: 400; }
-.inline-warning { margin: calc(-1 * var(--sp-1)) 0 var(--sp-3); padding: var(--sp-2) var(--sp-3); border-radius: var(--r-md); font-size: var(--fs-md); background: color-mix(in srgb, var(--warn) 18%, var(--panel)); }
+/* A field followed by a message slot: the slot keeps one line free, so showing a message moves nothing. */
+.field.has-msg { margin-bottom: var(--sp-1); }
+.field-msg { min-height: calc(1.5em + 0.4rem); margin: 0 0 var(--sp-2); font-size: var(--fs-sm); line-height: 1.5; }
+.field-error { color: var(--danger); padding: 0.2rem 0; }
+.inline-warning { display: inline-block; padding: 0.2rem var(--sp-2); border-radius: var(--r-sm); color: var(--warn); background: var(--warn-bg); }
 .inline-warning[hidden] { display: none; }
-input:user-invalid { border-color: var(--danger); }
+input:user-invalid, input[aria-invalid="true"] { border-color: var(--danger); }
 .hint { color: var(--muted); font-size: var(--fs-md); margin: 0 0 var(--sp-2); }
 .import-options { display: grid; gap: var(--sp-2); margin-top: var(--sp-4); }
 .import-options .choice { display: grid; gap: var(--sp-1); text-align: left; padding: var(--sp-3) var(--sp-4); height: auto; }

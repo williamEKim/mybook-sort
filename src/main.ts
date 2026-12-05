@@ -1302,6 +1302,13 @@ function setDuplicateWarning(show: boolean) {
   $("book-save").textContent = t(show ? "action.saveAnyway" : "action.save");
 }
 
+/** The title is the only required field; its message shows after leaving it empty or trying to save. */
+function setTitleError(show: boolean) {
+  if (show) $("f-title").setAttribute("aria-invalid", "true");
+  else $("f-title").removeAttribute("aria-invalid");
+  $("f-title-error").textContent = show ? t("form.titleRequired") : "";
+}
+
 // ---- place picker in the book dialog: floor, bookcase, cell (+ a note) for the book's first copy ----
 
 const LAST_PLACE_KEY = "mybooksort.lastPlace";
@@ -1447,6 +1454,7 @@ function openBookDialog(book?: Book, view = false) {
   for (const b of state.books) b.tags.forEach((tag) => !isHiddenTag(tag) && all.add(tag));
   [...all].sort(collator.compare).forEach((tag) => options.append(h("option", { value: tag })));
   setDuplicateWarning(false);
+  setTitleError(false);
   setViewing(view && !!book);
   const dlg = $<HTMLDialogElement>("book-dialog");
   const body = dlg.querySelector<HTMLElement>(".dialog-body")!;
@@ -1472,8 +1480,6 @@ async function submitBook(e: Event) {
     $<HTMLInputElement>("f-title").focus();
     return;
   }
-  const form = $<HTMLFormElement>("book-form");
-  if (!form.reportValidity()) return;
   const input: BookInput = {
     title: $<HTMLInputElement>("f-title").value,
     author: $<HTMLInputElement>("f-author").value,
@@ -1483,7 +1489,9 @@ async function submitBook(e: Event) {
     format: $<HTMLSelectElement>("f-format").value,
   };
   if (!input.title.trim()) {
-    form.reportValidity();
+    // our own message instead of the browser bubble (the form is novalidate), for the button and Enter alike
+    setTitleError(true);
+    $<HTMLInputElement>("f-title").focus();
     return;
   }
   const key = dupKey(input.title, input.author);
@@ -2047,6 +2055,15 @@ function wire() {
       if (duplicateAcknowledged) setDuplicateWarning(false);
     });
   }
+  const titleInput = $<HTMLInputElement>("f-title");
+  titleInput.addEventListener("blur", (e) => {
+    // not when the window loses focus or the dialog is being cancelled
+    if (!document.hasFocus() || (e as FocusEvent).relatedTarget === $("book-cancel")) return;
+    if (!viewing && $<HTMLDialogElement>("book-dialog").open && !titleInput.value.trim()) setTitleError(true);
+  });
+  titleInput.addEventListener("input", () => {
+    if (titleInput.value.trim()) setTitleError(false);
+  });
 
   // Close the drawer first so the window gives focus back to the menu button, not to a hidden drawer button.
   const openHelp = () => {
