@@ -30,6 +30,8 @@ export const arrowUpIcon = () => line("ico-up", "M12 19V5M5 12L12 5L19 12");
 export const arrowDownIcon = () => line("ico-down", "M12 5V19M19 12L12 19L5 12");
 export const checkIcon = () => line("ico-check", "M5 12.5L9.5 17L19 7");
 export const alertIcon = () => line("ico-alert", "M12 6V13.5M12 18H12.01");
+export const searchIcon = () => line("ico-search", "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14Z", "M20 20L16 16");
+export const importIcon = () => line("ico-import", "M12 4V15M7 10L12 15L17 10", "M5 20H19");
 
 /** Bookmark: solid when the book is pinned, outline when it is not. */
 export function pinIcon(filled: boolean): SVGSVGElement {
