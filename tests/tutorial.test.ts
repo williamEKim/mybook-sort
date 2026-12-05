@@ -44,12 +44,24 @@ describe("shouldAutoShowTutorial", () => {
 });
 
 describe("getShowNextTime", () => {
-  it("is checked unless the user unchecked it", () => {
-    expect(getShowNextTime()).toBe(true);
+  it("is unchecked when nothing is saved", () => {
+    expect(getShowNextTime()).toBe(false);
+  });
+  it("follows the saved value", () => {
     store.set(KEY, "1");
     expect(getShowNextTime()).toBe(true);
     store.set(KEY, "0");
     expect(getShowNextTime()).toBe(false);
+  });
+  it("is unchecked for an unknown value", () => {
+    store.set(KEY, "yes");
+    expect(getShowNextTime()).toBe(false);
+  });
+  it("closing the first automatic showing unchanged saves '0' and stops it", () => {
+    expect(shouldAutoShowTutorial(0)).toBe(true);
+    setShowNextTime(getShowNextTime()); // what the dialog does on close with the box left as shown
+    expect(store.get(KEY)).toBe("0");
+    expect(shouldAutoShowTutorial(0)).toBe(false);
   });
 });
 
@@ -67,7 +79,7 @@ describe("when storage is unavailable", () => {
   it("reads as no value and ignores writes", () => {
     expect(shouldAutoShowTutorial(0)).toBe(true);
     expect(shouldAutoShowTutorial(2)).toBe(false);
-    expect(getShowNextTime()).toBe(true);
+    expect(getShowNextTime()).toBe(false);
     expect(() => setShowNextTime(false)).not.toThrow();
   });
 });

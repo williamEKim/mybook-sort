@@ -24,9 +24,10 @@ export function shouldAutoShowTutorial(recordCount: number): boolean {
   return recordCount === 0;
 }
 
-/** The state of the "Show this next time" checkbox. */
+/** The state of the "Show this next time" checkbox: unchecked until the user checks it, so closing the first
+ *  automatic showing as it is saves "0". */
 export function getShowNextTime(): boolean {
-  return read() !== "0";
+  return read() === "1";
 }
 
 export function setShowNextTime(on: boolean): void {
