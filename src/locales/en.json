@@ -296,5 +296,20 @@
   "copies.n": "Copy {n}",
   "copies.add": "Add a copy",
   "copies.remove": "Remove",
-  "copies.confirmRemove": "Remove copy {n}? Its place is forgotten."
+  "copies.confirmRemove": "Remove copy {n}? Its place is forgotten.",
+  "tutorial.title": "Getting started",
+  "tutorial.step": "{n} / {total}",
+  "tutorial.prev": "Back",
+  "tutorial.next": "Next",
+  "tutorial.start": "Get started",
+  "tutorial.showNextTime": "Show this next time",
+  "tutorial.open": "Show tutorial",
+  "tutorial.1.title": "Add a book",
+  "tutorial.1.body": "Press + Add to record a book or document. Only the title is required; author, tags, format and place can wait. Leave the author blank if you don't know it.",
+  "tutorial.2.title": "Search and tags",
+  "tutorial.2.body": "Type in the search box to find titles, authors and tags. Use author:kim to search one field, #novel to find a tag, or Korean initial consonants like ㅎㄱ. Search tips lists more.",
+  "tutorial.3.title": "Where each book is",
+  "tutorial.3.body": "In the Places tab, open the layout editor to draw each floor and pick a type for every bookcase. Then choose a floor, bookcase and cell when you edit a book, and you can always see where it stands.",
+  "tutorial.4.title": "Import and back up",
+  "tutorial.4.body": "In Settings, under Data, you can import or export records as CSV. A full backup (JSON) keeps everything, including the trash and your layout. Back up now and then to stay safe."
 }

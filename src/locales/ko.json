@@ -296,5 +296,20 @@
   "copies.n": "소장본 {n}",
   "copies.add": "소장본 추가",
   "copies.remove": "삭제",
-  "copies.confirmRemove": "소장본 {n}을(를) 삭제할까요? 위치 정보도 사라집니다."
+  "copies.confirmRemove": "소장본 {n}을(를) 삭제할까요? 위치 정보도 사라집니다.",
+  "tutorial.title": "처음 사용 안내",
+  "tutorial.step": "{n} / {total}",
+  "tutorial.prev": "이전",
+  "tutorial.next": "다음",
+  "tutorial.start": "시작하기",
+  "tutorial.showNextTime": "다음에도 보기",
+  "tutorial.open": "튜토리얼 보기",
+  "tutorial.1.title": "책 추가하기",
+  "tutorial.1.body": "‘+ 추가’를 눌러 책이나 문서를 기록하세요. 제목만 꼭 필요하고 저자, 태그, 형식, 위치는 나중에 채워도 됩니다. 저자를 모르면 비워 두면 됩니다.",
+  "tutorial.2.title": "검색과 태그",
+  "tutorial.2.body": "위쪽 검색창에 제목, 저자, 태그를 입력하세요. ‘저자:한강’처럼 항목을 지정하거나 ‘#소설’로 태그를 찾을 수 있고, ‘ㅎㄱ’처럼 초성만 써도 됩니다. 더 많은 방법은 검색 팁에 있습니다.",
+  "tutorial.3.title": "위치 기록하기",
+  "tutorial.3.body": "‘위치’ 탭의 배치 편집에서 층마다 평면도를 그리고 책장마다 종류를 정하세요. 그다음 책을 수정할 때 층, 책장, 칸을 고르면 책이 어디 있는지 바로 찾을 수 있습니다.",
+  "tutorial.4.title": "가져오기와 백업",
+  "tutorial.4.body": "설정의 ‘데이터’에서 CSV로 기록을 한꺼번에 가져오거나 내보낼 수 있습니다. 휴지통과 서고 배치까지 모두 담으려면 전체 백업(JSON)을 쓰세요. 가끔 백업해 두면 안심입니다."
 }
