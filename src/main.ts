@@ -1,4 +1,4 @@
-import { alertIcon, checkIcon, closeIcon, pinIcon, placeIcon } from "./icons";
+import { alertIcon, bookIcon, checkIcon, closeIcon, pinIcon, placeIcon, plusIcon } from "./icons";
 import { setupCopyMenu } from "./copyMenu";
 import "./styles.css";
 import "./appearance";
@@ -320,6 +320,10 @@ function render() {
 
   const empty = $("empty");
   empty.hidden = hits.length > 0;
+  // The icon and the ways to start are only for an empty library, not for an empty Trash or a search without matches.
+  const startHere = !hits.length && !inTrash && !list.length;
+  $("empty-icon").hidden = !startHere;
+  $("empty-actions").hidden = !startHere;
   if (!hits.length) {
     if (inTrash) {
       $("empty-title").textContent = t("empty.trash");
@@ -1833,6 +1837,9 @@ function wire() {
   $("sel-delete").addEventListener("click", () => void selectionDelete());
 
   $("btn-add").addEventListener("click", () => openBookDialog());
+  $("empty-icon").append(bookIcon());
+  $("empty-add").prepend(plusIcon(), " ");
+  $("empty-add").addEventListener("click", () => openBookDialog());
   $("book-form").addEventListener("submit", (e) => void submitBook(e));
   $("book-cancel").addEventListener("click", () => $<HTMLDialogElement>("book-dialog").close());
   for (const id of ["f-title", "f-author"]) {
