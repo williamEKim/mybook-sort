@@ -5,7 +5,7 @@ Everything under "Proposed" is a draft direction, not permission to build. Only 
 
 ## Approved now
 
-0.8.0-B2. List-view restyle, selection mode (bottom action bar on mobile), active-tag chip, Places tab header.
+0.8.0-C1: 책 정보 대화상자(읽기용 상세 보기, 버튼 배치 A), 책/문서 추가·수정 대화상자와 폼, 버튼 의미 정리(secondary/danger/primary), `--warn` 경고 토큰 (docs/design.md 6절, 9절 6번). 설정, 레이아웃 편집기, 토스트, 빈 상태는 이 단계가 아니다(C2). 그리드와 표지는 0.8.1. 기존 id, data-act, 동작은 유지한다.
 
 ## Proposed (not approved)
 
@@ -14,9 +14,10 @@ Design reference: `docs/design.md` (values there win over any mockup description
 ### 0.8.0 design foundation
 - A. Tokens, pastel palette, dark mode, point-font token (no layout change). Done.
 - B1. Left panel, content header, mobile drawer, page title h1, `--border-strong` token. Done.
-- A2. Default palette "plum" (token values only, `--pin` token, `--border-strong`/focus/toast values re-derived). Implemented on `claude/palette-plum`; **Approved now** until merged.
-- B2. List-view restyle, selection mode (bottom action bar on mobile), active-tag chip, Places tab header.
-- C. Dialogs, forms, settings, toast, empty states, button semantics (docs/design.md section 6, including the places listed in the 0.8.0 A report: #s-close, #help-close, layer tabs, layout-mode toggle, cell-align menu, layout dialog tabs), warning token (`--warn` text contrast). Needs Will's decision on the button layout in docs/design.md section 9 first.
+- A2. Default palette "plum". Done.
+- B2. List-view rows, ⋮ menu, selection mode (bottom action bar below 1024px), active-tag chip, Places tab header. Done.
+- C1. Book-info dialog (read-only detail view, buttons layout A: right [닫기][수정], no delete), add/edit dialog and form (footer layout, required `*`, errors after input, duplicate warning with `--warn`), button semantics (docs/design.md section 6, including the places listed in the 0.8.0 A report: #s-close, #help-close, layer tabs, layout-mode toggle, cell-align menu, layout dialog tabs), `--warn` token with 4.5:1 text contrast. **Approved now.**
+- C2. Settings, layout editor, toast (bottom, with the selection bottom bar), empty states.
 
 ### 0.8.1 grid view and generated covers
 - Re-evaluate cover color pairs against plum, and try the paper-grain texture (docs/design.md 2.4) once the grid is in.
@@ -42,6 +43,10 @@ Design reference: `docs/design.md` (values there win over any mockup description
 
 ## Ideas (not planned, do not build)
 
+- Unused after B2: `.pin-btn` CSS rules (3), locale keys `search.matchedIn` and `field.*`. Clean up separately.
+- Keyboard access to the book-info view (a title button, or a focusable row); today only the location button and the Places tab open it. Also mobile Tab order below 1024px, arrow-key navigation in the selection bottom bar, ⋮ menu vs back navigation, and DOM-level tests (happy-dom, dev dependency). Fits the 0.9.0 accessibility pass.
+- Mobile (<640px) page-title row padding polish.
+- Add the book cover to the book-info dialog once generated covers exist (0.8.1).
 - Palette selection in settings (plum default, cappuccino, slate; further variants B "slate-night" and C "cocoa" from the design canvas). Variants that change button shape (filled / tonal / ink) or pin icon shape (filled / outline) would need extra tokens such as `--accent-border`; build only when a variant is actually adopted.
 - Paper-grain texture token (`--paper-grain`, `--paper-grain-opacity`), see docs/design.md 2.4. Static PNG tile, background only, evaluated in 0.8.1.
 - Places tab ignores the format filter now (0.8.0 B1). Consider a notice or chip when a `#tag` filter is active on the Places tab.
