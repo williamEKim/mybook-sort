@@ -18,6 +18,7 @@ export const PALETTES: readonly PaletteInfo[] = [{ id: "cappuccino", nameKey: "p
 /** Every palette must define these custom properties for both light and dark. */
 export const PALETTE_VARS = [
   "--bg",
+  "--side",
   "--panel",
   "--raised",
   "--field",
@@ -26,7 +27,11 @@ export const PALETTE_VARS = [
   "--border",
   "--accent",
   "--accent-text",
+  "--sel",
+  "--sel-text",
   "--danger",
+  "--danger-bg",
+  "--focus",
   "--mark",
   "--chip",
   "--shadow",

@@ -60,7 +60,8 @@ describe("palettes", () => {
           const pairs: [string, string][] = [
             ["--text", "--bg"], ["--text", "--panel"], ["--muted", "--bg"], ["--muted", "--panel"],
             ["--text", "--raised"], ["--muted", "--raised"],
-            ["--accent-text", "--accent"], ["--danger", "--panel"], ["--text", "--mark"], ["--text", "--chip"], ["--text", "--field"], ["--muted", "--field"],
+            ["--text", "--side"], ["--muted", "--side"], ["--sel-text", "--sel"], ["--danger", "--danger-bg"],
+            ["--accent-text", "--accent"], ["--danger", "--panel"], ["--accent-text", "--mark"], ["--text", "--chip"], ["--text", "--field"], ["--muted", "--field"],
             ["--toast-text", "--toast-bg"], ["--toast-action", "--toast-bg"],
           ];
           for (const [fg, bg] of pairs) expect(contrast(v[fg], v[bg]), `${fg} on ${bg}`).toBeGreaterThanOrEqual(4.5);
