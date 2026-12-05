@@ -3,6 +3,8 @@ import { emptyKind } from "./emptyState";
 import { rowTags, snippetField } from "./rowView";
 import { bookViewFields } from "./bookView";
 import { createMenuGroup, placeMenu, type MenuView } from "./rowMenu";
+import { loadViewMode, saveViewMode } from "./viewMode";
+import { coverTone } from "./cover";
 import SAMPLE_CSV from "./sample/sample-books.csv?raw";
 import { copyText, makeCopyBox, setupCopyMenu } from "./copyMenu";
 import "./styles.css";
@@ -31,7 +33,7 @@ import {
   type TextSize,
 } from "./appearance";
 import { PALETTES } from "./palettes";
-import { search, snippet, type Hit, type Range } from "./search";
+import { parseQuery, placeSnippet, search, snippet, type Hit, type Range } from "./search";
 import type { BackupMode, BackupPreview, Book, BookCopy, BookInput, ImportMode, ImportPreview, Layout, Settings } from "./types";
 import { cellOptions, firstCopyByBook, groupByPlace, listBookcases, placeSearchText, placeText, type PlaceGroup } from "./places";
 import { setupLayoutDialog } from "./layoutDialog";
@@ -65,6 +67,8 @@ const state = {
   format: "",
   sort: "relevance",
   limit: PAGE_SIZE,
+  /** List or grid for the Library and Trash (the Places tab has its own view). */
+  viewMode: loadViewMode(),
   settings: null as Settings | null,
   /** Multi-select mode: `selected` holds ids, and is always limited to what the search currently shows. */
   selecting: false,
@@ -251,17 +255,21 @@ function computeHits(): Hit[] {
 
 const PINS_OPEN_KEY = "mybooksort.pinsOpen";
 
-/** The folding "Pinned" section; whether it is open is remembered on the device. */
-function renderPinSection(pinned: Hit[]): HTMLElement {
+/**
+ * The folding "Pinned" section; whether it is open is remembered on the device. In the grid it is the first section of the
+ * same grid (its own class, so the list's .pin-section look does not change).
+ */
+function renderPinSection(pinned: Hit[], grid: boolean): HTMLElement {
   let open = true;
   try {
     open = localStorage.getItem(PINS_OPEN_KEY) !== "0";
   } catch {
     /* storage unavailable: start open */
   }
-  const box = h("details", { class: "pin-section" }, h("summary", {}, pinIcon(true), ` ${t("pin.section")}`, h("span", { class: "count" }, ` ${pinned.length}`)));
+  const box = h("details", { class: grid ? "grid-pins" : "pin-section" }, h("summary", {}, pinIcon(true), ` ${t("pin.section")}`, h("span", { class: "count" }, ` ${pinned.length}`)));
   (box as HTMLDetailsElement).open = open;
-  for (const hit of pinned) box.append(renderCard(hit, false));
+  if (grid) box.append(tileGrid(pinned, false));
+  else for (const hit of pinned) box.append(renderCard(hit, false));
   box.addEventListener("toggle", () => {
     try {
       localStorage.setItem(PINS_OPEN_KEY, (box as HTMLDetailsElement).open ? "1" : "0");
@@ -269,6 +277,12 @@ function renderPinSection(pinned: Hit[]): HTMLElement {
       /* ignore */
     }
   });
+  return box;
+}
+
+function tileGrid(hits: Hit[], inTrash: boolean): HTMLElement {
+  const box = h("div", { class: "tile-grid" });
+  for (const hit of hits) box.append(renderTile(hit, inTrash));
   return box;
 }
 
@@ -306,6 +320,8 @@ function render() {
   const inPlaces = state.view === "places";
   $("format-filter").hidden = inPlaces;
   (document.querySelector(".toolbar .sort") as HTMLElement).hidden = inPlaces;
+  $("view-toggle").hidden = inPlaces;
+  document.querySelectorAll<HTMLElement>("#view-toggle [data-view-mode]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.viewMode === state.viewMode)));
 
   $("trash-bar").hidden = !(inTrash && state.trashed.length > 0);
   $("status").textContent =
@@ -317,6 +333,8 @@ function render() {
   const container = $("list");
   container.textContent = "";
   container.classList.toggle("places-view", state.view === "places");
+  const grid = state.view !== "places" && state.viewMode === "grid";
+  container.classList.toggle("grid-view", grid);
   if (state.view === "places") {
     container.append(renderPlacesView(hits));
     clampCells(container);
@@ -328,8 +346,14 @@ function render() {
     const pinned = inTrash ? [] : hits.filter((x) => isPinned(x.book));
     const rest = inTrash ? hits : hits.filter((x) => !isPinned(x.book));
     const frag = document.createDocumentFragment();
-    if (pinned.length) frag.append(renderPinSection(pinned));
-    for (const hit of rest.slice(0, state.limit)) frag.append(renderCard(hit, inTrash));
+    if (pinned.length) frag.append(renderPinSection(pinned, grid));
+    const page = rest.slice(0, state.limit);
+    if (grid) {
+      // no wrapper when nothing is shown, so the empty list stays hidden and the empty state stands alone
+      if (page.length) frag.append(tileGrid(page, inTrash));
+    } else {
+      for (const hit of page) frag.append(renderCard(hit, inTrash));
+    }
     container.append(frag);
     updateSelectionBar(hits);
     $("btn-more").hidden = rest.length <= state.limit;
@@ -839,23 +863,10 @@ function renderCard(hit: Hit, inTrash: boolean): HTMLElement {
     main.append(chips);
   }
 
-  // Only when every match is in a field the row hides; the full description stays in the book view.
-  const field = snippetField(hit, tags);
-  if (field) {
-    const line = h("p", { class: "row-snippet" }, h("span", { class: "row-snippet-label" }, t(`form.${field}`)));
-    if (field === "description") {
-      const sn = snippet(b.description, hit.ranges.description ?? []);
-      line.append(setHighlighted(h("span"), sn.text, sn.ranges));
-    } else if (field === "publisher") {
-      line.append(setHighlighted(h("span"), b.publisher, hit.ranges.publisher));
-    } else {
-      for (const i of tags.hiddenMatched) line.append(tagChip(b.tags[i], hit.tagRanges[i]));
-    }
-    main.append(line);
-  }
+  const line = snippetLine(hit, tags);
+  if (line) main.append(line);
 
-  const icon = FORMAT_ICONS[b.format ?? ""];
-  const fmt = h("span", { class: "row-fmt" }, icon ? icon() : null, b.format ? h("span", { class: "sr-only" }, t(`format.${b.format}`)) : null);
+  const fmt = formatMark(b);
 
   if (state.selecting) {
     const on = state.selected.has(b.id);
@@ -864,6 +875,35 @@ function renderCard(hit: Hit, inTrash: boolean): HTMLElement {
     return h("article", { class: `card row selectable${on ? " selected" : ""}`, "data-id": id }, box, fmt, main);
   }
 
+  return h("article", { class: "card row viewable", "data-id": id }, fmt, main, rowMenuEnd(b, inTrash));
+}
+
+/** The one-line search snippet, only when every match is in a field the row or card hides; the full description stays in the book view. */
+function snippetLine(hit: Hit, tags: ReturnType<typeof rowTags>): HTMLElement | null {
+  const b = hit.book;
+  const field = snippetField(hit, tags);
+  if (!field) return null;
+  const line = h("p", { class: "row-snippet" }, h("span", { class: "row-snippet-label" }, t(`form.${field}`)));
+  if (field === "description") {
+    const sn = snippet(b.description, hit.ranges.description ?? []);
+    line.append(setHighlighted(h("span"), sn.text, sn.ranges));
+  } else if (field === "publisher") {
+    line.append(setHighlighted(h("span"), b.publisher, hit.ranges.publisher));
+  } else {
+    for (const i of tags.hiddenMatched) line.append(tagChip(b.tags[i], hit.tagRanges[i]));
+  }
+  return line;
+}
+
+/** Format icon with the format name for screen readers. */
+function formatMark(b: Book): HTMLElement {
+  const icon = FORMAT_ICONS[b.format ?? ""];
+  return h("span", { class: "row-fmt" }, icon ? icon() : null, b.format ? h("span", { class: "sr-only" }, t(`format.${b.format}`)) : null);
+}
+
+/** The ⋮ button and its menu, shared by list rows and grid cards. */
+function rowMenuEnd(b: Book, inTrash: boolean): HTMLElement {
+  const id = String(b.id);
   // The ⋮ menu holds the same data-act buttons the row used to show, so the #list click handler runs them as before.
   const item = (act: string, label: string, cls = "") => h("button", { type: "button", role: "menuitem", tabindex: "-1", class: `row-menu-item${cls}`, "data-act": act, "data-id": id }, label);
   const menu = h("div", { class: "row-menu", id: `row-menu-${id}`, role: "menu", "aria-labelledby": `row-more-${id}`, hidden: "" });
@@ -878,7 +918,49 @@ function renderCard(hit: Hit, inTrash: boolean): HTMLElement {
     moreIcon(),
     h("span", { class: "sr-only", id: `row-more-label-${id}` }, t("action.more")),
   );
-  return h("article", { class: "card row viewable", "data-id": id }, fmt, main, h("div", { class: "row-end" }, more, menu));
+  return h("div", { class: "row-end" }, more, menu);
+}
+
+/** The generated cover (design 4.2): a pastel pair picked by uid with title, a thin rule and the author; e-documents get a page. */
+function renderCover(b: Book): HTMLElement {
+  if (b.format === "edoc") return h("div", { class: "cover doc", "aria-hidden": "true" }, docIcon(), h("span", { class: "cover-title" }, b.title));
+  const tone = coverTone(b.uid, `${b.title}\u0000${b.author}`);
+  return h("div", { class: `cover tone-${tone}`, "aria-hidden": "true" }, h("span", { class: "cover-title" }, b.title), h("span", { class: "cover-author" }, b.author || t("author.unknown")));
+}
+
+/**
+ * One grid card (design 4.2): cover, then format icon, title, author and ⋮. No tags or place line; those are in the
+ * book view. The cover is a button that opens the book view through the same card-tap path as a list row (no data-act).
+ */
+function renderTile(hit: Hit, inTrash: boolean): HTMLElement {
+  const b = hit.book;
+  const id = String(b.id);
+  const title = setHighlighted(h("h3", { id: `row-title-${id}`, class: "tile-title" }), b.title, hit.ranges.title);
+  const author = b.author ? setHighlighted(h("span", { class: "author" }), b.author, hit.ranges.author) : h("span", { class: "author unknown" }, t("author.unknown"));
+  const name = h("div", { class: "tile-name" }, formatMark(b), h("div", { class: "tile-text" }, title, author));
+  const opens = !inTrash && !state.selecting; // the Trash never opened the book view
+  const cover = opens
+    ? h("button", { type: "button", class: "tile-cover", "aria-labelledby": `tile-view-${id} row-title-${id}` }, h("span", { class: "sr-only", id: `tile-view-${id}` }, t("dialog.view")), renderCover(b))
+    : h("div", { class: "tile-cover" }, renderCover(b));
+  const line = snippetLine(hit, rowTags(b.tags, hit.tagRanges, 0)); // no tags on a card, so every matched tag is a hidden match
+  const where = placeLine(b);
+
+  if (state.selecting) {
+    const on = state.selected.has(b.id);
+    const box = h("input", { type: "checkbox", class: "sel-box", "aria-label": t("select.item", { title: b.title }) });
+    box.checked = on;
+    return h("article", { class: `card tile selectable${on ? " selected" : ""}`, "data-id": id }, box, cover, name, line, where);
+  }
+  name.append(rowMenuEnd(b, inTrash));
+  return h("article", { class: "card tile viewable", "data-id": id }, cover, name, line, where);
+}
+
+/** A card has no place line, so a `loc:` search says which place matched ("Location: …"), like the other snippets. */
+function placeLine(b: Book): HTMLElement | null {
+  const locs = parseQuery(state.query).locs;
+  const sn = locs.length ? placeSnippet(placeTexts(b), locs) : null;
+  if (!sn) return null;
+  return h("p", { class: "row-snippet" }, h("span", { class: "row-snippet-label" }, t("place.legend")), setHighlighted(h("span"), sn.text, sn.ranges));
 }
 
 // ⋮ menus: one open at a time (src/rowMenu.ts). A view is cached per button so toggling recognises the open one.
@@ -1948,6 +2030,13 @@ function wire() {
       render();
     }),
   );
+  $("view-toggle").addEventListener("click", (e) => {
+    const mode = (e.target as HTMLElement).closest<HTMLElement>("[data-view-mode]")?.dataset.viewMode;
+    if ((mode !== "grid" && mode !== "list") || mode === state.viewMode) return;
+    state.viewMode = mode;
+    saveViewMode(mode);
+    render();
+  });
   $<HTMLSelectElement>("sort").addEventListener("change", (e) => {
     state.sort = (e.target as HTMLSelectElement).value;
     render();

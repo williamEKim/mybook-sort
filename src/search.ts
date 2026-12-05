@@ -430,3 +430,35 @@ export function snippet(text: string, ranges: Range[] = [], max = 180): { text: 
   }
   return { text: out, ranges: shifted };
 }
+
+/**
+ * For a `loc:` search, the first place of a book that a `loc:` word matched, with highlight ranges in that place text.
+ * `locs` are `parseQuery(...).locs` (normalized, flattened). Null when there are none or no place matches, so a search
+ * without a place operator shows nothing extra. The match rule is the one `search` filters with (word start).
+ */
+export function placeSnippet(places: readonly string[], locs: readonly string[]): { text: string; ranges: Range[] } | null {
+  if (!locs.length) return null;
+  for (const place of places) {
+    const n = normalize(place);
+    // flatten like `flat`, remembering for each kept unit its index in `n.norm`
+    let text = "";
+    const at: number[] = [];
+    for (let i = 0; i < n.norm.length; i++) {
+      if (/[\p{L}\p{N}]/u.test(n.norm[i])) {
+        text += n.norm[i];
+        at.push(i);
+      } else if (text && text[text.length - 1] !== " ") {
+        text += " ";
+        at.push(i);
+      }
+    }
+    const ranges: Range[] = [];
+    for (const q of locs) {
+      for (let i = text.indexOf(q); i >= 0; i = text.indexOf(q, i + 1)) {
+        if (i === 0 || text[i - 1] === " ") addRanges(ranges, [[n.starts[at[i]], n.ends[at[i + q.length - 1]]]]);
+      }
+    }
+    if (ranges.length) return { text: place, ranges: ranges.sort((a, b) => a[0] - b[0]) };
+  }
+  return null;
+}

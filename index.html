@@ -94,6 +94,14 @@
         <label class="sort"><span class="sr-only" data-i18n="sort.label"></span>
           <select id="sort"></select>
         </label>
+        <div id="view-toggle" class="view-toggle" role="group">
+          <button type="button" class="ghost" data-view-mode="list" aria-pressed="false" data-i18n-title="view.list" data-i18n-aria="view.list">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6H20M9 12H20M9 18H20" /><path d="M4 6H4.01M4 12H4.01M4 18H4.01" /></svg>
+          </button>
+          <button type="button" class="ghost" data-view-mode="grid" aria-pressed="false" data-i18n-title="view.grid" data-i18n-aria="view.grid">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4H10V10H4Z" /><path d="M14 4H20V10H14Z" /><path d="M4 14H10V20H4Z" /><path d="M14 14H20V20H14Z" /></svg>
+          </button>
+        </div>
         <button type="button" id="btn-select" class="small" data-i18n="select.enter" hidden></button>
       </div>
       <div id="active-tags" class="active-tags" role="group" data-i18n-aria="filter.activeTags" hidden></div>

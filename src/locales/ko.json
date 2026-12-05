@@ -17,6 +17,8 @@
   "action.unpin": "고정 해제",
   "action.more": "더보기",
   "pin.section": "고정됨",
+  "view.list": "목록으로 보기",
+  "view.grid": "그리드로 보기",
   "action.settings": "설정",
   "tab.library": "서재",
   "tab.trash": "휴지통",

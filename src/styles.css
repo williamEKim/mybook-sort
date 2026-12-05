@@ -170,6 +170,13 @@ input[type="checkbox"]:disabled { opacity: 0.5; cursor: default; }
 .seg.active { background: var(--sel); color: var(--sel-text); font-weight: 600; }
 .seg:focus-visible { outline-offset: -2px; }
 .sort select { width: auto; padding: var(--sp-1) var(--sp-3); }
+/* list/grid toggle: two icon buttons, the chosen one tonal (design section 1) */
+.view-toggle { display: inline-flex; gap: var(--sp-1); }
+.view-toggle[hidden] { display: none; }
+.view-toggle button { width: var(--ctl-md); height: var(--ctl-md); padding: 0; display: inline-grid; place-items: center; color: var(--muted); }
+.view-toggle button svg { width: 1.3rem; height: 1.3rem; display: block; }
+.view-toggle button[aria-pressed="true"], .view-toggle button[aria-pressed="true"]:hover:not(:disabled) { background: var(--sel); color: var(--sel-text); }
+@media (pointer: coarse) { .view-toggle button { width: var(--hit); height: var(--hit); } }
 
 .banner { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-3); margin: var(--sp-2) var(--sp-4) 0; padding: var(--sp-2) var(--sp-3); border-radius: var(--r-md); border: 1px solid var(--border); }
 .banner[hidden] { display: none; }
@@ -282,6 +289,59 @@ input[type="checkbox"]:disabled { opacity: 0.5; cursor: default; }
 .row-menu .row-menu-item:hover:not(:disabled), .row-menu .row-menu-item:focus-visible { background: var(--field); }
 .row-menu .row-menu-item:focus-visible { outline-offset: -2px; }
 .row-menu .row-menu-item.danger { color: var(--danger); }
+
+/* Grid view (docs/design.md 4.2): cards straight on the page background, no list panel. Only .grid-view rules here,
+   so the list view above is untouched. Columns: auto up to six on desktop, three on tablets, two on phones. */
+.list.grid-view { display: block; background: none; border: 0; border-radius: 0; box-shadow: none; overflow: visible; }
+.tile-grid { display: grid; gap: var(--sp-5) var(--sp-4); grid-template-columns: repeat(auto-fill, minmax(max(10rem, (100% - 5 * var(--sp-4)) / 6), 1fr)); }
+@media (max-width: 1023px) { .tile-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .tile-grid { gap: var(--sp-4) var(--sp-3); grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.tile { position: relative; display: flex; flex-direction: column; gap: var(--sp-2); min-width: 0; }
+.tile-cover { display: block; width: 100%; padding: 0; border: 0; border-radius: var(--r-md); background: none; color: inherit; text-align: inherit; }
+/* cover: 2:3, a pastel pair by uid (src/cover.ts), title in the display font, a thin rule and the author at the foot */
+.cover {
+  position: relative; display: flex; flex-direction: column; aspect-ratio: 2 / 3; padding: var(--sp-3); overflow: hidden;
+  border-radius: var(--r-md); background: var(--cv-bg); color: var(--cv-fg); text-align: left;
+}
+.cover.tone-sky { --cv-bg: var(--cover-sky-bg); --cv-fg: var(--cover-sky-fg); }
+.cover.tone-peach { --cv-bg: var(--cover-peach-bg); --cv-fg: var(--cover-peach-fg); }
+.cover.tone-sage { --cv-bg: var(--cover-sage-bg); --cv-fg: var(--cover-sage-fg); }
+.cover.tone-lavender { --cv-bg: var(--cover-lavender-bg); --cv-fg: var(--cover-lavender-fg); }
+.cover.tone-butter { --cv-bg: var(--cover-butter-bg); --cv-fg: var(--cover-butter-fg); }
+.cover.tone-rose { --cv-bg: var(--cover-rose-bg); --cv-fg: var(--cover-rose-fg); }
+.cover-title, .cover-author, .tile-title { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; word-break: keep-all; overflow-wrap: anywhere; }
+.cover-title { -webkit-line-clamp: 5; font-family: var(--font-display); font-size: var(--fs-lg); font-weight: 600; line-height: 1.3; }
+.cover-author { -webkit-line-clamp: 2; margin-top: auto; padding-top: var(--sp-2); border-top: 1px solid color-mix(in srgb, currentColor 35%, transparent); font-size: var(--fs-sm); line-height: 1.35; }
+/* e-document: a page on the surface colour with ruled lines under the title */
+.cover.doc { background: var(--raised); color: var(--text); border: 1px solid var(--border); }
+.cover.doc .ico { width: 1.6rem; height: 1.6rem; margin-bottom: var(--sp-2); color: var(--muted); }
+.cover.doc .cover-title { -webkit-line-clamp: 3; }
+.cover.doc::after {
+  content: ""; position: absolute; left: var(--sp-3); right: var(--sp-3); bottom: var(--sp-3); height: 40%;
+  background: repeating-linear-gradient(to bottom, transparent 0 calc(1.2rem - 1px), var(--border) calc(1.2rem - 1px) 1.2rem);
+}
+/* name row under the cover: [format icon] [title (2 lines) / author] [⋮] */
+.tile-name { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: var(--sp-1); }
+.tile-name .row-fmt { width: 1.3rem; padding-top: 0.1rem; }
+.tile-name .row-fmt .ico { width: 1.1rem; height: 1.1rem; }
+.tile-text { min-width: 0; }
+.tile-title { -webkit-line-clamp: 2; margin: 0; font-size: var(--fs-md); font-weight: 600; line-height: 1.35; }
+.tile-text .author { display: block; color: var(--muted); font-size: var(--fs-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tile .row-end { align-self: start; margin: calc(var(--sp-3) * -1) calc(var(--sp-2) * -1) 0 0; }
+.tile .row-snippet { margin: 0; }
+/* pinned books: the first section of the grid, set off by a line below it (the list keeps .pin-section) */
+.grid-pins { margin: 0 0 var(--sp-5); padding-bottom: var(--sp-5); border-bottom: 1px solid var(--border); }
+.grid-pins > summary { cursor: pointer; font-weight: 600; padding: var(--sp-1) 0; margin-bottom: var(--sp-3); }
+.grid-pins > summary .ico { margin-right: 0.15rem; color: var(--pin); }
+.grid-pins:not([open]) > summary { margin-bottom: 0; }
+/* selection mode: the real checkbox sits over the cover's top-left corner (still focusable, Space toggles it); a chosen
+   card shows the check and a tonal name row, no outline */
+.tile.selectable { cursor: pointer; }
+.tile .sel-box { position: absolute; z-index: 1; top: var(--sp-2); left: var(--sp-2); }
+.tile.selectable .tile-name { margin: 0 calc(var(--sp-2) * -1); padding: var(--sp-1) var(--sp-2); border-radius: var(--r-sm); transition: background-color var(--dur-fast) var(--ease); }
+.tile.selected .tile-name { background: var(--sel); color: var(--sel-text); }
+.tile.selected .tile-name .author, .tile.selected .row-fmt { color: inherit; }
+@media (prefers-reduced-motion: reduce) { .tile.selectable .tile-name { transition: none; } }
 mark { background: var(--mark); color: var(--accent-text); border-radius: var(--r-xs); padding: 0 1px; }
 .more-wrap { text-align: center; margin-top: var(--sp-3); }
 .more-wrap button[hidden] { display: none; }
@@ -464,9 +524,10 @@ code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
   .toolbar { padding: var(--sp-2) calc(var(--sp-3) + var(--inset-right)) var(--sp-1) calc(var(--sp-3) + var(--inset-left)); gap: var(--sp-2); }
   .segmented { flex: 1 1 100%; }
   .seg { flex: 1; padding: var(--sp-1) var(--sp-2); }
-  .sort { margin-left: 0; width: 100%; }
+  .sort { margin-left: 0; flex: 1 1 0; min-width: 0; }
   .sort .dd { display: block; }
   .sort .dd-btn { width: 100%; }
+  .sort .dd-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .active-tags { padding-left: calc(var(--sp-3) + var(--inset-left)); padding-right: calc(var(--sp-3) + var(--inset-right)); }
   .banner { margin-left: calc(var(--sp-3) + var(--inset-left)); margin-right: calc(var(--sp-3) + var(--inset-right)); flex-wrap: wrap; }
   /* card tags on a phone: one row that scrolls sideways instead of wrapping into many rows */
@@ -483,6 +544,7 @@ code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
   #btn-select { order: 1; }
   .segmented { order: 2; }
   .sort { order: 3; }
+  .view-toggle { order: 3; }
   /* the selection bar sits above the search bar and takes the status-bar inset while it is shown */
   #app.selecting .topbar { padding-top: var(--sp-2); }
   .card > * { min-width: 0; }
