@@ -1,4 +1,6 @@
-import { alertIcon, bookIcon, checkIcon, closeIcon, importIcon, pinIcon, placeIcon, plusIcon } from "./icons";
+import { alertIcon, bookIcon, checkIcon, closeIcon, docIcon, importIcon, moreIcon, pinIcon, placeIcon, plusIcon, tabletIcon } from "./icons";
+import { rowTags, snippetField } from "./rowView";
+import { createMenuGroup, placeMenu, type MenuView } from "./rowMenu";
 import SAMPLE_CSV from "./sample/sample-books.csv?raw";
 import { setupCopyMenu } from "./copyMenu";
 import "./styles.css";
@@ -271,6 +273,7 @@ function render() {
   const hits = computeHits();
   const list = currentList();
   const inTrash = state.view === "trash";
+  rowMenus.close(false); // its row is about to be replaced
 
   if (state.selecting && !list.length) state.selecting = false; // nothing left to select
   if (state.selecting) {
@@ -791,66 +794,115 @@ function renderActiveTags() {
 
 const cellLabel = (tier: number, cell: number) => t("place.cell", { tier, cell });
 
+const FORMAT_ICONS: Record<string, () => SVGSVGElement> = { physical: bookIcon, ebook: tabletIcon, edoc: docIcon };
+
+/** `#tag` chip with the search highlight moved past the "#". */
+function tagChip(tag: string, ranges: Range[] | undefined): HTMLElement {
+  return setHighlighted(h("span", { class: "chip" }), `#${tag}`, (ranges ?? []).map(([s, e]): Range => [s + 1, e + 1]));
+}
+
+/** One list row (docs/design.md section 4): format icon, title and author, place, two tags, and the ⋮ menu. */
 function renderCard(hit: Hit, inTrash: boolean): HTMLElement {
   const b = hit.book;
-  const title = setHighlighted(h("h3"), b.title, hit.ranges.title);
-  const meta = h("div", { class: "meta" }, b.author ? setHighlighted(h("span", { class: "author" }), b.author, hit.ranges.author) : h("span", { class: "author unknown" }, t("author.unknown")));
-  if (b.publisher) meta.append(setHighlighted(h("span", { class: "publisher" }), b.publisher, hit.ranges.publisher));
-  if (b.format) meta.append(h("span", { class: "badge" }, t(`format.${b.format}`)));
-
-  const main = h("div", { class: "card-main" }, title, meta);
-
-  if (b.tags.some((tag) => !isHiddenTag(tag))) {
-    const chips = h("div", { class: "chips" });
-    b.tags.forEach((tag, i) => {
-      if (isHiddenTag(tag)) return; // place and status tags are not shown
-      const shifted = (hit.tagRanges[i] ?? []).map(([s, e]): Range => [s + 1, e + 1]);
-      chips.append(setHighlighted(h("span", { class: "chip" }), `#${tag}`, shifted));
-    });
-    main.append(chips);
-  }
-
-  if (b.description) {
-    const sn = snippet(b.description, hit.ranges.description ?? []);
-    main.append(setHighlighted(h("p", { class: "desc" }), sn.text, sn.ranges));
-  }
-
-  if (state.query.trim() && hit.matched.length) {
-    main.append(h("div", { class: "matched" }, t("search.matchedIn", { fields: hit.matched.map((f) => t(`field.${f}`)).join(", ") })));
-  }
+  const id = String(b.id);
+  const title = setHighlighted(h("h3", { id: `row-title-${id}`, class: "row-title" }), b.title, hit.ranges.title);
+  const author = b.author ? setHighlighted(h("span", { class: "author" }), b.author, hit.ranges.author) : h("span", { class: "author unknown" }, t("author.unknown"));
+  const main = h("div", { class: "card-main" }, h("div", { class: "row-line" }, title, author));
 
   const placed = (state.copiesByBook.get(b.uid) ?? [])
     .map((c) => placeText(state.layout, c.bookcaseUid, c.cellUid, cellLabel))
     .filter((x): x is string => !!x);
   if (placed.length) {
     const box = h("div", { class: "places" });
-    for (const where of placed) box.append(h("button", { type: "button", class: "place", "data-act": "where", "data-id": String(b.id), title: t("where.open") }, placeIcon(), ` ${where}`));
+    for (const where of placed) box.append(h("button", { type: "button", class: "place", "data-act": "where", "data-id": id, title: t("where.open") }, placeIcon(), ` ${where}`));
     main.append(box);
   }
+
+  const tags = rowTags(b.tags, hit.tagRanges);
+  if (tags.shown.length) {
+    const chips = h("div", { class: "chips" });
+    for (const i of tags.shown) chips.append(tagChip(b.tags[i], hit.tagRanges[i]));
+    if (tags.more) chips.append(h("span", { class: "chip chip-more" }, `+${tags.more}`));
+    main.append(chips);
+  }
+
+  // Only when every match is in a field the row hides; the full description stays in the book view.
+  const field = snippetField(hit, tags);
+  if (field) {
+    const line = h("p", { class: "row-snippet" }, h("span", { class: "row-snippet-label" }, t(`form.${field}`)));
+    if (field === "description") {
+      const sn = snippet(b.description, hit.ranges.description ?? []);
+      line.append(setHighlighted(h("span"), sn.text, sn.ranges));
+    } else if (field === "publisher") {
+      line.append(setHighlighted(h("span"), b.publisher, hit.ranges.publisher));
+    } else {
+      for (const i of tags.hiddenMatched) line.append(tagChip(b.tags[i], hit.tagRanges[i]));
+    }
+    main.append(line);
+  }
+
+  const icon = FORMAT_ICONS[b.format ?? ""];
+  const fmt = h("span", { class: "row-fmt" }, icon ? icon() : null, b.format ? h("span", { class: "sr-only" }, t(`format.${b.format}`)) : null);
 
   if (state.selecting) {
     const on = state.selected.has(b.id);
     const box = h("input", { type: "checkbox", class: "sel-box", "aria-label": t("select.item", { title: b.title }) });
     box.checked = on;
-    return h("article", { class: `card selectable${on ? " selected" : ""}`, "data-id": String(b.id) }, box, main);
+    return h("article", { class: `card row selectable${on ? " selected" : ""}`, "data-id": id }, box, fmt, main);
   }
 
-  const actions = h("div", { class: "card-actions" });
+  // The ⋮ menu holds the same data-act buttons the row used to show, so the #list click handler runs them as before.
+  const item = (act: string, label: string, cls = "") => h("button", { type: "button", role: "menuitem", tabindex: "-1", class: `row-menu-item${cls}`, "data-act": act, "data-id": id }, label);
+  const menu = h("div", { class: "row-menu", id: `row-menu-${id}`, role: "menu", "aria-labelledby": `row-more-${id}`, hidden: "" });
   if (inTrash) {
-    actions.append(
-      h("button", { type: "button", class: "small", "data-act": "restore", "data-id": String(b.id) }, t("action.restore")),
-      h("button", { type: "button", class: "danger small", "data-act": "purge", "data-id": String(b.id) }, t("action.deleteForever")),
-    );
+    menu.append(item("restore", t("action.restore")), item("purge", t("action.deleteForever"), " danger"));
   } else {
-    const on = isPinned(b);
-    const pin = h("button", { type: "button", class: `small pin-btn${on ? " pinned" : ""}`, "data-act": "pin", "data-id": String(b.id), title: t(on ? "action.unpin" : "action.pin"), "aria-label": t(on ? "action.unpin" : "action.pin"), "aria-pressed": String(on) }, pinIcon(on));
-    actions.append(
-      pin,
-      h("button", { type: "button", class: "small", "data-act": "edit", "data-id": String(b.id) }, t("action.edit")),
-      h("button", { type: "button", class: "danger small", "data-act": "trash", "data-id": String(b.id) }, t("action.delete")),
-    );
+    menu.append(item("pin", t(isPinned(b) ? "action.unpin" : "action.pin")), item("edit", t("action.edit")), item("trash", t("action.delete"), " danger"));
   }
-  return h("article", { class: "card viewable", "data-id": String(b.id) }, main, actions);
+  const more = h(
+    "button",
+    { type: "button", class: "row-more ghost", id: `row-more-${id}`, title: t("action.more"), "aria-haspopup": "menu", "aria-expanded": "false", "aria-controls": menu.id, "aria-labelledby": `row-more-label-${id} row-title-${id}` },
+    moreIcon(),
+    h("span", { class: "sr-only", id: `row-more-label-${id}` }, t("action.more")),
+  );
+  return h("article", { class: "card row viewable", "data-id": id }, fmt, main, h("div", { class: "row-end" }, more, menu));
+}
+
+// ⋮ menus: one open at a time (src/rowMenu.ts). A view is cached per button so toggling recognises the open one.
+type RowMenu = MenuView & { btn: HTMLButtonElement; menu: HTMLElement };
+const rowMenus = createMenuGroup<RowMenu>();
+const rowMenuViews = new WeakMap<HTMLButtonElement, RowMenu>();
+
+function rowMenuView(btn: HTMLButtonElement): RowMenu {
+  let view = rowMenuViews.get(btn);
+  if (view) return view;
+  const menu = $(btn.getAttribute("aria-controls")!);
+  const items = () => Array.from(menu.querySelectorAll<HTMLButtonElement>("[role=menuitem]"));
+  view = {
+    btn,
+    menu,
+    setOpen(open) {
+      menu.hidden = !open;
+      btn.setAttribute("aria-expanded", String(open));
+      if (!open) return;
+      const pos = placeMenu(btn.getBoundingClientRect(), menu.offsetWidth, menu.offsetHeight, window.innerWidth, window.innerHeight);
+      menu.style.left = `${pos.left}px`;
+      menu.style.top = `${pos.top}px`;
+    },
+    count: () => items().length,
+    focusItem: (i) => items()[i]?.focus({ preventScroll: true }),
+    focusButton: () => btn.focus({ preventScroll: true }),
+    activate: (i) => items()[i]?.click(),
+  };
+  rowMenuViews.set(btn, view);
+  return view;
+}
+
+/** After a menu action redraws the list, focus the same book's ⋮ again (unless something else, like a dialog, took it). */
+function refocusRowMenu(id: number) {
+  const el = document.activeElement;
+  if (el && el !== document.body) return;
+  document.getElementById(`row-more-${id}`)?.focus({ preventScroll: true });
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1891,6 +1943,28 @@ function wire() {
     },
     true,
   );
+  // An open ⋮ menu takes Escape before selection mode and the search box do; outside taps, scrolling and resizing close it.
+  document.addEventListener(
+    "keydown",
+    (e) => {
+      if (e.key !== "Escape" || !rowMenus.current()) return;
+      e.preventDefault();
+      e.stopPropagation();
+      rowMenus.close(true);
+    },
+    true,
+  );
+  document.addEventListener(
+    "pointerdown",
+    (e) => {
+      const cur = rowMenus.current();
+      const target = e.target as Node;
+      if (cur && !cur.btn.contains(target) && !cur.menu.contains(target)) rowMenus.close(true);
+    },
+    true,
+  );
+  window.addEventListener("scroll", (e) => rowMenus.current() && e.target !== rowMenus.current()?.menu && rowMenus.close(true), true);
+  window.addEventListener("resize", () => rowMenus.close(true));
   window.matchMedia("(min-width: 1024px)").addEventListener("change", (e) => {
     if (e.matches) setDrawer(false, false);
   });
@@ -1902,17 +1976,34 @@ function wire() {
       }
       return;
     }
+    const moreBtn = (e.target as HTMLElement).closest<HTMLButtonElement>(".row-more");
+    if (moreBtn) {
+      rowMenus.toggle(rowMenuView(moreBtn));
+      return;
+    }
     const btn = (e.target as HTMLElement).closest<HTMLElement>("[data-act]");
     if (!btn) {
-      // a tap on the card itself (not on a button, a tag or selected text) opens the read-only view
+      // a tap on the card itself (not on a button, a tag, the menu or selected text) opens the read-only view
       const card = (e.target as HTMLElement).closest<HTMLElement>("article.viewable");
-      if (state.view !== "trash" && card?.dataset.id && !(e.target as HTMLElement).closest("a, .chip") && !window.getSelection()?.toString()) void onCardAction("view", Number(card.dataset.id));
+      if (state.view !== "trash" && card?.dataset.id && !(e.target as HTMLElement).closest("a, .chip, .row-menu") && !window.getSelection()?.toString()) void onCardAction("view", Number(card.dataset.id));
+      return;
+    }
+    if (btn.closest(".row-menu")) {
+      const id = Number(btn.dataset.id);
+      rowMenus.close(true);
+      void onCardAction(btn.dataset.act!, id).then(() => refocusRowMenu(id));
       return;
     }
     if (handlePvAction(btn)) return;
     void onCardAction(btn.dataset.act!, Number(btn.dataset.id));
   });
   $("list").addEventListener("keydown", (e) => {
+    const target = e.target as HTMLElement;
+    const moreBtn = target.closest<HTMLButtonElement>(".row-more");
+    if ((moreBtn && rowMenus.buttonKey(rowMenuView(moreBtn), e.key)) || (target.closest(".row-menu") && rowMenus.menuKey(e.key))) {
+      e.preventDefault();
+      return;
+    }
     const g = (e.target as HTMLElement).closest<HTMLElement>("g[data-case]");
     if (g && (e.key === "Enter" || e.key === " ")) {
       e.preventDefault();
