@@ -351,6 +351,10 @@ input:user-invalid, input[aria-invalid="true"] { border-color: var(--danger); }
 .btn-row { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
 /* accordion rows: a full-width toggle line, its buttons below in equal-width columns */
 .xrow { border-top: 1px solid var(--border); }
+.xrow:last-child { border-bottom: 1px solid var(--border); }
+/* the accordion's bottom line doubles as the settings section divider, so the next section drops its own */
+#settings-dialog section:has(> .xrow:last-child) { margin-bottom: 0; }
+#settings-dialog section:has(> .xrow:last-child) + section { border-top: 0; }
 .xtoggle {
   width: 100%; min-height: var(--hit); display: flex; justify-content: space-between; align-items: center; gap: var(--sp-3);
   padding: 0 var(--sp-2); border: 0; border-radius: 0; background: transparent; text-align: left; font-weight: 600;
