@@ -566,6 +566,8 @@ code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
   dialog:not(#confirm-dialog):not(#import-dialog):not(#backup-dialog) > form, dialog:not(#confirm-dialog):not(#import-dialog):not(#backup-dialog) > .dialog-body { flex: 1; min-height: 0; }
   dialog:not(#confirm-dialog):not(#import-dialog):not(#backup-dialog) .dialog-body { max-height: none; padding: var(--sp-4) calc(var(--sp-4) + var(--inset-right)) var(--sp-2) calc(var(--sp-4) + var(--inset-left)); }
   dialog:not(#confirm-dialog):not(#import-dialog):not(#backup-dialog) .dialog-actions { padding: var(--sp-3) calc(var(--sp-4) + var(--inset-right)) var(--sp-4) calc(var(--sp-4) + var(--inset-left)); }
+  /* a toast inside a sheet sits just above its action bar (padding + 44px buttons) instead of covering it */
+  dialog .toast { bottom: calc(var(--hit) + var(--sp-3) + var(--sp-4) + var(--sp-2) + var(--inset-bottom)); }
 }
 
 :root[data-platform="mobile"] .switch-row.mobile-only { display: flex; }

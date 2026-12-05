@@ -224,7 +224,7 @@
   "layout.type.confirmRemove": "Remove {name}? {items} bookcases use it and {n} copies are placed in it.",
   "layout.discard": "Discard your layout changes?",
   "layout.discardOk": "Discard",
-  "layout.saved": "Layout saved.",
+  "layout.saved": "Saved",
   "tab.places": "Places",
   "nav.label": "Navigation",
   "nav.open": "Open menu",

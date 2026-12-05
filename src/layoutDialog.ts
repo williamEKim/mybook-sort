@@ -23,6 +23,13 @@ export interface LayoutDialogDeps {
   korean(): boolean;
   confirm(message: string, okLabel: string): Promise<boolean>;
   onSaved(cleared: number): void | Promise<void>;
+  /** Shows a short message above the dialog (the app toast). */
+  notify(message: string): void;
+}
+
+/** The message after a save; `cleared` copies lost their place. */
+export function layoutSavedMessage(t: LayoutDialogDeps["t"], cleared: number): string {
+  return cleared ? `${t("layout.saved")} ${t("settings.backup.cleared", { cleared })}` : t("layout.saved");
 }
 
 const uuid = () => globalThis.crypto?.randomUUID?.() ?? `i${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
@@ -244,11 +251,10 @@ export function setupLayoutDialog(deps: LayoutDialogDeps): () => Promise<void> {
       original = JSON.stringify(work);
       copies = await deps.listCopies(); // places may have been cleared by the removal of a bookcase
       await deps.onSaved(cleared);
-      // Stay in the editor on the same floor / type; the message appears here because a banner would sit behind this window.
-      msg.classList.add("ok");
-      msg.textContent = cleared ? `${t("layout.saved")} ${t("settings.backup.cleared", { cleared })}` : t("layout.saved");
+      // Stay in the editor on the same floor / type. The toast, not #ly-msg: that line can be scrolled out of view.
+      msg.textContent = "";
+      deps.notify(layoutSavedMessage(t, cleared));
     } catch (err) {
-      msg.classList.remove("ok");
       q("#ly-msg").textContent = t("toast.error", { error: err instanceof Error ? err.message : String(err) });
     }
   });
@@ -261,7 +267,6 @@ export function setupLayoutDialog(deps: LayoutDialogDeps): () => Promise<void> {
     activeFloor = Math.max(0, work.floors.findIndex((f) => f.id === preferredFloor(work.floors.map((x) => x.id))));
     activeType = 0;
     q("#ly-msg").textContent = "";
-    q("#ly-msg").classList.remove("ok");
     label();
     showTab(work.floors.length || !work.templates.length ? "floors" : tab);
     dlg.showModal();
