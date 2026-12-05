@@ -5,8 +5,7 @@ Everything under "Proposed" is a draft direction, not permission to build. Only 
 
 ## Approved now
 
-0.7.0-C2: UI 폰트를 Pretendard(자체 호스팅, 한글 서브셋)로 통일
-(C2는 C1 머지 후 별도 브랜치. 스크린샷, README, 공지는 Will이 직접 함)
+0.7.0-release: 릴리스 노트 초안과 릴리스 체크리스트 작성
 
 ## Proposed (not approved)
 
@@ -36,6 +35,16 @@ Everything under "Proposed" is a draft direction, not permission to build. Only 
 
 - Multiply blending (only useful once book covers exist).
 - Sync between devices (stays manual via CSV/backup for now).
+- snippet 끝 공백 trim 시 하이라이트 위치가 어긋나는 문제 수정
+- `-#tag` 제외 검색에 대한 테스트 추가
+- `.wh-grid`의 opacity 처리 검토
+- 사용하지 않는 locale 키 `select.none` 제거
+- `#sample` 검색이 접두사로 매칭되어 `samples`, `sample-x` 같은 태그도 잡히는 문제 (샘플 삭제·검색 시 충돌 가능)
+- KS X 1001 밖의 희귀 한글이 폴백 폰트로 표시됨 (Pretendard 서브셋 한계). 필요하면 서브셋 범위 확대 검토
+- UI에 새 글자를 추가했을 때 서브셋에 없는 문자를 잡아내는 검사 (scripts/make-font-subset.sh의 누락 문자 보고를 테스트나 CI로 승격)
+- scripts/check-web-build.mjs에 sw.js 프리캐시에 woff2가 있는지 확인하는 항목 추가
+- .gitignore에 assets/fonts-src/ 추가 (원본 폰트 실수 커밋 방지)
+- CLAUDE.md에 "계획과 질문은 한국어로, 코드·경로·명령은 원문 그대로" 한 줄 추가
 
 ## Rules for this file
 
