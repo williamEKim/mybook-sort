@@ -293,7 +293,6 @@
   "pv.arrangeHint": "책을 칸으로 끌어다 놓으세요. “위치 미지정”에 놓으면 위치가 지워집니다.",
   "pv.moved": "“{title}”을(를) 옮겼습니다.",
   "pv.cleared": "“{title}”의 위치를 지웠습니다.",
-  "dialog.viewTitle": "책 정보: {title}",
   "copy.button": "복사",
   "copy.done": "복사됨 ✓",
   "copy.failed": "복사 실패",

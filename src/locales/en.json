@@ -293,7 +293,6 @@
   "pv.arrangeHint": "Drag a book to a cell. Drop on “Not placed” to clear its place.",
   "pv.moved": "Moved “{title}”.",
   "pv.cleared": "Removed the place of “{title}”.",
-  "dialog.viewTitle": "Book info: {title}",
   "copy.button": "Copy",
   "copy.done": "Copied ✓",
   "copy.failed": "Copy failed",

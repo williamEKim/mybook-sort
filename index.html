@@ -137,11 +137,20 @@
     </div>
 
     <!-- Add / edit -->
-    <dialog id="book-dialog">
+    <dialog id="book-dialog" aria-labelledby="book-dialog-title">
       <form id="book-form" novalidate>
         <div class="dialog-body">
+          <p id="bv-format" class="bv-format" hidden></p>
           <h2 id="book-dialog-title"></h2>
-          <div id="f-where" hidden></div>
+          <!-- read-only book info; the form fields below stay filled so "Edit" switches in place -->
+          <dl id="book-view" class="book-view" hidden>
+            <div class="bv-row"><dt data-i18n="form.author"></dt><dd id="bv-author"></dd></div>
+            <div class="bv-row" id="bv-publisher-row"><dt data-i18n="form.publisher"></dt><dd id="bv-publisher"></dd></div>
+            <div class="bv-row" id="bv-where-row"><dt data-i18n="place.legend"></dt><dd><div id="f-where" hidden></div></dd></div>
+            <div class="bv-row" id="bv-tags-row"><dt data-i18n="form.tags"></dt><dd id="bv-tags" class="bv-tags"></dd></div>
+            <div class="bv-row" id="bv-desc-row"><dt data-i18n="form.description"></dt><dd id="bv-desc" class="bv-desc"></dd></div>
+          </dl>
+          <div id="book-fields">
           <label class="field"><span><span data-i18n="form.title"></span> *</span>
             <input id="f-title" required maxlength="500" autocomplete="off" /></label>
           <label class="field"><span data-i18n="form.author"></span>
@@ -173,6 +182,7 @@
           <p class="hint" id="f-place-empty" data-i18n="place.empty" hidden></p>
           <label class="field"><span><span data-i18n="form.description"></span> <em data-i18n="form.optional"></em></span>
             <textarea id="f-desc" rows="4" maxlength="5000"></textarea></label>
+          </div>
         </div>
         <div class="dialog-actions">
           <button type="button" id="book-cancel" data-i18n="action.cancel"></button>
