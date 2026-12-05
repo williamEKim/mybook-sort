@@ -35,7 +35,7 @@ import {
   type TextSize,
 } from "./appearance";
 import { PALETTES } from "./palettes";
-import { parseQuery, placeSnippet, search, snippet, type Hit, type Range } from "./search";
+import { parseQuery, placeDisplaySnippet, search, snippet, type Hit, type Range } from "./search";
 import type { BackupMode, BackupPreview, Book, BookCopy, BookInput, ImportMode, ImportPreview, Layout, Settings } from "./types";
 import { cellOptions, firstCopyByBook, groupByPlace, listBookcases, placeSearchText, placeText, type PlaceGroup } from "./places";
 import { setupLayoutDialog } from "./layoutDialog";
@@ -983,10 +983,17 @@ function renderTile(hit: Hit, inTrash: boolean): HTMLElement {
   return h("article", { class: "card tile viewable", "data-id": id }, cover, name, line, where);
 }
 
-/** A card has no place line, so a `loc:` search says which place matched ("Location: …"), like the other snippets. */
+/**
+ * A card has no place line, so a `loc:` search says which place matched ("Location: …"), like the other snippets.
+ * It shows the list's place line (current language), not the bilingual search text.
+ */
 function placeLine(b: Book): HTMLElement | null {
   const locs = parseQuery(state.query).locs;
-  const sn = locs.length ? placeSnippet(placeTexts(b), locs) : null;
+  if (!locs.length) return null;
+  const places = state.allCopies
+    .filter((c) => c.bookUid === b.uid)
+    .map((c) => ({ search: placeSearchText(state.layout, c.bookcaseUid, c.cellUid, c.note) ?? "", display: placeText(state.layout, c.bookcaseUid, c.cellUid, cellLabel) }));
+  const sn = placeDisplaySnippet(places, locs);
   if (!sn) return null;
   return h("p", { class: "row-snippet" }, h("span", { class: "row-snippet-label" }, t("place.legend")), setHighlighted(h("span"), sn.text, sn.ranges));
 }
