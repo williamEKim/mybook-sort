@@ -5,7 +5,7 @@
   --panel: #fbf9f6;
   --text: #422701;
   --muted: #6b5a45;
-  --border: #d5cec6;
+  --border: rgba(66, 39, 1, 0.18);
   --accent: #705e46;
   --accent-text: #ffffff;
   --danger: #a63a28;
@@ -24,7 +24,7 @@
   --panel: #2b1d0c;
   --text: #f1e6d6;
   --muted: #bba98f;
-  --border: #46341b;
+  --border: rgba(241, 230, 214, 0.14);
   --accent: #d6b588;
   --accent-text: #2a1a06;
   --danger: #ff9a85;
