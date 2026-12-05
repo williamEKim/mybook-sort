@@ -4,7 +4,7 @@
 .fp-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
 .fp-warn { color: var(--warn); font-size: 0.9em; margin-left: auto; }
 .fp-canvas { position: relative; width: 100%; overflow-x: auto; overscroll-behavior-x: contain; }
-.fp-svg { display: block; width: 100%; min-width: calc(var(--fp-cols, 20) * 28px); height: auto; touch-action: pan-y pinch-zoom; user-select: none; -webkit-user-select: none; border-radius: 10px; }
+.fp-svg { display: block; width: 100%; min-width: calc(var(--fp-cols, 20) * 28px); height: auto; touch-action: pan-y pinch-zoom; user-select: none; -webkit-user-select: none; border-radius: var(--r-md); }
 .fp-svg:focus { outline: none; }
 .fp-bg { fill: var(--panel); }
 .fp-frame { fill: none; stroke: var(--border); stroke-width: 2; vector-effect: non-scaling-stroke; }
@@ -25,7 +25,7 @@
 .fp-handle-hit { fill: transparent; cursor: nwse-resize; }
 .fp-hint { margin: 0; color: var(--muted); font-size: 0.85em; }
 .fp-panels { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); }
-.fp-panel { border: 1px solid var(--border); border-radius: 10px; padding: 0.6rem 0.8rem 0.8rem; margin: 0; min-width: 0; min-inline-size: 0; }
+.fp-panel { border: 1px solid var(--border); border-radius: var(--r-md); padding: 0.6rem 0.8rem 0.8rem; margin: 0; min-width: 0; min-inline-size: 0; }
 .fp-panel legend { padding: 0 0.4rem; color: var(--muted); font-size: 0.85em; }
 .fp-panel label { display: grid; gap: 0.2rem; margin-top: 0.5rem; font-size: 0.9em; }
 .fp-panel label span { color: var(--muted); }
@@ -36,5 +36,5 @@
 .fp-canvas-settings { display: grid; grid-template-columns: 1fr 1fr; column-gap: 0.6rem; align-content: start; }
 .fp-canvas-settings label:first-of-type { grid-column: 1 / -1; }
 
-.fp-quick { position: absolute; z-index: 2; display: flex; gap: 0.25rem; padding: 0.25rem; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25); }
+.fp-quick { position: absolute; z-index: 2; display: flex; gap: 0.25rem; padding: 0.25rem; background: var(--panel); border: 1px solid var(--border); border-radius: calc(var(--r-sm) + 0.25rem); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25); }
 .fp-quick[hidden] { display: none; }
