@@ -251,6 +251,18 @@ describe("placeSnippet", () => {
     expect(ko!.text.slice(...ko!.ranges[0])).toBe("소설");
   });
 
+  it("names the place of a pinned book found by loc:책장 (iPhone report, placeSearchText format)", () => {
+    const where = "1F · 책장 1 · tier 3 cell 1 · 3단 1번 칸";
+    const meditations = book({ title: "Meditations", author: "Marcus Aurelius", tags: ["status:pinned"] });
+    const other = book({ title: "Other", author: "X" });
+    const places = (b: Book) => (b === meditations ? [where] : []);
+    const hits = search([meditations, other], "loc:책장", { places });
+    expect(hits.map((x) => x.book.title)).toEqual(["Meditations"]);
+    const sn = placeSnippet(places(hits[0].book), parseQuery("loc:책장").locs);
+    expect(sn?.text).toBe(where);
+    expect(where.slice(...sn!.ranges[0])).toBe("책장");
+  });
+
   it("is null without a place operator, for loc:none, or when nothing matches", () => {
     expect(placeSnippet(places, parseQuery("reading").locs)).toBeNull();
     expect(placeSnippet(places, parseQuery("loc:none").locs)).toBeNull();
