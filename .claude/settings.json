@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "defaultMode": "plan",
+    "allow": [
+      "Bash(npm test)",
+      "Bash(npm run typecheck)",
+      "Bash(npm run build)",
+      "Bash(npm run build:web)",
+      "Bash(npm run check-version)",
+      "Bash(node scripts/check-web-build.mjs)",
+      "Bash(npx tsc --noEmit)",
+      "Bash(npx vitest run *)",
+      "Bash(cargo test *)",
+      "Bash(cargo check *)",
+      "Bash(git switch -c claude/*)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(gh run list *)",
+      "Bash(gh run view *)"
+    ],
+    "ask": [
+      "Bash(npm install *)",
+      "Bash(npm i *)",
+      "Bash(npm uninstall *)",
+      "Bash(cargo add *)",
+      "Bash(cargo remove *)",
+      "Bash(git checkout *)",
+      "Bash(git stash *)",
+      "Bash(git restore *)",
+      "Bash(git merge *)",
+      "Bash(git rebase *)",
+      "Edit(package.json)"
+    ],
+    "deny": [
+      "Bash(git push *)",
+      "Bash(git * push *)",
+      "Bash(git tag *)",
+      "Bash(git reset --hard *)",
+      "Bash(git clean *)",
+      "Bash(git branch -D *)",
+      "Bash(gh release *)",
+      "Bash(gh workflow *)",
+      "Bash(gh api *)",
+      "Bash(gh run rerun *)",
+      "Bash(gh run cancel *)",
+      "Bash(gh pr merge *)",
+      "Bash(npm run bump *)",
+      "Bash(npm publish *)",
+      "Bash(sudo *)",
+      "Bash(rm -rf *)",
+      "Bash(curl *)",
+      "Bash(wget *)",
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(**/*.key)",
+      "Read(**/*.jks)",
+      "Read(**/keystore.properties)",
+      "Read(~/.ssh/**)",
+      "Edit(./.env)",
+      "Edit(**/*.key)",
+      "Edit(**/*.jks)",
+      "Edit(**/keystore.properties)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/guard-bash.sh"
+          }
+        ]
+      },
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/guard-edit.sh"
+          }
+        ]
+      }
+    ]
+  }
+}
