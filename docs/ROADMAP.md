@@ -5,7 +5,7 @@ Everything under "Proposed" is a draft direction, not permission to build. Only 
 
 ## Approved now
 
-0.8.0-A2: 기본 팔레트를 plum으로 교체 (docs/design.md 2절 표, 2.2절, 2.3절). 색 토큰 값만 바꾼다. 레이아웃, 동작, id, 표지 색은 바꾸지 않는다. cappuccino와 slate 팔레트는 보존한다.
+0.8.0-B2. List-view restyle, selection mode (bottom action bar on mobile), active-tag chip, Places tab header.
 
 ## Proposed (not approved)
 
