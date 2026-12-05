@@ -17,6 +17,8 @@
   "action.unpin": "Unpin",
   "action.more": "More",
   "pin.section": "Pinned",
+  "view.list": "List view",
+  "view.grid": "Grid view",
   "action.settings": "Settings",
   "tab.library": "Library",
   "tab.trash": "Trash",

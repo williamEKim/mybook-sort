@@ -3,6 +3,7 @@ import { emptyKind } from "./emptyState";
 import { rowTags, snippetField } from "./rowView";
 import { bookViewFields } from "./bookView";
 import { createMenuGroup, placeMenu, type MenuView } from "./rowMenu";
+import { loadViewMode, saveViewMode } from "./viewMode";
 import SAMPLE_CSV from "./sample/sample-books.csv?raw";
 import { copyText, makeCopyBox, setupCopyMenu } from "./copyMenu";
 import "./styles.css";
@@ -65,6 +66,8 @@ const state = {
   format: "",
   sort: "relevance",
   limit: PAGE_SIZE,
+  /** List or grid for the Library and Trash (the Places tab has its own view). */
+  viewMode: loadViewMode(),
   settings: null as Settings | null,
   /** Multi-select mode: `selected` holds ids, and is always limited to what the search currently shows. */
   selecting: false,
@@ -306,6 +309,8 @@ function render() {
   const inPlaces = state.view === "places";
   $("format-filter").hidden = inPlaces;
   (document.querySelector(".toolbar .sort") as HTMLElement).hidden = inPlaces;
+  $("view-toggle").hidden = inPlaces;
+  document.querySelectorAll<HTMLElement>("#view-toggle [data-view-mode]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.viewMode === state.viewMode)));
 
   $("trash-bar").hidden = !(inTrash && state.trashed.length > 0);
   $("status").textContent =
@@ -1948,6 +1953,13 @@ function wire() {
       render();
     }),
   );
+  $("view-toggle").addEventListener("click", (e) => {
+    const mode = (e.target as HTMLElement).closest<HTMLElement>("[data-view-mode]")?.dataset.viewMode;
+    if ((mode !== "grid" && mode !== "list") || mode === state.viewMode) return;
+    state.viewMode = mode;
+    saveViewMode(mode);
+    render();
+  });
   $<HTMLSelectElement>("sort").addEventListener("change", (e) => {
     state.sort = (e.target as HTMLSelectElement).value;
     render();
