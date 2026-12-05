@@ -1,5 +1,5 @@
 import "../styles.css";
-import "../palettes/cappuccino.css";
+import "../palettes/plum.css";
 import "./floorplan.css";
 import { createFloorPlanEditor, EN_STRINGS, type FloorPlanEditor, type FloorPlanStrings } from "./editor";
 import { parseFloor } from "./geometry";
@@ -55,7 +55,7 @@ function load(): Floor[] {
 }
 
 const root = document.getElementById("harness") as HTMLElement;
-document.documentElement.dataset.palette = "cappuccino";
+document.documentElement.dataset.palette = "plum";
 document.documentElement.dataset.mode = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 document.documentElement.dataset.size = "small";
 root.innerHTML = `

@@ -1,5 +1,5 @@
 import "../styles.css";
-import "../palettes/cappuccino.css";
+import "../palettes/plum.css";
 import "./bookcase.css";
 import { createBookcaseEditor, EN_STRINGS, type BookcaseEditor, type BookcaseStrings } from "./editor";
 import { makeTemplate, parseTemplate } from "./model";
@@ -40,7 +40,7 @@ function load(): Template[] {
 }
 
 const root = document.getElementById("harness") as HTMLElement;
-document.documentElement.dataset.palette = "cappuccino";
+document.documentElement.dataset.palette = "plum";
 document.documentElement.dataset.mode = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 document.documentElement.dataset.size = "small";
 root.innerHTML = `

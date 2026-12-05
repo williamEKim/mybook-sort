@@ -70,6 +70,13 @@ describe("palettes", () => {
         it(`${label} ${k} has a visible input border (3:1)`, () => {
           for (const bg of ["--bg", "--panel", "--raised"]) expect(contrast(v["--border-strong"], v[bg]), `--border-strong on ${bg}`).toBeGreaterThanOrEqual(3);
         });
+        // The focus ring can land on any surface, so check every background it may sit on.
+        it(`${label} ${k} has a visible focus ring (3:1)`, () => {
+          for (const bg of ["--bg", "--panel", "--raised", "--side", "--field"]) expect(contrast(v["--focus"], v[bg]), `--focus on ${bg}`).toBeGreaterThanOrEqual(3);
+        });
+        it(`${label} ${k} has a visible pin marker (3:1)`, () => {
+          for (const bg of ["--bg", "--panel"]) expect(contrast(v["--pin"], v[bg]), `--pin on ${bg}`).toBeGreaterThanOrEqual(3);
+        });
       }
     }
   }

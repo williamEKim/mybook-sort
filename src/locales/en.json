@@ -102,7 +102,7 @@
   "settings.textSize.small": "Small",
   "settings.textSize.medium": "Medium",
   "settings.textSize.large": "Large",
-  "palette.cappuccino": "Cappuccino",
+  "palette.plum": "Plum",
   "settings.folder": "Library folder",
   "settings.folder.hint": "Your records are stored as one file in this folder, on this computer only. Pick a folder inside iCloud Drive, Dropbox, etc. if you want to sync it yourself (use it on one device at a time).",
   "settings.folder.default": "Default location",
