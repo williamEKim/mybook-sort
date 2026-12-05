@@ -1,3 +1,4 @@
+import { minusIcon, plusIcon } from "./icons";
 import { createBookcaseEditor, type BookcaseEditor } from "./bookcase/editor";
 import { makeTemplate } from "./bookcase/model";
 import { createFloorPlanEditor, type FloorPlanEditor } from "./floorplan/editor";
@@ -86,18 +87,18 @@ export function setupLayoutDialog(deps: LayoutDialogDeps): () => Promise<void> {
   function renderFloorTabs() {
     const nav = q("#ly-floor-tabs");
     nav.replaceChildren();
-    const mk = (text: string, cls: string, attrs: Record<string, string>, aria?: string) => {
+    const mk = (label: string | SVGSVGElement, cls: string, attrs: Record<string, string>, aria?: string) => {
       const b = document.createElement("button");
       b.type = "button";
       b.className = cls;
-      b.textContent = text;
+      b.append(label);
       if (aria) b.setAttribute("aria-label", aria);
       for (const [k, v] of Object.entries(attrs)) b.dataset[k] = v;
       nav.append(b);
     };
     work.floors.forEach((f, i) => mk(f.name || `#${i + 1}`, i === activeFloor ? "primary small" : "small", { floor: String(i) }));
-    mk("+", "small", { act: "add" }, t("layout.floor.add"));
-    if (work.floors.length) mk("−", "small danger", { act: "del" }, t("layout.floor.remove"));
+    mk(plusIcon(), "small", { act: "add" }, t("layout.floor.add"));
+    if (work.floors.length) mk(minusIcon(), "small danger", { act: "del" }, t("layout.floor.remove"));
   }
 
   function mountFloor() {

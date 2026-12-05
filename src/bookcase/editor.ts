@@ -1,3 +1,4 @@
+import { arrowDownIcon, arrowUpIcon, closeIcon, minusIcon, plusIcon } from "../icons";
 import { addTier, applyCounts, labelsOf, moveTier, parseShorthand, removeTier, removedCellIds, setCellCount, setName, setNumbering, shorthand } from "./model";
 import { MAX_CELLS, MAX_NAME, MAX_TIERS, type Template } from "./types";
 
@@ -141,14 +142,14 @@ export function createBookcaseEditor(host: HTMLElement, opts: EditorOptions): Bo
         const name = document.createElement("span");
         name.className = "bc-tier-name";
         name.textContent = fmt(t.tier, { n: l.tier });
-        const mk = (act: string, text: string, aria: string, disabled: boolean) => {
+        const mk = (act: string, icon: SVGSVGElement, aria: string, disabled: boolean) => {
           const b = document.createElement("button");
           b.type = "button";
           b.className = "small icon-btn";
           b.dataset.act = act;
           b.dataset.tier = l.tierId;
           b.dataset.k = `${l.tierId}:${act}`;
-          b.textContent = text;
+          b.append(icon);
           b.setAttribute("aria-label", aria);
           b.disabled = disabled;
           return b;
@@ -164,13 +165,13 @@ export function createBookcaseEditor(host: HTMLElement, opts: EditorOptions): Bo
         count.setAttribute("aria-label", `${fmt(t.tier, { n: l.tier })}: ${t.cells}`);
         const grp = document.createElement("span");
         grp.className = "bc-count";
-        grp.append(mk("fewer", "−", fmt(t.fewer, { n: l.tier }), l.cells.length <= 1), count, mk("more", "+", fmt(t.more, { n: l.tier }), l.cells.length >= MAX_CELLS));
+        grp.append(mk("fewer", minusIcon(), fmt(t.fewer, { n: l.tier }), l.cells.length <= 1), count, mk("more", plusIcon(), fmt(t.more, { n: l.tier }), l.cells.length >= MAX_CELLS));
         const tools = document.createElement("span");
         tools.className = "bc-tools";
         tools.append(
-          mk("up", "↑", fmt(t.moveUp, { n: l.tier }), i === 0),
-          mk("down", "↓", fmt(t.moveDown, { n: l.tier }), i === labels.length - 1),
-          Object.assign(mk("remove", "✕", fmt(t.removeTier, { n: l.tier }), labels.length <= 1), { className: "small icon-btn danger" }),
+          mk("up", arrowUpIcon(), fmt(t.moveUp, { n: l.tier }), i === 0),
+          mk("down", arrowDownIcon(), fmt(t.moveDown, { n: l.tier }), i === labels.length - 1),
+          Object.assign(mk("remove", closeIcon(), fmt(t.removeTier, { n: l.tier }), labels.length <= 1), { className: "small icon-btn danger" }),
         );
         li.append(name, grp, tools);
         return li;

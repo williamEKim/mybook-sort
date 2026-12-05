@@ -1,4 +1,4 @@
-import { pinIcon, placeIcon } from "./icons";
+import { alertIcon, checkIcon, closeIcon, pinIcon, placeIcon } from "./icons";
 import { setupCopyMenu } from "./copyMenu";
 import "./styles.css";
 import "./appearance";
@@ -1103,7 +1103,7 @@ function createTagInput(root: HTMLElement) {
   const redraw = () => {
     root.querySelectorAll(".chip").forEach((c) => c.remove());
     tags.forEach((tag, i) => {
-      const remove = h("button", { type: "button", "aria-label": `${t("action.delete")} #${tag}` }, "×");
+      const remove = h("button", { type: "button", "aria-label": `${t("action.delete")} #${tag}` }, closeIcon());
       remove.addEventListener("click", () => {
         tags.splice(i, 1);
         redraw();
@@ -1453,7 +1453,7 @@ function setSettingsMessage(text: string, isError = false) {
     box.replaceChildren();
     return;
   }
-  box.replaceChildren(h("span", { class: "msg-ico", "aria-hidden": "true" }, isError ? "!" : "✓"), h("span", { class: "msg-text" }, text));
+  box.replaceChildren(h("span", { class: "msg-ico", "aria-hidden": "true" }, isError ? alertIcon() : checkIcon()), h("span", { class: "msg-text" }, text));
   box.hidden = false;
   if (!isError) settingsMsgTimer = window.setTimeout(() => setSettingsMessage(""), 6000);
 }
