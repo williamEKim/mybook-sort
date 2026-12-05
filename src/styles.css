@@ -156,7 +156,7 @@ mark { background: var(--mark); color: inherit; border-radius: var(--r-xs); padd
 .empty-icon[hidden] { display: none; }
 .empty-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem; margin-top: 1.2rem; }
 .empty-actions[hidden] { display: none; }
-.empty-note { margin: 0.8rem auto 0; max-width: 26rem; }
+.empty .empty-note { margin: 1rem auto 0; max-width: 26rem; line-height: 1.65; }
 .empty-note[hidden] { display: none; }
 .trash-bar { display: flex; justify-content: space-between; align-items: center; gap: 0.8rem; color: var(--muted); font-size: 0.9em; margin-bottom: 0.5333rem; }
 .trash-bar[hidden] { display: none; }
