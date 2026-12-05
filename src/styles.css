@@ -346,7 +346,6 @@ input:user-invalid, input[aria-invalid="true"] { border-color: var(--danger); }
 .btn-row { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
 /* accordion rows: a full-width toggle line, its buttons below in equal-width columns */
 .xrow { border-top: 1px solid var(--border); }
-.xrow:last-child { border-bottom: 1px solid var(--border); }
 .xtoggle {
   width: 100%; min-height: var(--hit); display: flex; justify-content: space-between; align-items: center; gap: var(--sp-3);
   padding: 0 var(--sp-2); border: 0; border-radius: 0; background: transparent; text-align: left; font-weight: 600;
@@ -508,6 +507,7 @@ body { word-break: keep-all; overflow-wrap: break-word; }
 .ly-tabs, .ly-row { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; margin-bottom: var(--sp-2); }
 /* the floors / bookcase types switch is a segmented control, not a row of separate buttons */
 .ly-tabs.segmented { display: inline-flex; gap: 0; }
+.ly-tabs .seg { white-space: nowrap; }
 #layout-dialog { width: min(960px, 96vw); }
 #layout-dialog .dialog-body > section { margin-bottom: var(--sp-2); }
 @media (max-width: 480px) { .place-row { grid-template-columns: 1fr; } }
