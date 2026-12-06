@@ -1,12 +1,7 @@
-import { alertIcon, bookIcon, checkIcon, closeIcon, docIcon, importIcon, moreIcon, pinIcon, placeIcon, plusIcon, searchIcon, shelfIcon, tabletIcon, trashIcon } from "./icons";
+import { alertIcon, bookIcon, checkIcon, closeIcon, importIcon, pinIcon, plusIcon, searchIcon, shelfIcon, trashIcon } from "./icons";
 import { emptyKind } from "./emptyState";
-import { rowTags, snippetField } from "./rowView";
 import { bookViewFields } from "./bookView";
-import { createMenuGroup, placeMenu, type MenuView } from "./rowMenu";
 import { loadViewMode, saveViewMode } from "./viewMode";
-import { coverTone } from "./cover";
-import { coverIcon } from "./coverIcon";
-import COVER_SPRITE from "../assets/cover-icons.svg?raw";
 import SAMPLE_CSV from "./sample/sample-books.csv?raw";
 import { copyText, makeCopyBox, setupCopyMenu } from "./copyMenu";
 import "./styles.css";
@@ -35,11 +30,10 @@ import {
   type TextSize,
 } from "./appearance";
 import { PALETTES } from "./palettes";
-import { parseQuery, placeDisplaySnippet, search, snippet, type Hit, type Range } from "./search";
+import { search, type Hit } from "./search";
 import type { BackupMode, BackupPreview, Book, BookCopy, BookInput, ImportMode, ImportPreview, Layout, Settings } from "./types";
 import { cellOptions, firstCopyByBook, groupByPlace, listBookcases, placeSearchText, placeText, type PlaceGroup } from "./places";
 import { setupLayoutDialog } from "./layoutDialog";
-import { pickToastHost } from "./toastHost";
 import { setupPlaceList } from "./placeList";
 import { drawPlanOverview } from "./planOverview";
 import { preferredFloor, rememberFloor } from "./lastFloor";
@@ -55,10 +49,15 @@ import { setupWhere } from "./whereDialog";
 import { setupTutorial } from "./tutorialDialog";
 import { shouldAutoShowTutorial } from "./tutorial";
 import { setupDrag } from "./pvDrag";
-import { checkForUpdate, type PendingUpdate } from "./updater";
+import { checkForUpdate } from "./updater";
 import { registerServiceWorker, currentInstallEnv, needsInstallHint, requestPersistentStorage } from "./pwa";
 import { backupStatus, getLastBackup, getSnoozeUntil, markBackedUp, snoozeBackupNudge } from "./backup";
-import { backgroundCheck, dismissRelease, fetchLatestRelease, getNotifyUpdates, isNewer, RELEASES_URL, setNotifyUpdates, type LatestRelease } from "./releaseCheck";
+import { backgroundCheck, getNotifyUpdates, setNotifyUpdates } from "./releaseCheck";
+import { $, collator, h } from "./dom";
+import { confirmDialog, errorText, fail, toast } from "./toast";
+import { dismissUpdateBanner, installUpdate, manualUpdateCheck, openReleasePage, showReleaseBanner, showReloadBanner, showUpdateBanner } from "./updateBanner";
+import { fitSearchPlaceholder } from "./searchPlaceholder";
+import { cellLabel, installCoverSprite, refocusRowMenu, renderCard, renderTile, rowMenus, rowMenuView } from "./bookCards";
 
 const PAGE_SIZE = 150;
 
@@ -88,54 +87,6 @@ const state = {
 };
 
 let api: Api;
-
-// ---------------------------------------------------------------------------------------------
-// DOM helpers
-// ---------------------------------------------------------------------------------------------
-
-function $<T extends HTMLElement>(id: string): T {
-  const el = document.getElementById(id);
-  if (!el) throw new Error(`missing #${id}`);
-  return el as T;
-}
-
-type Child = Node | string | null | undefined;
-function h<K extends keyof HTMLElementTagNameMap>(
-  tag: K,
-  attrs: Record<string, string> = {},
-  ...children: Child[]
-): HTMLElementTagNameMap[K] {
-  const el = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
-  for (const c of children) if (c != null) el.append(c);
-  return el;
-}
-
-function mergeRanges(ranges: Range[]): Range[] {
-  const sorted = [...ranges].sort((a, b) => a[0] - b[0]);
-  const out: Range[] = [];
-  for (const r of sorted) {
-    const last = out[out.length - 1];
-    if (last && r[0] <= last[1]) last[1] = Math.max(last[1], r[1]);
-    else out.push([r[0], r[1]]);
-  }
-  return out;
-}
-
-/** Writes `text` into `el`, wrapping highlight ranges in <mark>. Uses text nodes only (no innerHTML). */
-function setHighlighted(el: HTMLElement, text: string, ranges: Range[] = []): HTMLElement {
-  el.textContent = "";
-  let pos = 0;
-  for (const [s, e] of mergeRanges(ranges)) {
-    if (s > pos) el.append(text.slice(pos, s));
-    el.append(h("mark", {}, text.slice(s, e)));
-    pos = e;
-  }
-  if (pos < text.length) el.append(text.slice(pos));
-  return el;
-}
-
-const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
 
 // ---------------------------------------------------------------------------------------------
 // Data
@@ -218,14 +169,6 @@ function startWebGuards() {
   });
 }
 
-function errorText(e: unknown): string {
-  return e instanceof Error ? e.message : String(e);
-}
-
-function fail(e: unknown) {
-  toast(t("toast.error", { error: errorText(e) }));
-}
-
 // ---------------------------------------------------------------------------------------------
 // Rendering
 // ---------------------------------------------------------------------------------------------
@@ -273,7 +216,7 @@ function renderPinSection(pinned: Hit[], grid: boolean): HTMLElement {
   const box = h("details", { class: grid ? "grid-pins" : "pin-section" }, h("summary", {}, pinIcon(true), ` ${t("pin.section")}`, h("span", { class: "count" }, ` ${pinned.length}`)));
   (box as HTMLDetailsElement).open = open;
   if (grid) box.append(tileGrid(pinned, false));
-  else for (const hit of pinned) box.append(renderCard(hit, false));
+  else for (const hit of pinned) box.append(renderCard(state, hit, false));
   box.addEventListener("toggle", () => {
     try {
       localStorage.setItem(PINS_OPEN_KEY, (box as HTMLDetailsElement).open ? "1" : "0");
@@ -286,7 +229,7 @@ function renderPinSection(pinned: Hit[], grid: boolean): HTMLElement {
 
 function tileGrid(hits: Hit[], inTrash: boolean): HTMLElement {
   const box = h("div", { class: "tile-grid" });
-  for (const hit of hits) box.append(renderTile(hit, inTrash));
+  for (const hit of hits) box.append(renderTile(state, hit, inTrash));
   return box;
 }
 
@@ -356,7 +299,7 @@ function render() {
       // no wrapper when nothing is shown, so the empty list stays hidden and the empty state stands alone
       if (page.length) frag.append(tileGrid(page, inTrash));
     } else {
-      for (const hit of page) frag.append(renderCard(hit, inTrash));
+      for (const hit of page) frag.append(renderCard(state, hit, inTrash));
     }
     container.append(frag);
     updateSelectionBar(hits);
@@ -833,210 +776,6 @@ function renderActiveTags() {
   box.hidden = seen.size === 0;
 }
 
-const cellLabel = (tier: number, cell: number) => t("place.cell", { tier, cell });
-
-const FORMAT_ICONS: Record<string, () => SVGSVGElement> = { physical: bookIcon, ebook: tabletIcon, edoc: docIcon };
-
-/** `#tag` chip with the search highlight moved past the "#". */
-function tagChip(tag: string, ranges: Range[] | undefined): HTMLElement {
-  return setHighlighted(h("span", { class: "chip" }), `#${tag}`, (ranges ?? []).map(([s, e]): Range => [s + 1, e + 1]));
-}
-
-/** One list row (docs/design.md section 4): format icon, title and author, place, two tags, and the ⋮ menu. */
-function renderCard(hit: Hit, inTrash: boolean): HTMLElement {
-  const b = hit.book;
-  const id = String(b.id);
-  const title = setHighlighted(h("h3", { id: `row-title-${id}`, class: "row-title" }), b.title, hit.ranges.title);
-  const author = b.author ? setHighlighted(h("span", { class: "author" }), b.author, hit.ranges.author) : h("span", { class: "author unknown" }, t("author.unknown"));
-  const main = h("div", { class: "card-main" }, h("div", { class: "row-line" }, title, author));
-
-  const placed = (state.copiesByBook.get(b.uid) ?? [])
-    .map((c) => placeText(state.layout, c.bookcaseUid, c.cellUid, cellLabel))
-    .filter((x): x is string => !!x);
-  if (placed.length) {
-    const box = h("div", { class: "places" });
-    for (const where of placed) box.append(h("button", { type: "button", class: "place", "data-act": "where", "data-id": id, title: t("where.open") }, placeIcon(), ` ${where}`));
-    main.append(box);
-  }
-
-  const tags = rowTags(b.tags, hit.tagRanges);
-  if (tags.shown.length) {
-    const chips = h("div", { class: "chips" });
-    for (const i of tags.shown) chips.append(tagChip(b.tags[i], hit.tagRanges[i]));
-    if (tags.more) chips.append(h("span", { class: "chip chip-more" }, `+${tags.more}`));
-    main.append(chips);
-  }
-
-  const line = snippetLine(hit, tags);
-  if (line) main.append(line);
-
-  const fmt = formatMark(b);
-
-  if (state.selecting) {
-    const on = state.selected.has(b.id);
-    const box = h("input", { type: "checkbox", class: "sel-box", "aria-label": t("select.item", { title: b.title }) });
-    box.checked = on;
-    return h("article", { class: `card row selectable${on ? " selected" : ""}`, "data-id": id }, box, fmt, main);
-  }
-
-  return h("article", { class: "card row viewable", "data-id": id }, fmt, main, rowMenuEnd(b, inTrash));
-}
-
-/** The one-line search snippet, only when every match is in a field the row or card hides; the full description stays in the book view. */
-function snippetLine(hit: Hit, tags: ReturnType<typeof rowTags>): HTMLElement | null {
-  const b = hit.book;
-  const field = snippetField(hit, tags);
-  if (!field) return null;
-  const line = h("p", { class: "row-snippet" }, h("span", { class: "row-snippet-label" }, t(`form.${field}`)));
-  if (field === "description") {
-    const sn = snippet(b.description, hit.ranges.description ?? []);
-    line.append(setHighlighted(h("span"), sn.text, sn.ranges));
-  } else if (field === "publisher") {
-    line.append(setHighlighted(h("span"), b.publisher, hit.ranges.publisher));
-  } else {
-    for (const i of tags.hiddenMatched) line.append(tagChip(b.tags[i], hit.tagRanges[i]));
-  }
-  return line;
-}
-
-/** Format icon with the format name for screen readers. */
-function formatMark(b: Book): HTMLElement {
-  const icon = FORMAT_ICONS[b.format ?? ""];
-  return h("span", { class: "row-fmt" }, icon ? icon() : null, b.format ? h("span", { class: "sr-only" }, t(`format.${b.format}`)) : null);
-}
-
-/** The ⋮ button and its menu, shared by list rows and grid cards. */
-function rowMenuEnd(b: Book, inTrash: boolean): HTMLElement {
-  const id = String(b.id);
-  // The ⋮ menu holds the same data-act buttons the row used to show, so the #list click handler runs them as before.
-  const item = (act: string, label: string, cls = "") => h("button", { type: "button", role: "menuitem", tabindex: "-1", class: `row-menu-item${cls}`, "data-act": act, "data-id": id }, label);
-  const menu = h("div", { class: "row-menu", id: `row-menu-${id}`, role: "menu", "aria-labelledby": `row-more-${id}`, hidden: "" });
-  if (inTrash) {
-    menu.append(item("restore", t("action.restore")), item("purge", t("action.deleteForever"), " danger"));
-  } else {
-    menu.append(item("pin", t(isPinned(b) ? "action.unpin" : "action.pin")), item("edit", t("action.edit")), item("trash", t("action.delete"), " danger"));
-  }
-  const more = h(
-    "button",
-    { type: "button", class: "row-more ghost", id: `row-more-${id}`, title: t("action.more"), "aria-haspopup": "menu", "aria-expanded": "false", "aria-controls": menu.id, "aria-labelledby": `row-more-label-${id} row-title-${id}` },
-    moreIcon(),
-    h("span", { class: "sr-only", id: `row-more-label-${id}` }, t("action.more")),
-  );
-  return h("div", { class: "row-end" }, more, menu);
-}
-
-/** The generated cover (design 4.2): a pastel pair picked by uid with title, a thin rule and the author; e-documents get a page. */
-function renderCover(b: Book): HTMLElement {
-  if (b.format === "edoc") return h("div", { class: "cover doc", "aria-hidden": "true" }, docIcon(), h("span", { class: "cover-title" }, b.title));
-  const tone = coverTone(b.uid, `${b.title}\u0000${b.author}`);
-  return h("div", { class: `cover tone-${tone}`, "aria-hidden": "true" }, coverIconSvg(coverIcon(b)), h("span", { class: "cover-title" }, b.title), h("span", { class: "cover-author" }, b.author || t("author.unknown")));
-}
-
-const SVG_NS = "http://www.w3.org/2000/svg";
-
-/** A `<use>` of one sprite symbol; colour comes from the cover text colour, the symbol's own fill/stroke are left alone. */
-function coverIconSvg(id: string): SVGSVGElement {
-  const svg = document.createElementNS(SVG_NS, "svg");
-  svg.setAttribute("class", "cover-icon");
-  svg.setAttribute("viewBox", "0 0 24 24");
-  svg.setAttribute("aria-hidden", "true");
-  svg.setAttribute("focusable", "false");
-  const use = document.createElementNS(SVG_NS, "use");
-  use.setAttribute("href", `#${id}`);
-  svg.append(use);
-  return svg;
-}
-
-/**
- * Puts the cover icon sprite (assets/cover-icons.svg, unchanged) into the page once, so `<use href="#cover-…">` works
- * offline and in every webview without fetching. The box is 0×0 instead of display:none, which some WebKit and
- * Android webviews do not resolve `<use>` into (see .cover-sprite in styles.css).
- */
-function installCoverSprite(): void {
-  const box = h("div", { class: "cover-sprite", "aria-hidden": "true" });
-  box.innerHTML = COVER_SPRITE;
-  document.body.prepend(box);
-}
-
-/**
- * One grid card (design 4.2): cover, then format icon, title, author and ⋮. No tags or place line; those are in the
- * book view. The cover is a button that opens the book view through the same card-tap path as a list row (no data-act).
- */
-function renderTile(hit: Hit, inTrash: boolean): HTMLElement {
-  const b = hit.book;
-  const id = String(b.id);
-  const title = setHighlighted(h("h3", { id: `row-title-${id}`, class: "tile-title" }), b.title, hit.ranges.title);
-  const author = b.author ? setHighlighted(h("span", { class: "author" }), b.author, hit.ranges.author) : h("span", { class: "author unknown" }, t("author.unknown"));
-  const name = h("div", { class: "tile-name" }, formatMark(b), h("div", { class: "tile-text" }, title, author));
-  const opens = !inTrash && !state.selecting; // the Trash never opened the book view
-  const cover = opens
-    ? h("button", { type: "button", class: "tile-cover", "aria-labelledby": `tile-view-${id} row-title-${id}` }, h("span", { class: "sr-only", id: `tile-view-${id}` }, t("dialog.view")), renderCover(b))
-    : h("div", { class: "tile-cover" }, renderCover(b));
-  const line = snippetLine(hit, rowTags(b.tags, hit.tagRanges, 0)); // no tags on a card, so every matched tag is a hidden match
-  const where = placeLine(b);
-
-  if (state.selecting) {
-    const on = state.selected.has(b.id);
-    const box = h("input", { type: "checkbox", class: "sel-box", "aria-label": t("select.item", { title: b.title }) });
-    box.checked = on;
-    return h("article", { class: `card tile selectable${on ? " selected" : ""}`, "data-id": id }, box, cover, name, line, where);
-  }
-  name.append(rowMenuEnd(b, inTrash));
-  return h("article", { class: "card tile viewable", "data-id": id }, cover, name, line, where);
-}
-
-/**
- * A card has no place line, so a `loc:` search says which place matched ("Location: …"), like the other snippets.
- * It shows the list's place line (current language), not the bilingual search text.
- */
-function placeLine(b: Book): HTMLElement | null {
-  const locs = parseQuery(state.query).locs;
-  if (!locs.length) return null;
-  const places = state.allCopies
-    .filter((c) => c.bookUid === b.uid)
-    .map((c) => ({ search: placeSearchText(state.layout, c.bookcaseUid, c.cellUid, c.note) ?? "", display: placeText(state.layout, c.bookcaseUid, c.cellUid, cellLabel) }));
-  const sn = placeDisplaySnippet(places, locs);
-  if (!sn) return null;
-  return h("p", { class: "row-snippet" }, h("span", { class: "row-snippet-label" }, t("place.legend")), setHighlighted(h("span"), sn.text, sn.ranges));
-}
-
-// ⋮ menus: one open at a time (src/rowMenu.ts). A view is cached per button so toggling recognises the open one.
-type RowMenu = MenuView & { btn: HTMLButtonElement; menu: HTMLElement };
-const rowMenus = createMenuGroup<RowMenu>();
-const rowMenuViews = new WeakMap<HTMLButtonElement, RowMenu>();
-
-function rowMenuView(btn: HTMLButtonElement): RowMenu {
-  let view = rowMenuViews.get(btn);
-  if (view) return view;
-  const menu = $(btn.getAttribute("aria-controls")!);
-  const items = () => Array.from(menu.querySelectorAll<HTMLButtonElement>("[role=menuitem]"));
-  view = {
-    btn,
-    menu,
-    setOpen(open) {
-      menu.hidden = !open;
-      btn.setAttribute("aria-expanded", String(open));
-      if (!open) return;
-      const pos = placeMenu(btn.getBoundingClientRect(), menu.offsetWidth, menu.offsetHeight, window.innerWidth, window.innerHeight);
-      menu.style.left = `${pos.left}px`;
-      menu.style.top = `${pos.top}px`;
-    },
-    count: () => items().length,
-    focusItem: (i) => items()[i]?.focus({ preventScroll: true }),
-    focusButton: () => btn.focus({ preventScroll: true }),
-    activate: (i) => items()[i]?.click(),
-  };
-  rowMenuViews.set(btn, view);
-  return view;
-}
-
-/** After a menu action redraws the list, focus the same book's ⋮ again (unless something else, like a dialog, took it). */
-function refocusRowMenu(id: number) {
-  const el = document.activeElement;
-  if (el && el !== document.body) return;
-  document.getElementById(`row-more-${id}`)?.focus({ preventScroll: true });
-}
-
 // ---------------------------------------------------------------------------------------------
 // Selection mode
 // ---------------------------------------------------------------------------------------------
@@ -1162,44 +901,6 @@ async function selectionExport() {
   }
 }
 
-// Pick a search placeholder that fits the box: full tip, else short label, else the short label cut
-// at a character boundary and closed with a single "…" (never a dangling fragment after it).
-let phCanvas: CanvasRenderingContext2D | null = null;
-function fitSearchPlaceholder() {
-  const el = $<HTMLInputElement>("search");
-  const cs = getComputedStyle(el);
-  const avail = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 2;
-  const full = t("search.placeholder").replace(/\s+/g, " ");
-  const short = t("search.placeholder.short");
-  if (avail <= 0) {
-    el.placeholder = full;
-    return;
-  }
-  phCanvas ??= document.createElement("canvas").getContext("2d");
-  const ctx = phCanvas;
-  if (!ctx) {
-    el.placeholder = short;
-    return;
-  }
-  ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
-  const fits = (s: string) => ctx.measureText(s).width <= avail;
-  if (fits(full)) el.placeholder = full;
-  else if (fits(short)) el.placeholder = short;
-  else {
-    // Prefer cutting at a word boundary ("Search title, author,…"); fall back to characters.
-    const closed = (s: string) => s.replace(/[\s,.;:、，]+$/, "") + "…";
-    const words = short.replace(/…$/, "").trim().split(" ");
-    while (words.length > 1 && !fits(closed(words.join(" ")))) words.pop();
-    let out = closed(words.join(" "));
-    if (!fits(out)) {
-      const chars = Array.from(words[0]);
-      while (chars.length > 1 && !fits(closed(chars.join("")))) chars.pop();
-      out = closed(chars.join(""));
-    }
-    el.placeholder = out;
-  }
-}
-
 function rebuildLocalizedUi() {
   applyStaticTranslations();
   fitSearchPlaceholder();
@@ -1212,73 +913,6 @@ function rebuildLocalizedUi() {
   render();
   updateWarningBanner();
   if ($<HTMLDialogElement>("settings-dialog").open) renderSettings();
-}
-
-// ---------------------------------------------------------------------------------------------
-// Toast and confirm
-// ---------------------------------------------------------------------------------------------
-
-let toastTimer: number | undefined;
-let toastFill: number | undefined;
-let toastHome: { parent: HTMLElement; next: Node | null } | null = null;
-
-/** Puts the toast in the top open modal, or back in its place in #app; true when it moved. */
-function placeToast(el: HTMLElement): boolean {
-  toastHome ??= { parent: el.parentElement as HTMLElement, next: el.nextSibling };
-  const open = [...document.querySelectorAll<HTMLDialogElement>("dialog[open]")];
-  const active = document.activeElement?.closest<HTMLDialogElement>("dialog[open]") ?? null;
-  const host = pickToastHost<HTMLElement>(active, open, toastHome.parent);
-  if (el.parentElement === host) return false;
-  if (host === toastHome.parent) host.insertBefore(el, toastHome.next);
-  else host.append(el);
-  return true;
-}
-
-// Every way a dialog closes (buttons, Esc, back navigation) ends in its close event; the toast leaves with the
-// dialog but keeps its message and timer.
-document.addEventListener(
-  "close",
-  (e) => {
-    const el = document.getElementById("toast");
-    if (el && e.target instanceof HTMLDialogElement && e.target.contains(el)) placeToast(el);
-  },
-  true,
-);
-
-function toast(message: string, action?: { label: string; run: () => void }) {
-  const el = $("toast");
-  const moved = placeToast(el);
-  el.textContent = "";
-  const fill = () => {
-    el.textContent = "";
-    if (message) el.append(h("span", {}, message));
-    if (action) {
-      const btn = h("button", { type: "button" }, action.label);
-      btn.addEventListener("click", () => {
-        el.hidden = true;
-        action.run();
-      });
-      el.append(btn);
-    }
-  };
-  window.cancelAnimationFrame(toastFill ?? 0);
-  // A live region that just moved may not announce a change made in the same frame: fill it on the next one.
-  if (moved) toastFill = window.requestAnimationFrame(fill);
-  else fill();
-  el.hidden = false;
-  window.clearTimeout(toastTimer);
-  toastTimer = window.setTimeout(() => (el.hidden = true), action ? 7000 : 4500);
-}
-
-function confirmDialog(message: string, okLabel: string): Promise<boolean> {
-  const dlg = $<HTMLDialogElement>("confirm-dialog");
-  $("confirm-text").textContent = message;
-  $("confirm-ok").textContent = okLabel;
-  dlg.returnValue = "";
-  return new Promise((resolve) => {
-    dlg.addEventListener("close", () => resolve(dlg.returnValue === "ok"), { once: true });
-    dlg.showModal();
-  });
 }
 
 /** Asks what to do with rows that match existing records. Resolves to `null` if cancelled. */
@@ -1915,113 +1549,6 @@ function updateWarningBanner() {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Updates
-// ---------------------------------------------------------------------------------------------
-
-let pendingUpdate: PendingUpdate | null = null;
-
-function showUpdateBanner(update: PendingUpdate) {
-  pendingUpdate = update;
-  $("banner-update-text").textContent = t("update.available", { version: update.version });
-  $("banner-update").hidden = false;
-}
-
-// Android sideload builds cannot install updates themselves: the banner just points at the release page.
-let pendingRelease: LatestRelease | null = null;
-
-function showReleaseBanner(rel: LatestRelease) {
-  pendingRelease = rel;
-  $("banner-update-text").textContent = t("update.available", { version: rel.version });
-  $("banner-update-install").hidden = true;
-  $("banner-update-open").hidden = false;
-  $("banner-update").hidden = false;
-}
-
-async function openReleasePage() {
-  const url = pendingRelease?.url ?? RELEASES_URL;
-  try {
-    const { openUrl } = await import("@tauri-apps/plugin-opener");
-    await openUrl(url);
-  } catch {
-    window.open(url, "_blank", "noopener");
-  }
-}
-
-// Browser/PWA build: a newer build is installed in the background and waits for the user to reload.
-function showReloadBanner(apply: () => void) {
-  $("banner-update-text").textContent = t("update.ready");
-  $("banner-update-install").hidden = true;
-  $("banner-update-open").hidden = true;
-  const btn = $("banner-update-reload");
-  btn.hidden = false;
-  btn.onclick = () => {
-    btn.setAttribute("disabled", "");
-    apply();
-  };
-  $("banner-update").hidden = false;
-}
-
-function dismissUpdateBanner() {
-  if (pendingRelease) dismissRelease(pendingRelease.version);
-  $("banner-update").hidden = true;
-}
-
-async function installUpdate() {
-  if (!pendingUpdate) return;
-  const btn = $<HTMLButtonElement>("banner-update-install");
-  btn.disabled = true;
-  try {
-    await pendingUpdate.install((pct) => {
-      $("banner-update-text").textContent = t("update.downloading", { percent: pct ?? "…" });
-    });
-  } catch (err) {
-    btn.disabled = false;
-    $("banner-update-text").textContent = t("settings.updateFailed", { error: errorText(err) });
-  }
-}
-
-async function manualUpdateCheck() {
-  const btn = $<HTMLButtonElement>("s-update");
-  if (state.settings?.mobile) {
-    btn.disabled = true;
-    setSettingsMessage(t("settings.checking"));
-    try {
-      const rel = await fetchLatestRelease();
-      if (rel && isNewer(rel.version, state.settings.version)) {
-        showReleaseBanner(rel);
-        setSettingsMessage(t("update.available", { version: rel.version }));
-      } else {
-        setSettingsMessage(t("settings.upToDate"));
-      }
-    } catch (err) {
-      setSettingsError(t("settings.updateFailed", { error: errorText(err) }));
-    } finally {
-      btn.disabled = false;
-    }
-    return;
-  }
-  if (!inTauri) {
-    setSettingsMessage(t("settings.updateUnavailable"));
-    return;
-  }
-  btn.disabled = true;
-  setSettingsMessage(t("settings.checking"));
-  try {
-    const u = await checkForUpdate();
-    if (u) {
-      showUpdateBanner(u);
-      setSettingsMessage(t("update.available", { version: u.version }));
-    } else {
-      setSettingsMessage(t("settings.upToDate"));
-    }
-  } catch (err) {
-    setSettingsError(t("settings.updateFailed", { error: errorText(err) }));
-  } finally {
-    btn.disabled = false;
-  }
-}
-
-// ---------------------------------------------------------------------------------------------
 // Wiring
 // ---------------------------------------------------------------------------------------------
 
@@ -2437,7 +1964,7 @@ function wire() {
         setSettingsError(t("toast.error", { error: errorText(err) }));
       });
   });
-  $("s-update").addEventListener("click", () => void manualUpdateCheck());
+  $("s-update").addEventListener("click", () => void manualUpdateCheck(state, setSettingsMessage, setSettingsError));
 
   $("banner-warning-close").addEventListener("click", () => ($("banner-warning").hidden = true));
   $("banner-update-later").addEventListener("click", dismissUpdateBanner);
