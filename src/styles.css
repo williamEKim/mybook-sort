@@ -243,7 +243,10 @@ input[type="checkbox"]:disabled { opacity: 0.5; cursor: default; }
 @media (prefers-reduced-motion: reduce) { .sidepanel, .sidepanel.open { transition: none; } }
 
 /* list */
-#main { flex: 1; overflow-y: auto; padding: var(--sp-2) var(--sp-4) var(--sp-6); }
+/* isolation: measured on iPhone (iOS WebKit) — cuts grid scroll stalls (frames >34ms: ~45 → 7 per 8s). Keep unless re-measured. */
+#main { flex: 1; overflow-y: auto; padding: var(--sp-2) var(--sp-4) var(--sp-6); isolation: isolate; }
+/* while a ⋮ menu is open the stacking context is lifted, so the menu keeps its old order above the toast, drawer and selection bar */
+#main:has(.row-menu:not([hidden])) { isolation: auto; }
 .status { color: var(--muted); font-size: var(--fs-md); padding: var(--sp-2) 2px; min-height: 1.9em; }
 .badge { font-size: var(--fs-xs); padding: 1px var(--sp-2); border-radius: var(--r-pill); border: 1px solid var(--border); color: var(--muted); }
 .chips { display: flex; flex-wrap: wrap; gap: var(--sp-1); margin-top: var(--sp-2); }
