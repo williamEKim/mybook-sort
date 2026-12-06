@@ -93,6 +93,15 @@ describe("menu actions", () => {
     expect(el<HTMLInputElement>("f-author").value).toBe("Ann");
   });
 
+  it("Edit closes the ⋮ menu itself (the list is not redrawn)", async () => {
+    await launch({ storage: LIST, seed: two });
+    await click(more(1));
+    await click(item(1, "edit"));
+    expect(bookDialog().open).toBe(true);
+    expect(menu(1).hidden).toBe(true);
+    expect(more(1).getAttribute("aria-expanded")).toBe("false");
+  });
+
   it("Delete moves the book to the Trash with an undo toast; Undo brings it back", async () => {
     await launch({ storage: LIST, seed: two });
     await click(more(1));
