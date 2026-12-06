@@ -15,6 +15,8 @@ Everything under "Proposed" is a draft direction, not permission to build. Only 
 
 0.8.2-C 상태: 작성 완료(`docs/audit-0.8.2.md`, 커밋 eb80c4e, 브랜치 claude/audit). 11절 결정 표의 O/X는 Will이 채운다. 그 결과가 E의 삭제 범위가 된다.
 
+0.8.2-E1: 안전한 정리(감사 `docs/audit-0.8.2.md` 11절에서 Will이 O로 승인한 1~8번 중 아래 항목만, 브랜치 claude/cleanup-dead). (1) `src/styles.css`의 `.pin-btn` 규칙 4개, (2) `#where-dialog`와 `.wh-sec`, (3) 로케일 키 `search.matchedIn`, `field.title/author/publisher/tags/description`, `select.none`, `toast.exportedN`, `where.none`, `where.title`(en.json·ko.json 양쪽), (4) `src/main.ts`의 `dupKey`를 `src/library.ts`의 `dedupeKey` 사용으로 교체(본문이 같아 동작 불변), (5) 위 삭제와 직접 관련된 README 문장 2곳(고정 버튼 설명, "Matched in" 줄). 앱의 모양과 동작은 바뀌지 않는다. 정리 모드 코드, `legacy/palettes`, 작은 중복 정리(감사 4절 #2~#6, `main.ts` 분리 때 함께), 저자 `N/A` 중복 경고 수정(감사 B1, 동작이 바뀌므로 0.8.2 릴리스 뒤 별도 커밋)은 이 항목이 아니다. `docs/design.md`와 `docs/ROADMAP.md`의 해당 문장은 Will이 채팅에서 받아 직접 반영한다.
+
 ## Proposed (not approved)
 
 Design reference: `docs/design.md` (values there win over any mockup description). Icon assets: `assets/cover-icons.svg`, `assets/cover-icons.json`.
