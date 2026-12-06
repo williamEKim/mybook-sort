@@ -659,8 +659,6 @@ body.pv-drag-on { user-select: none; -webkit-user-select: none; cursor: grabbing
 button.place { display: block; border: 0; background: transparent; padding: 0.1rem 0; text-align: left; font-size: var(--fs-md); color: var(--muted); cursor: pointer; text-decoration: none; }
 
 /* "Where is it" window */
-#where-dialog { width: min(640px, 96vw); }
-.wh-sec { margin-bottom: var(--sp-4); }
 .wh-plan { display: block; width: 100%; height: auto; max-height: 55vh; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--panel); }
 .wh-floor { fill: var(--panel); }
 .wh-grid { stroke: var(--border); stroke-width: 1; opacity: 0.5; }
