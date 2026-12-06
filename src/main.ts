@@ -47,6 +47,7 @@ import { installHistoryBack, installNativeBack } from "./backNav";
 import { SORT_MODES, loadSorts, saveSort, sortUids, type SortMode } from "./cellSort";
 import { setupMoveAll } from "./moveAll";
 import { isHiddenTag, isPinned, withPin } from "./pin";
+import { dedupeKey } from "./library";
 import { applyLocTags, isLocTag, layoutForPrompt, locCases, type LocResult } from "./locTag";
 import { buildPrompt } from "./llmPrompt";
 import { createCopyEditor, type CopyEditor } from "./copyEditor";
@@ -1456,10 +1457,6 @@ const tagInput = createTagInput($("f-tags"));
 let editing: Book | null = null;
 let duplicateAcknowledged = false;
 
-function dupKey(title: string, author: string) {
-  return `${title.trim().toLowerCase()}\u001f${author.trim().toLowerCase()}`;
-}
-
 function setDuplicateWarning(show: boolean) {
   duplicateAcknowledged = show;
   $("dup-warning").hidden = !show;
@@ -1664,8 +1661,8 @@ async function submitBook(e: Event) {
     $<HTMLInputElement>("f-title").focus();
     return;
   }
-  const key = dupKey(input.title, input.author);
-  const isDuplicate = state.books.some((b) => b.id !== editing?.id && dupKey(b.title, b.author) === key);
+  const key = dedupeKey(input.title, input.author);
+  const isDuplicate = state.books.some((b) => b.id !== editing?.id && dedupeKey(b.title, b.author) === key);
   if (isDuplicate && !duplicateAcknowledged) {
     setDuplicateWarning(true);
     return;
