@@ -5,38 +5,66 @@ Everything under "Proposed" is a draft direction, not permission to build. Only 
 
 ## Approved now
 
-0.8.1-D: 폴리시 2가지. (1) 서고 배치 편집기 `저장`을 눌렀을 때 결과 피드백이 없는 문제를 고친다. 저장 성공 토스트("저장되었습니다")가 모달 대화상자 위에서도 보이게 하고, 실패는 기존 오류 표시를 유지한다. (2) 목록 보기 행에서 형식 아이콘과 ⋮ 버튼이 여러 줄 행의 한가운데에 떠 있는 것을 제목 줄에 맞춘다. 저장 데이터, id, data-act, 색 토큰은 바꾸지 않는다.
+0.8.2-A: 그리드 보기 스크롤 성능 개선. 먼저 측정(iPhone, 서재 267권 중 종이책 130권에서도 끊김)하고, 후보를 하나씩 시험해서 효과가 측정되는 것만 남긴다. 카드의 겉모양(색, 크기, 아이콘 불투명도), 동작, id, data-act, 접근성 속성은 바꾸지 않는다. 문서 수정과 정리(리팩터링)는 이 항목이 아니다.
 
 ## Proposed (not approved)
 
 Design reference: `docs/design.md` (values there win over any mockup description). Icon assets: `assets/cover-icons.svg`, `assets/cover-icons.json`.
 
-### 0.8.0 design foundation
-- A. Tokens, pastel palette, dark mode, point-font token (no layout change). Done.
-- B1. Left panel, content header, mobile drawer, page title h1, `--border-strong` token. Done.
-- A2. Default palette "plum". Done.
-- B2. List-view rows, ⋮ menu, selection mode (bottom action bar below 1024px), active-tag chip, Places tab header. Done.
-- C1 (done). Book-info dialog (read-only detail view, buttons layout A: right [닫기][수정], no delete), add/edit dialog and form (footer layout, required `*`, errors after input, duplicate warning with `--warn`), button semantics (docs/design.md section 6, including the places listed in the 0.8.0 A report: #s-close, #help-close, layer tabs, layout-mode toggle, cell-align menu, layout dialog tabs), `--warn` token with 4.5:1 text contrast. Done.
-- C2 (done). Settings (section titles, labels stacked on top, equal-width backup buttons, accordion rows, scroll shadow), layout editor and Places tab button semantics (#s-close secondary; layout dialog tabs, layer tabs, floor-plan layer tabs, arrange-mode toggle, cell-align menu: selected = tonal `--sel`; only "add shelf" primary), toast (bottom; above the selection bottom bar below 1024px), empty states (icon + title + description + action). Done.
+### Order and reasoning (set after the 0.8.1 release)
+1. 0.8.2 "tidy": grid scroll performance, then audit, safety net, cleanup (including the `src/main.ts` split, moved up from 0.9.0), then the maintainer guide. No user-visible change except smoother scrolling. No schema or UI changes in this release.
+2. 0.8.3 "Places": redesign of the Places tab (design first, then build on the cleaned-up structure).
+3. 0.8.4 "data": e-doc/e-book storage, `cover_url`, and the other data items (was 0.8.2).
+4. 0.9.0 "stabilise", then 1.0.0.
+Why cleanup before Places: the Places view lives in the same large files the cleanup will split, so building it first means rewriting it twice. Why cleanup after the performance fix: the fix touches the card render and CSS only, and its before/after numbers become part of the audit. Why not combine cleanup with data work: schema changes and behaviour-preserving refactors must not share a release, or a regression cannot be traced.
 
-### 0.8.1 grid view and generated covers (single release with 0.8.0)
-Release plan: no separate 0.8.0 tag. Everything in 0.8.0 (A-C2) and 0.8.1 ships as one release, version bumped from 0.7.0 straight to 0.8.1 (Will checks that `npm run bump` accepts an explicit version). For urgent fixes before that, branch a hotfix from `v0.7.0`. Before releasing: device pass (iPhone PWA, Android APK, desktop app, light/dark, backup/restore, selection mode, toast).
-- A0. Polish: softer focus ring (no ring for script-moved focus after pointer use), smaller scroll shadows, settings accordion bottom line and section spacing. Done.
-- A. Done. Grid view (list/grid toggle, default grid, remembered), generated covers (six pastel pairs by book-id hash, title/author typography, document-style card for e-docs), pinned section, ⋮ menu and selection mode in the grid, search snippet only for hidden-field matches.
-- B. Done. Cover icons: sprite from `assets/cover-icons.svg` (PWA precache), tag → icon mapping JSON with aliases, title/author keyword fallback, hash pick (uid) when a genre has several icons. Done (22 genres, inline sprite, 3-line cover titles).
-- C (done: checked on desktop and iPhone, light and dark; no color value change). Re-evaluate the cover color pairs against plum: text/icon contrast already passes; the open point is cover-vs-background separation in light mode (butter 1.13). Values are decided by Will/Claude chat after B is visible, then sent as a short addendum. The paper-grain texture (docs/design.md 2.4) is deferred until after the release.
-- D. Polish: layout editor `저장` feedback (success toast visible above the modal dialog) + list row icon/⋮ alignment to the title line. **Approved now.**
+### Released
+- 0.8.1 (includes all of 0.8.0; no separate 0.8.0 tag): plum palette, new layout, list rows and ⋮ menu, selection mode, book-info view and forms, settings, toasts, empty states, focus ring polish, grid view with generated covers and genre icons, layout editor save toast, list row alignment. Details and values: `docs/design.md` (sections 2-7). For urgent fixes branch a hotfix from the `v0.8.1` tag.
 
-### 0.8.2 data
+### 0.8.2 tidy (no user-visible change except grid scroll smoothness)
+- A. Grid scroll performance. Measure first, then fix.
+  - Report (Will): scrolling the grid stutters on iPhone with 267 books (130 paper books also stutter), so the cost is per card, not a huge list. The grid renders up to 150 cards at once.
+  - Protocol: with 6, 150 and 600 books, record a scroll in Safari Web Inspector (iPhone) or Chrome Performance with 6x CPU throttle; note scripting vs style/layout vs paint vs composite time and dropped frames. Compare list view as a baseline.
+  - Candidates to test one at a time (keep what measurably helps): (1) `.cover-icon` uses `transform` + `opacity` on every card, which can create a compositing layer per icon; replace with `inset: 0; margin: auto` and a pre-mixed color; (2) `contain: content` on `.tile`; (3) `content-visibility: auto` with `contain-intrinsic-size` on `.tile` (supported in newer Safari, harmless elsewhere); (4) one `<use>` shadow tree per card is the most expensive part on some WebKit builds: try cloning the symbol paths once into each icon or a CSS mask; (5) check scroll/resize listeners, `IntersectionObserver` and layout reads in the render path; (6) lower the first page size of the grid ("더 보기" step) if rendering itself is the cost; (7) e-document cards draw ruled lines with `repeating-linear-gradient`, which can be costly to paint on many cards.
+  - Done when: before/after numbers are in the report, no dropped-frame regression in list view, and the grid scrolls smoothly on the iPhone at the library size where it stuttered.
+- B. Release workflow (`.github/workflows`, Will edits): tauri-action warns `Unexpected input(s) 'includeUpdaterJson'`. Rename to `uploadUpdaterJson` or remove it (`false` if the app has no updater), and pin the action to a version or commit instead of a floating tag. Also: Gradle distribution/dependency cache for the CI android job, and re-check the AGP 9 deprecated options (`android.newDsl=false`, removed in AGP 10) after the next Tauri update.
+- C. Audit (read-only, no code changes). Claude Code writes `docs/audit-0.8.2.md` with: file inventory and line counts; a section map of `src/main.ts` (what each region does, what it reads and writes); unused exports, CSS selectors, locale keys, assets and scripts; duplicated logic; import cycles; which behaviour is covered by which test and which only by manual checks; dependency list with why each exists; each CI job and step annotated (what it checks, what fails it, who edits it). Will reviews the audit and decides what gets removed.
+- D. Safety net before refactoring. (1) Characterization tests for the render paths that matter (list, grid, trash, selection mode, places, dialogs) using DOM-level tests. `happy-dom` as a dev dependency is approved by Will on the condition that it affects development only: it is added under `devDependencies`, is imported only by files under `tests/` (selected per test file with `// @vitest-environment happy-dom`, so the existing tests keep their environment), and `npm run build`, `npm run build:web` and the bundle size are unchanged. Report the bundle size before and after. The `package.json` and lockfile change is made by Will. (2) A written device checklist (iPhone PWA, Android APK, desktop app, light/dark, backup/restore, selection mode, toast) that Will runs once before and once after the cleanup. Full Playwright end-to-end tests in CI stay in 0.9.0.
+- E. Cleanup and split. Behaviour unchanged.
+  - Split `src/main.ts` into feature modules (list/grid render, rows and menus, dialogs, places view, settings, backup, search wiring). Pure logic stays in the small pure files that already exist; DOM wiring moves out of `main.ts` next to its feature. One module per commit, tests green after each.
+  - Rules to keep the abstraction level the same, so Will and any maintainer read it the same way: tokens stay CSS variables defined per palette file under `src/palettes/` and checked by `tests/palettes.test.ts`; locales stay flat JSON keys with ko/en parity tests; ids, `data-act` names, storage keys and token names are not renamed; `docs/design.md` remains the source of truth for values.
+  - Abstraction policy (agreed with Will): by default no new framework, state library, component layer or other new abstraction. If one would clearly pay off for optimisation or developer convenience, Claude Code or the chat proposes it and Will approves each case before it is built. A proposal states: what changes; the benefit with evidence (a measurement or the duplication it removes); cost and risk; whether it can be undone; the alternative. Approved cases go into the decision log of `docs/maintainers.md`. Nothing in this class is changed without approval.
+  - Remove dead code found by the audit and approved by Will: unused `.pin-btn` CSS (3 rules), locale keys `search.matchedIn`, `field.*` and `select.none`, other findings. Legacy palettes in `legacy/palettes/` (cappuccino, slate) stay unless Will decides to drop them: they are the starting point for the palette-selection idea below, and git history keeps them either way.
+  - Small chores: add `assets/fonts-src/` to `.gitignore`; check-web-build checks that `sw.js` precache includes the woff2 files; CLAUDE.md lines ("plans and questions in Korean, code/paths/commands verbatim" and "visual reference is docs/design.md; it wins over mockups"); `docs/web-deploy.md` gains the `release` Environment approval step and the CI wait order (match the README); README "Releasing" gains the Cargo.lock check and the bump script's `git push --tags` hint becomes `git push origin vX.Y.Z`.
+- F. Maintainer guide (after E, so it describes the final structure). `docs/maintainers.md`, written from the audit and the real files, then reviewed in chat for clarity: (1) stack and how the parts fit (Tauri shell and Rust core, TypeScript front end, PWA and service worker, Android build, scripts in shell/Python and what each is for); (2) data flow, storage and the CSV/JSON/Rust parity rule; (3) module map after the split; (4) design system map: tokens, palette files, locales, cover system (uid hash, icon mapping JSON, sprite), `docs/design.md` and the tests that enforce them; (5) CI and release, every workflow job annotated, the release procedure (bump, tag, `release` Environment approval, publish), web deploy; (6) guardrails (CLAUDE.md, hooks, protected files); (7) troubleshooting (service worker cache, PWA first paint, LAN HTTP clipboard) and a glossary; (8) a dependency table for all three toolchains (`package.json`, `Cargo.toml`, Python scripts): name, purpose, whether dev-only, replaceable or not; (9) the decision log for approved abstraction changes (see the policy in E); (10) the sheet formats and procedures for the language and palette makers (see 0.9.0), written down before the tools are built.
+- Release 0.8.2 when A, D and E are done and the device checklist passes before and after.
+
+### 0.8.3 Places redesign (design first)
+Reported problems (0.8.1 review): the bottom of the Places tab (`1F...` and `위치 미지정`) still shows books as old round buttons, which breaks design integrity; the filter that the other tabs have is gone from Places; each floor's bookcase view is an expand/collapse block.
+Direction from Will:
+- Use the same look as the library: unassigned books ("위치 미지정") use the same row and card components, with the `리스트 | 그리드` toggle.
+- Remove the per-floor expand/collapse bookcase views. Clicking a bookcase on the floor plan opens the bookcase display that already appears for that click, and that becomes the way to see a shelf.
+- Bring a filter back and decide where it sits.
+Open design decisions (resolve in a mockup on the design canvas before any build):
+1. Where the bookcase display appears: beside the plan on desktop, bottom sheet or dialog on phones.
+2. What remains below the plan once the floor sections are gone: only the unassigned list, or also a compact floor summary.
+3. What the filter controls apply to (books inside the shown bookcase and the unassigned list; the plan itself is not filtered) and whether shelves without matches are dimmed.
+4. Whether sort and selection mode exist in Places, and whether the active `#tag` chip appears there (see the Ideas note on the tag filter).
+5. Reuse: the row, tile, ⋮ menu, snippet and selection code must be shared with the library, not copied; this is why the cleanup comes first.
+Then build: new `design.md` section, an approved prompt, tests for the pure parts (which books belong to which shelf, filter results), the layout editor and floor-plan behaviour unchanged.
+
+### 0.8.4 data (was 0.8.2)
 - E-doc / e-book storage, reference-first (link/path + metadata; file attach only where storage allows; PWA is limited).
 - Optional user-set cover reference `cover_url` (data model, CSV/JSON/Rust parity, CSP `img-src`, privacy, offline behaviour). Must land before the 1.0.0 schema freeze.
 - Tag sort in cell sorting. Initial-consonant (초성) search for the full-edit popup.
 - Backup/restore verification hardening.
 
 ### 0.9.0 stabilise
+- Contributor tooling (first item; needs the stable token and locale structure from 0.8.2-E; formats are written down in 0.8.2-F). Both makers are Python scripts using only the standard library, run from `scripts/`, and never fix values silently.
+  - Language maker. A TSV/CSV sheet: key, ko, en, one column per extra language, notes (context, length limit, placeholder meaning such as `{n}`). `export` builds the sheet from the current locale files (always from the source of truth, so added or changed keys appear); `apply` turns a filled column into `src/locales/<code>.json` and reports missing keys, leftover keys, placeholder mismatches and over-length strings. Characters missing from the font subset are reported (turns the font-subset check in Ideas into a real step). A new language file is a new file by nature; registration should need no code edit (the language list is read from the locale files), and if that is not possible it is a one-line edit. Plurals and grammar rules are out of scope; use separate keys.
+  - Palette maker. A sheet with token name, light value, dark value and the six cover pairs (background/foreground). `generate` writes `src/palettes/<name>.css`, fills the compatibility variables (`--panel`, `--raised`, `--field`, `--chip`, `--border`, `--accent`, `--accent-text`, and the rest of the legacy set) from the base tokens, then runs the same contrast checks as the tests (text 4.5, borders and focus ring 3, warn, toast, cover text and icon) and prints a table of failing pairs. With two or more palettes the settings palette picker appears (see Ideas).
 - Apply public feedback. Accessibility pass (focus rings, contrast test, keyboard use, aria).
-- Performance with 5,000-10,000 books.
-- Split `src/main.ts` into modules (behaviour unchanged, tests first).
+- Performance with 5,000-10,000 books (the 0.8.2-A measurements are the starting point).
 - Playwright end-to-end tests in CI (turn the one-off browser checks into `tests/e2e/`).
 - Small motion polish (icon swap blur, `prefers-reduced-motion`).
 
@@ -45,20 +73,21 @@ Release plan: no separate 0.8.0 tag. Everything in 0.8.0 (A-C2) and 0.8.1 ships 
 
 ## Ideas (not planned, do not build)
 
-- Persist sort and format filter (today memory only; `mybooksort.viewMode` is the only saved view setting).
+- Layout editor save failure message (`#ly-msg`) sits at the bottom of the scrolling dialog body and can be off screen; show errors as a toast too.
+- 641-1023px with selection mode on and a dialog open: the dialog toast can overlap the dimmed bottom bar (`:root:has(#app.selecting) dialog .toast`).
+- Skip the save call or show a different toast when the layout editor has no changes (today it saves every time and says "저장되었습니다").
 
 - HTTP (LAN) clipboard: the CSV/backup copy path copies after an `await`, so the fallback copy can miss the user-gesture window on iOS. Only affects non-HTTPS testing. Consider copying synchronously in the gesture.
 - Soft-keyboard-aware toast (VisualViewport) once the keyboard overlap is confirmed on devices.
 - Layout editor: long names overflow narrow bookcase cells (pre-existing).
 - Arrange mode (`ARRANGE_ENABLED=false`) buttons were not visually verified in C2.
-- Unused after B2: `.pin-btn` CSS rules (3), locale keys `search.matchedIn` and `field.*`. Clean up separately.
 - Keyboard access to the book-info view (a title button, or a focusable row); today only the location button and the Places tab open it. Also mobile Tab order below 1024px, arrow-key navigation in the selection bottom bar, ⋮ menu vs back navigation, and DOM-level tests (happy-dom, dev dependency). Fits the 0.9.0 accessibility pass.
 - Mobile (<640px) page-title row padding polish.
 - Book-info/edit dialog: on browsers where tapping Cancel does not move focus (iPhone Safari), the required-title error can flash briefly before the dialog closes. Suppress the error when Cancel is pressed.
 - Add the book cover to the book-info dialog once generated covers exist (0.8.1).
-- Palette selection in settings (plum default, cappuccino, slate; further variants B "slate-night" and C "cocoa" from the design canvas). Variants that change button shape (filled / tonal / ink) or pin icon shape (filled / outline) would need extra tokens such as `--accent-border`; build only when a variant is actually adopted.
+- Palette selection in settings (plum default, cappuccino, slate; further variants B "slate-night" and C "cocoa" from the design canvas); the palette maker in 0.9.0 is how new palettes get produced. Variants that change button shape (filled / tonal / ink) or pin icon shape (filled / outline) would need extra tokens such as `--accent-border`; build only when a variant is actually adopted.
 - Paper-grain texture token (`--paper-grain`, `--paper-grain-opacity`), see docs/design.md 2.4. Static PNG tile, background only, evaluated in 0.8.1.
-- Places tab ignores the format filter now (0.8.0 B1). Consider a notice or chip when a `#tag` filter is active on the Places tab.
+- Places tab ignores the format filter now (0.8.0 B1); the 0.8.3 redesign brings filters back. Consider a notice or chip when a `#tag` filter is active on the Places tab (decision 4 of 0.8.3).
 - Tablet (641-1023px) layout check: drawer plus 2-3 column grid.
 - Left panel: tag search or collapsible tag list if the tag list gets long.
 - Whether the format segmented button should use `--border-strong` like inputs.
@@ -73,20 +102,12 @@ Release plan: no separate 0.8.0 tag. Everything in 0.8.0 (A-C2) and 0.8.1 ships 
 - snippet 끝 공백 trim 시 하이라이트 위치가 어긋나는 문제 수정
 - `-#tag` 제외 검색에 대한 테스트 추가
 - `.wh-grid`의 opacity 처리 검토
-- 사용하지 않는 locale 키 `select.none` 제거
 - `#sample` 검색이 접두사로 매칭되어 `samples`, `sample-x` 같은 태그도 잡히는 문제 (샘플 삭제·검색 시 충돌 가능)
 - 목록 개수 표기의 복수형 ("1 items")
 - Places 탭 칩의 긴 이름 말줄임 처리
 - KS X 1001 밖의 희귀 한글이 폴백 폰트로 표시됨 (Pretendard 서브셋 한계). 필요하면 서브셋 범위 확대 검토
 - UI에 새 글자를 추가했을 때 서브셋에 없는 문자를 잡아내는 검사 (scripts/make-font-subset.sh의 누락 문자 보고를 테스트나 CI로 승격)
-- scripts/check-web-build.mjs에 sw.js 프리캐시에 woff2(그리고 cover-icons.svg)가 있는지 확인하는 항목 추가
-- .gitignore에 assets/fonts-src/ 추가 (원본 폰트 실수 커밋 방지)
-- CLAUDE.md에 "계획과 질문은 한국어로, 코드·경로·명령은 원문 그대로" 한 줄 추가
-- CLAUDE.md에 "시각 기준은 docs/design.md, 시안과 충돌하면 문서가 우선" 한 줄 추가
-- docs/web-deploy.md에 `release` Environment 승인 단계와 CI 대기 순서 추가 (README와 일치시키기)
-- README "Releasing"에 Cargo.lock 확인 단계 추가, bump 스크립트의 `git push --tags` 안내를 `git push origin vX.Y.Z`로 정리
-- Tauri 업데이트로 Android 빌드의 AGP 9 deprecated 옵션(`android.newDsl=false` 등, AGP 10에서 제거 예정) 해소 확인. 업데이트 후 CI android job의 경고 재확인
-- CI android job에 Gradle 배포판/의존성 캐시 추가 (빌드 시간 단축, `.github/` 수정 필요)
+- Persist sort and format filter (today memory only; `mybooksort.viewMode` is the only saved view setting).
 
 ## Rules for this file
 
