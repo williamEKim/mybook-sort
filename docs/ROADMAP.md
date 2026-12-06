@@ -17,6 +17,10 @@ Everything under "Proposed" is a draft direction, not permission to build. Only 
 
 0.8.2-E1: 안전한 정리(감사 `docs/audit-0.8.2.md` 11절에서 Will이 O로 승인한 1~8번 중 아래 항목만, 브랜치 claude/cleanup-dead). (1) `src/styles.css`의 `.pin-btn` 규칙 4개, (2) `#where-dialog`와 `.wh-sec`, (3) 로케일 키 `search.matchedIn`, `field.title/author/publisher/tags/description`, `select.none`, `toast.exportedN`, `where.none`, `where.title`(en.json·ko.json 양쪽), (4) `src/main.ts`의 `dupKey`를 `src/library.ts`의 `dedupeKey` 사용으로 교체(본문이 같아 동작 불변), (5) 위 삭제와 직접 관련된 README 문장 2곳(고정 버튼 설명, "Matched in" 줄). 앱의 모양과 동작은 바뀌지 않는다. 정리 모드 코드, `legacy/palettes`, 작은 중복 정리(감사 4절 #2~#6, `main.ts` 분리 때 함께), 저자 `N/A` 중복 경고 수정(감사 B1, 동작이 바뀌므로 0.8.2 릴리스 뒤 별도 커밋)은 이 항목이 아니다. `docs/design.md`와 `docs/ROADMAP.md`의 해당 문장은 Will이 채팅에서 받아 직접 반영한다.
 
+0.8.2-E1 상태: 완료, main에 병합됨(PR #21, 25fdb83). 번들: JS 222,100바이트, CSS 52,018바이트.
+
+0.8.2-D(1): 렌더 경로 특성화 테스트(브랜치 claude/render-tests). `happy-dom`은 Will이 개발 의존성으로 설치했고 번들 크기가 E1 결과와 같음을 확인했다. Claude Code는 `tests/` 아래에 새 테스트 파일만 추가한다(파일마다 `// @vitest-environment happy-dom`). `src/`, `vite.config.ts`, `package.json`, 잠금 파일은 바꾸지 않는다. 테스트는 지금의 동작을 그대로 기록하는 것이고, 동작을 고치거나 개선하지 않는다. 대상은 감사 6.4절의 목록(목록·그리드·휴지통 렌더 분기, 선택 모드, `#list` 클릭 위임, 카드 DOM 구조, 토스트를 먼저, 이어서 책 대화상자·위치 탭·설정). `main.ts`를 `src/` 변경 없이 불러올 수 없으면 멈추고 방법을 보고한다. D(2) 기기 확인표는 채팅에서 Will과 만든다.
+
 ## Proposed (not approved)
 
 Design reference: `docs/design.md` (values there win over any mockup description). Icon assets: `assets/cover-icons.svg`, `assets/cover-icons.json`.
