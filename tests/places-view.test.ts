@@ -88,7 +88,7 @@ describe("places view", () => {
     expect(pv("case:b1")!.querySelector(":scope > p.hint")).toBeNull();
   });
 
-  it("tiers and cells: numbered labels, book buttons, an 'N more' button per non-empty cell", async () => {
+  it("tiers and cells: numbered labels, book buttons, an 'N more' button per cell with books", async () => {
     await openPlaces();
     const tiers = [...pv("case:b1")!.querySelectorAll<HTMLElement>(":scope > .pv-tier")];
     expect(tiers.map((r) => r.querySelector("strong")!.textContent)).toEqual([text("places.tier", { tier: 2 }), text("places.tier", { tier: 1 })]);
@@ -110,9 +110,8 @@ describe("places view", () => {
     expect(moreBtn.className).toBe("pv-more small pv-clip");
     // current behavior: with 8 or fewer books the hidden "N more" button still carries a negative count (3 - 8)
     expect(moreBtn.textContent).toBe(text("places.more", { n: -5 }));
-    const empty = tiers[0].querySelector<HTMLElement>('.pv-cell[data-cell="c2"]')!;
-    expect(empty.dataset.total).toBe("0");
-    expect(empty.querySelector(".pv-more")).toBeNull();
+    // a cell without books is not drawn at all (outside the switched-off arrange mode)
+    expect(tiers[0].querySelector('.pv-cell[data-cell="c2"]')).toBeNull();
   });
 
   it("unplaced books sit in one row with an 'Open list' button", async () => {
