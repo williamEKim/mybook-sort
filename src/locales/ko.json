@@ -38,7 +38,6 @@
   "search.help": "검색 팁",
   "search.clear": "검색어 지우기",
   "search.results": "{total}건 중 {shown}건",
-  "search.matchedIn": "일치 항목: {fields}",
   "tags.label": "태그",
   "field.title": "제목",
   "field.author": "저자",

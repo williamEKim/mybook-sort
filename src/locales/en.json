@@ -38,7 +38,6 @@
   "search.help": "Search tips",
   "search.clear": "Clear search",
   "search.results": "{shown} of {total}",
-  "search.matchedIn": "Matched in: {fields}",
   "tags.label": "Tags",
   "field.title": "title",
   "field.author": "author",
