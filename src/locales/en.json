@@ -87,7 +87,6 @@
   "toast.trashedN": "Moved {n} item(s) to Trash",
   "toast.restoredN": "Restored {n} item(s)",
   "toast.purgedN": "Permanently deleted {n} item(s)",
-  "toast.exportedN": "Exported {n} item(s)",
   "toast.exportedTo": "Exported {n} item(s) to {path}",
   "settings.title": "Settings",
   "settings.language": "Language",

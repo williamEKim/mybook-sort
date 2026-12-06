@@ -87,7 +87,6 @@
   "toast.trashedN": "{n}개 항목을 휴지통으로 이동했습니다",
   "toast.restoredN": "{n}개 항목을 복원했습니다",
   "toast.purgedN": "{n}개 항목을 영구 삭제했습니다",
-  "toast.exportedN": "{n}개 항목을 내보냈습니다",
   "toast.exportedTo": "{n}개 항목을 {path}에 내보냈습니다",
   "settings.title": "설정",
   "settings.language": "언어",
