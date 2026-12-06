@@ -76,7 +76,6 @@
   "select.count": "{n}개 선택됨",
   "select.countNone": "항목을 선택하세요",
   "select.all": "모두 선택",
-  "select.none": "모두 선택 해제",
   "select.export": "선택 항목 내보내기",
   "select.delete": "휴지통으로 이동",
   "select.restore": "복원",

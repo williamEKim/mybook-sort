@@ -76,7 +76,6 @@
   "select.count": "{n} selected",
   "select.countNone": "Select items",
   "select.all": "Select all",
-  "select.none": "Deselect all",
   "select.export": "Export selected",
   "select.delete": "Move to Trash",
   "select.restore": "Restore",
