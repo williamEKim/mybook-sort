@@ -15,7 +15,7 @@ A small app to keep a searchable record of your books and documents: physical bo
 
 - **Fields:** title, author, publisher, hashtags, short description, format (physical book / e-book / e-doc). Only the title is required; a blank author (or `N/A`) is kept as an unknown author.
 - **Search:** one box, filters as you type, highlights what matched and where. Typos, accents and Korean initial consonants (초성) are handled. See [Search](#search).
-- **Pin:** the pin button on a card puts a book in a folding **Pinned** section above the list; pinned books are drawn darker in the Places tab. A pin is the hidden tag `status:pinned`, so it travels with backups and CSV.
+- **Pin:** **Pin** in a card's ⋮ menu puts a book in a folding **Pinned** section above the list; pinned books are drawn darker in the Places tab. A pin is the hidden tag `status:pinned`, so it travels with backups and CSV.
 - **Select several at once:** **Select** (next to the search box) shows a checkbox on every record. **Select all** picks every record the current search and filters show, not only the ones on screen. Then move them to the Trash, or export only those records as CSV. See [Selecting records](#selecting-records).
 - **Safe delete:** "Delete" moves records to the Trash (with Undo). "Delete forever" only works from the Trash.
 - **Your data stays local:** the only network request is a version check against GitHub Releases (desktop: the updater; Android: a once-a-day lookup you can switch off in Settings). Nothing from your records is ever sent. The browser version is served as static files from Vercel, which keeps ordinary request logs such as IP addresses; your records stay in your browser.
@@ -99,7 +99,7 @@ Before a future version changes the database layout, the app saves a copy of you
 
 ## Search
 
-Plain words just work: every word has to match somewhere (title, author, tags, publisher or description). Title matches rank highest. Matches are highlighted in the results, with a "Matched in: …" line.
+Plain words just work: every word has to match somewhere (title, author, tags, publisher or description). Title matches rank highest. Matches are highlighted in the results.
 
 | You type | Meaning |
 |---|---|
