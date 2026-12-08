@@ -75,7 +75,7 @@ The render characterization tests start the real `src/main.ts` in happy-dom. The
 - Fake timers cover only `setTimeout`/`clearTimeout` (`vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] })` in `tests/toast.test.ts`); `settle()` relies on `setImmediate`, which is not faked.
 - Helpers: `book` (a `BookInput`), `text` (English UI text for a key), `el` (element by id).
 
-Current count: 427 tests in 37 files.
+Count as of 0.8.2: 427 tests in 37 files.
 
 ## 5. Checks used during the split
 
@@ -96,6 +96,6 @@ Measured on iPhone (iOS WebKit): `isolation: isolate` on `#main` cuts grid scrol
 
 `.sr-only` is `position: absolute`. With no positioned ancestor, the list rows' sr-only labels escaped `#main`'s overflow scroll box and stretched the document's `scrollHeight` to the length of the list, so the whole page scrolled (iPhone diagnosis: `scrollHeight` 12951 vs `innerHeight` 793). Giving `#main` `position: relative` makes it their containing block and fixed it.
 
-- Keep `#main { position: relative }`. Any new absolute element inside the list also needs a positioned ancestor inside `#main`.
-- `tests/mainContainer.test.ts` guards only that one rule (the plain `#main` rules set `position: relative` and no other position). happy-dom has no layout, so it does not catch other absolute elements whose positioned ancestor is missing.
+- Keep `#main { position: relative }`. It makes `#main` the containing block of every absolute element inside it that has no nearer positioned ancestor, so those elements scroll with the list and no longer stretch the document. The problem returns if `#main` loses its `position` (for example a later rule overrides it).
+- `tests/mainContainer.test.ts` guards only that rule (the plain `#main` rules set `position: relative` and no other position). happy-dom has no layout, so the test cannot show that the document stops scrolling; the device check below is the real test.
 - Diagnosis on a device, in the Web Inspector console: `[document.scrollingElement.scrollTop, document.scrollingElement.scrollHeight, innerHeight, document.querySelector('#main').scrollTop]`. If `scrollHeight` is much larger than `innerHeight`, something escapes `#main`.
