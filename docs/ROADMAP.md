@@ -35,9 +35,9 @@ Everything under "Proposed" is a draft direction, not permission to build. Only 
 
 0.8.2-F 상태(첫 판): 완료, main에 병합됨(커밋 8b2e3e3, 2f09597, 4eb183c). `docs/maintainers.md`(영어, 101줄): 모듈 지도, 분리 규칙(bind·setter·접근 함수·`export let`, import 시점 부수효과), `cellLabel` 자리, 테스트 하니스, 분리 때 쓴 검증과 기준선, 결정 기록(`isolation`, `#main { position: relative }`). 아래 F 목록의 (3)과 (9)에 해당하고, (1)(2)(4)(5)(6)(7)(8)(10)은 아직 없다(문서 맨 위 `Not covered yet` 줄에 이름으로 적혀 있고 이 파일의 "0.8.2 tidy" 절로 링크한다). 한국어본은 만들지 않았다(영어본이 기준; 필요하면 나중에 영어본을 번역).
 
-0.8.2 기준선(현재): JS 222,821바이트(±1%), CSS 52,036바이트, 테스트 427개(37파일), 값 import 순환 0, document/window 리스너 순서 24개 기준(절차·스크립트는 저장소에 없음). dependabot #25(vite) 뒤에는 다시 잰다. 방법은 `docs/maintainers.md` 5절.
+0.8.2 기준선(현재): JS 222,821바이트(±1%), CSS 52,036바이트, 테스트 427개(37파일), 값 import 순환 0, document/window 리스너 순서 24개 기준(절차·스크립트는 저장소에 없음). dependabot #24(setup-node 7.1.0 → 7.2.0)와 #25(vite 8.4.0 → 8.4.1)를 머지한 뒤 다시 쟀고 같았다(`dist`·`dist-web` 모두 JS 222,821 / CSS 52,036, 테스트 427개 통과, `tsc`·빌드·`check-web-build` 통과). 기준선은 그대로 유지한다. 방법은 `docs/maintainers.md` 5절.
 
-0.8.2 릴리스까지 남은 일: (1) 결정: B2(`release.yml`의 `workflow_dispatch`). (2) F의 나머지 8개 절(위 F 상태)을 0.8.2 전에 쓸지 릴리스 뒤로 미룰지 결정(릴리스를 막지는 않는다는 것이 제안). (3) README.md 159행 부근 "saved on this computer" 문장이 오래되었다(확인 후 수정). (4) dependabot PR #24(setup-node), #25(vite) 정리 후 `npm ci`, 테스트, 번들 기준 재측정. (5) 버전 올리기(0.8.1 → 0.8.2)와 릴리스 노트. (6) 실제 릴리스 빌드에서 기기 확인 ★ 전체 "후"(업데이트 배너, Tauri 업데이터, Android 릴리스 배너, Esc·뒤로가기 포함, 목록 보기 바깥 층이 스크롤되지 않는지 포함). (7) 태그와 push는 Will이 직접 한다. (8) 별도 검토: `Cargo.lock`의 yanked 경고(sha2, pin-project-lite). B1(저자 `N/A` 중복 경고)과 위치 탭 "-5 more" 수정은 0.8.2 릴리스 뒤에 테스트와 함께 한다.
+0.8.2 릴리스까지 남은 일: (1) 결정: B2(`release.yml`의 `workflow_dispatch`). setup-node 7.2.0은 CI에서만 검증되었고 릴리스 빌드(`release.yml`)는 태그를 달 때 처음 실행된다. (2) F의 나머지 8개 절(위 F 상태)을 0.8.2 전에 쓸지 릴리스 뒤로 미룰지 결정(릴리스를 막지는 않는다는 것이 제안). (3) README.md 159행 부근 "saved on this computer" 문장이 오래되었다(확인 후 수정). (4) 버전 올리기(0.8.1 → 0.8.2)와 릴리스 노트. (5) 실제 릴리스 빌드에서 기기 확인 ★ 전체 "후"(업데이트 배너, Tauri 업데이터, Android 릴리스 배너, Esc·뒤로가기 포함, 목록 보기 바깥 층이 스크롤되지 않는지 포함). (6) 태그와 push는 Will이 직접 한다. (7) 별도 검토: `Cargo.lock`의 yanked 경고(sha2, pin-project-lite). B1(저자 `N/A` 중복 경고)과 위치 탭 "-5 more" 수정은 0.8.2 릴리스 뒤에 테스트와 함께 한다.
 
 ## Proposed (not approved)
 
