@@ -23,6 +23,12 @@ Everything under "Proposed" is a draft direction, not permission to build. Only 
 
 0.8.2-D(1) 상태: 완료, main에 squash 병합됨(5ede6a8). `tests/` 아래 새 파일 9개(하네스 `tests/helpers/app.ts` 1개, 테스트 8개), `src/`·`vite.config.ts`·`package.json`은 바뀌지 않았다. 테스트 323개 → 426개(36파일, D(1) 102개 + 메뉴 닫힘 보강 1개), 번들은 E1과 같다(JS 222,100 / CSS 52,018). 하네스는 `../src/api`(`vi.doMock`)와 `../src/main.ts`(진입점)만 참조하므로 E에서 이 둘의 위치가 바뀔 때만 고친다. 고정한 현재 동작(`// current behavior:`): 고정된 책은 150개 페이지에 세지 않음, 형식 필터만으로 결과 0개일 때 안내문은 지우라고 하나 버튼 없음, 휴지통 행도 `viewable` 클래스를 가지며 클릭 처리기만 막음, 위치 탭 8권 이하 칸의 숨은 "N more" 문구가 음수(`src/main.ts:481`, CSS `.pv-clip`이 숨겨 노출 경로 없음; 0.8.2 릴리스 뒤 B1과 함께 문구 생성 자체를 막는 수정을 테스트와 같이 한다). 테스트하지 못한 것: 대화상자 포커스 가두기·Esc 닫기·scrollTop 초기화, `clampCell`과 평면도 좌표, CSS로 정해지는 표시(`data-web`, `.web-only`), 토스트의 다음 프레임 지연. 이 항목들은 D(2) 기기 확인표(`docs/device-checklist.md`)가 맡는다. 기기 확인 "전"은 E 시작 전에 채운다.
 
+0.8.2-E(a) 상태: 완료, main에 병합됨(브랜치 claude/split-main-a, 단계별 커밋 88d4b75, 38fa399, 9073ebc, e0289e8, e1905e0). 감사 2.4절 1~5단계: `src/dom.ts`, `toast.ts`(errorText/fail 포함), `updateBanner.ts`, `searchPlaceholder.ts`, `bookCards.ts`. `src/main.ts` 2,559 → 2,086줄. 번들 JS 222,130 / CSS 52,018, 테스트 36파일 426개 그대로. 기기 확인은 병합 전에 7개 + 업데이트 확인 버튼으로 마쳤다.
+
+0.8.2-E(b): 6~9단계(선택 모드, 설정·백업·내보내기, 책 대화상자, 위치 보기)를 같은 방식으로 분리한다(브랜치 claude/split-main-b). 7단계 뒤에 한 번 멈춰 기기 확인을 하고 8~9단계로 넘어간다. 정리 모드 코드는 삭제하지 않고 그대로 옮긴다(감사 11절 10번은 미결정).
+
+0.8.2 릴리스까지 남은 일(E(b) 뒤): (1) E 마무리 커밋: 후속 주석 목록(`scripts/check-web-build.mjs:38`, 테스트 머리 주석 3곳), `cellLabel` 자리 확정, README/CLAUDE.md/web-deploy 문서 정리. (2) F 유지보수 안내서 `docs/maintainers.md`(모듈 지도, `isolation` 결정 기록, 하네스 사용법). (3) 결정: B2(`release.yml`의 `workflow_dispatch`), D8(릴리스 본문에 전체 백업 안내). (4) 버전 올리기(0.8.1 → 0.8.2)와 릴리스 노트. (5) 실제 릴리스 빌드에서 기기 확인 ★ 전체 "후"(업데이트 배너, Tauri 업데이터, Android 릴리스 배너 포함). (6) 태그와 push는 Will이 직접 한다. B1과 위치 탭 "-5 more" 수정은 0.8.2 릴리스 뒤.
+
 ## Proposed (not approved)
 
 Design reference: `docs/design.md` (values there win over any mockup description). Icon assets: `assets/cover-icons.svg`, `assets/cover-icons.json`.
