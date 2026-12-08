@@ -113,9 +113,6 @@ export async function importBackupFlow(api: Api, reload: () => Promise<void>, te
   setSettingsMessage(sum.clearedLocations ? `${base} ${t("settings.backup.cleared", { cleared: sum.clearedLocations })}` : base);
 }
 
-/** Mobile export: hand the CSV to the system share sheet, or copy it if sharing files is unavailable. */
-/** Returns true if the file was handed over (shared, downloaded or copied); false if the user cancelled. */
-/** Browser build: hands the CSV to the browser as a download (Android: Downloads folder). */
 export interface AndroidFiles {
   shareCsv(name: string, text: string, note: string): boolean;
   saveCsv(name: string, text: string): boolean;
@@ -126,6 +123,7 @@ export function androidFiles(): AndroidFiles | null {
   return b && typeof b.shareCsv === "function" && typeof b.saveCsv === "function" ? (b as AndroidFiles) : null;
 }
 
+/** Browser build: hands the CSV to the browser as a download (Android: Downloads folder). */
 function downloadCsvFile(file: File) {
   const url = URL.createObjectURL(file);
   const a = document.createElement("a");
@@ -141,6 +139,7 @@ function downloadCsvFile(file: File) {
  * Mobile/browser export. "share" opens the system share sheet (falling back to a download in a
  * browser, or the clipboard in the app); "save" always downloads a file (browser build only), which
  * is the dependable way to keep a copy on the device when the share sheet has no "save" target.
+ * Returns true if the file was handed over (shared, downloaded or copied); false if the user cancelled.
  */
 export async function exportCsvMobile(
   state: TransferState, api: Api, how: "share" | "save" = "share",

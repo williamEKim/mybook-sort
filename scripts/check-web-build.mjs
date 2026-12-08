@@ -35,7 +35,7 @@ if (list) {
   for (const f of files) if (f !== "/") need(existsSync(file(f.slice(1))), `precached file does not exist: ${f}`);
   need(!files.includes("/sw.js"), "sw.js must not precache itself");
 
-  // The cover icon sprite is bundled into the JavaScript (src/main.ts imports it ?raw), so offline covers need every
+  // The cover icon sprite is bundled into the JavaScript (src/bookCards.ts imports it ?raw), so offline covers need every
   // symbol of assets/cover-icons.svg inside a precached script.
   const symbols = [...readFileSync("assets/cover-icons.svg", "utf8").matchAll(/<symbol id="([^"]+)"/g)].map((m) => m[1]);
   need(symbols.length > 0, "assets/cover-icons.svg has no <symbol id> (cannot check the sprite)");

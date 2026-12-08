@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// Characterization of the card DOM in src/main.ts (renderCard, rowMenuEnd, renderTile, renderCover, snippetLine,
+// Characterization of the card DOM in src/bookCards.ts (renderCard, rowMenuEnd, renderTile, renderCover, snippetLine,
 // installCoverSprite): ids, aria attributes, data-act names and element order that the 0.8.2-A rule keeps.
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { book, el, launch, teardown, text, typeSearch, warmUp } from "./helpers/app";

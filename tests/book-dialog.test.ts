@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// Characterization of the add/edit and book view dialog in src/main.ts (openBookDialog, setViewing, renderBookView,
+// Characterization of the add/edit and book view dialog in src/bookDialog.ts (openBookDialog, setViewing, renderBookView,
 // submitBook, tag input, title error, duplicate warning, place picker). Not covered: focus trapping, Escape and the
 // scroll reset (happy-dom has no top layer, no Escape-to-cancel and no layout).
 import { afterEach, beforeAll, describe, expect, it } from "vitest";

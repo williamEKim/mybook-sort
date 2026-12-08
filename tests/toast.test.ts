@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// Characterization of the toast in src/main.ts (toast, placeToast and the document-level close listener).
+// Characterization of the toast in src/toast.ts (toast, placeToast and the document-level close listener).
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Api } from "../src/api";
 import { book, click, el, launch, settle, teardown, text, warmUp } from "./helpers/app";

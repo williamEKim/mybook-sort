@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// Characterization of selection mode in src/main.ts (enterSelection, toggleSelected, toggleSelectAll, updateSelectionBar, bulk actions).
+// Characterization of selection mode in src/selectionMode.ts (enterSelection, toggleSelected, toggleSelectAll, updateSelectionBar, bulk actions).
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import type { Api } from "../src/api";
 import { book, click, el, launch, settle, teardown, text, typeSearch, warmUp } from "./helpers/app";
