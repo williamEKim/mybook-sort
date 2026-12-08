@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// Characterization of the Places tab render in src/main.ts (renderPlacesView, renderCaseTiers, renderPlanBlock,
+// Characterization of the Places tab render in src/placesView.ts (renderPlacesView, renderCaseTiers, renderPlanBlock,
 // pvDetails). Not covered: clampCell (it measures layout, which happy-dom does not do) and plan drawing geometry.
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import type { Api } from "../src/api";

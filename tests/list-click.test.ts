@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
-// Characterization of the #list click delegation in src/main.ts (⋮ menus, menu actions, card tap → book view).
+// Characterization of the #list click delegation in src/main.ts (card tap → book view), the ⋮ menus in
+// src/bookCards.ts and the menu actions (onCardAction) in src/bookDialog.ts.
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import type { Api } from "../src/api";
 import { book, click, el, launch, teardown, text, warmUp } from "./helpers/app";

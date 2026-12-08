@@ -206,7 +206,7 @@ function renderCaseBlocks(g: PlaceGroup, bookButton: (uid: string, bookcaseUid?:
   const keys = new Map(state.books.map((b) => [b.uid, { title: b.title, author: b.author }] as const));
   for (const tr of g.tiers) {
     const row = h("div", { class: "cb-tier" }, h("span", { class: "cb-tierno", title: t("places.tier", { tier: tr.tier }) }, String(tr.tier)));
-    row.style.gridTemplateColumns = `1.6rem repeat(${tr.cells.length}, minmax(0, 1fr))`; // a property, not an attribute: stays within the page's CSP`
+    row.style.gridTemplateColumns = `1.6rem repeat(${tr.cells.length}, minmax(0, 1fr))`; // a property, not an attribute: stays within the page's CSP
     for (const c of tr.cells) {
       // A tap on the block (not on a book) opens the same list as "N more"; a tap on a book opens the book.
       const cell = h("div", { class: "cb-cell", role: "button", tabindex: "0", "data-act": "cb-menu", "data-case": g.uid, "data-cell": c.id, "data-drop": "cell", title: t("cb.menu.hint") }, h("span", { class: "cb-no" }, t("places.cell", { cell: c.cell })));

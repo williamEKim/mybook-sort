@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// Characterization of the settings window render in src/main.ts (openSettings, renderSettings, renderWebStatus) for
+// Characterization of the settings window render in src/settingsDialog.ts (openSettings, renderSettings, renderWebStatus) for
 // the browser build the tests run as (web, mobile, not Tauri). Visibility that CSS decides (data-web, .web-only) is
 // not covered: happy-dom does not apply the stylesheet.
 import { readFileSync } from "node:fs";
