@@ -1,8 +1,7 @@
-import { alertIcon, bookIcon, checkIcon, closeIcon, importIcon, pinIcon, plusIcon, searchIcon, shelfIcon, trashIcon } from "./icons";
+import { bookIcon, closeIcon, importIcon, pinIcon, plusIcon, searchIcon, shelfIcon, trashIcon } from "./icons";
 import { emptyKind } from "./emptyState";
 import { bookViewFields } from "./bookView";
 import { loadViewMode, saveViewMode } from "./viewMode";
-import SAMPLE_CSV from "./sample/sample-books.csv?raw";
 import { copyText, makeCopyBox, setupCopyMenu } from "./copyMenu";
 import "./styles.css";
 import "./appearance";
@@ -12,26 +11,18 @@ import { api as apiPromise, inTauri, type Api } from "./api";
 import {
   applyStaticTranslations,
   currentLanguage,
-  getLanguagePreference,
-  languages,
   setLanguagePreference,
   t,
 } from "./i18n";
 import {
-  MODES,
-  TEXT_SIZES,
-  getModePreference,
-  getPalette,
-  getTextSize,
   setModePreference,
   setPalette,
   setTextSize,
   type ModePref,
   type TextSize,
 } from "./appearance";
-import { PALETTES } from "./palettes";
 import { search, type Hit } from "./search";
-import type { BackupMode, BackupPreview, Book, BookCopy, BookInput, ImportMode, ImportPreview, Layout, Settings } from "./types";
+import type { Book, BookCopy, BookInput, Layout, Settings } from "./types";
 import { cellOptions, firstCopyByBook, groupByPlace, listBookcases, placeSearchText, placeText, type PlaceGroup } from "./places";
 import { setupLayoutDialog } from "./layoutDialog";
 import { setupPlaceList } from "./placeList";
@@ -42,7 +33,7 @@ import { SORT_MODES, loadSorts, saveSort, sortUids, type SortMode } from "./cell
 import { setupMoveAll } from "./moveAll";
 import { isHiddenTag, isPinned, withPin } from "./pin";
 import { dedupeKey } from "./library";
-import { applyLocTags, isLocTag, layoutForPrompt, locCases, type LocResult } from "./locTag";
+import { applyLocTags, isLocTag, layoutForPrompt, locCases } from "./locTag";
 import { buildPrompt } from "./llmPrompt";
 import { createCopyEditor, type CopyEditor } from "./copyEditor";
 import { setupWhere } from "./whereDialog";
@@ -50,8 +41,8 @@ import { setupTutorial } from "./tutorialDialog";
 import { shouldAutoShowTutorial } from "./tutorial";
 import { setupDrag } from "./pvDrag";
 import { checkForUpdate } from "./updater";
-import { registerServiceWorker, currentInstallEnv, needsInstallHint, requestPersistentStorage } from "./pwa";
-import { backupStatus, getLastBackup, getSnoozeUntil, markBackedUp, snoozeBackupNudge } from "./backup";
+import { registerServiceWorker } from "./pwa";
+import { snoozeBackupNudge } from "./backup";
 import { backgroundCheck, getNotifyUpdates, setNotifyUpdates } from "./releaseCheck";
 import { $, collator, h } from "./dom";
 import { confirmDialog, errorText, fail, toast } from "./toast";
@@ -59,6 +50,8 @@ import { dismissUpdateBanner, installUpdate, manualUpdateCheck, openReleasePage,
 import { fitSearchPlaceholder } from "./searchPlaceholder";
 import { cellLabel, installCoverSprite, refocusRowMenu, renderCard, renderTile, rowMenus, rowMenuView } from "./bookCards";
 import { enterSelection, exitSelection, selectionDelete, selectionExport, selectionRestore, toggleSelectAll, toggleSelected, updateSelectionBar } from "./selectionMode";
+import { applyRelocation, openSettings, renderSettings, revealLibraryFolder, setSettingsError, setSettingsMessage, startWebGuards, updateBackupBanner, updateWarningBanner } from "./settingsDialog";
+import { androidFiles, exportCsvMobile, importBackupFlow, importCsvFlow, importSample, locReport } from "./importExport";
 
 const PAGE_SIZE = 150;
 
@@ -109,11 +102,9 @@ async function reload() {
   }
   if (await sweepLocTags()) return reload(); // books were placed or tidied: load the new state once more
   render();
-  updateBackupBanner();
+  updateBackupBanner(state);
 }
 
-/** Books carrying a `#loc:` place tag (see locTag.ts); set while an import is running to report what happened to them. */
-let locReport: LocResult | null = null;
 let sweepingLoc = false;
 
 /** Applies pending `#loc:` tags to the layout. True when something changed, so the caller reloads. */
@@ -132,42 +123,6 @@ async function sweepLocTags(): Promise<boolean> {
   } finally {
     sweepingLoc = false;
   }
-}
-
-// ---- browser/PWA build: backup reminder, install hint, storage protection -------------------------
-
-let storagePersisted: boolean | null = null;
-
-function updateBackupBanner() {
-  if (!state.settings?.web) return;
-  const s = backupStatus([...state.books, ...state.trashed], getLastBackup(), getSnoozeUntil(), Date.now());
-  $("banner-backup").hidden = !s.nudge;
-  if (s.nudge) $("banner-backup-text").textContent = t("backup.nudge", { days: s.days });
-}
-
-function renderWebStatus() {
-  if (!state.settings?.web) return;
-  const last = getLastBackup();
-  $("s-backup-status").textContent = last
-    ? t("settings.backup.last", { date: new Date(last).toLocaleDateString(currentLanguage()) })
-    : t("settings.backup.never");
-  $("s-persist").textContent = storagePersisted === null ? "" : t(storagePersisted ? "settings.persist.on" : "settings.persist.off");
-}
-
-function startWebGuards() {
-  if (needsInstallHint(currentInstallEnv())) {
-    let dismissed = false;
-    try {
-      dismissed = sessionStorage.getItem("mybooksort.installHintHidden") === "1";
-    } catch {
-      /* show it */
-    }
-    $("banner-install").hidden = dismissed;
-  }
-  void requestPersistentStorage().then((v) => {
-    storagePersisted = v;
-    renderWebStatus();
-  });
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -787,98 +742,8 @@ function rebuildLocalizedUi() {
   }
   sort.value = state.sort;
   render();
-  updateWarningBanner();
-  if ($<HTMLDialogElement>("settings-dialog").open) renderSettings();
-}
-
-/** Asks what to do with rows that match existing records. Resolves to `null` if cancelled. */
-function chooseImportMode(preview: ImportPreview): Promise<ImportMode | null> {
-  const dlg = $<HTMLDialogElement>("import-dialog");
-  $("import-counts").textContent = t("import.counts", { existing: preview.existing, new: preview.new });
-  const ignored = $("import-ignored");
-  ignored.hidden = preview.ignored === 0;
-  ignored.textContent = preview.ignored ? t("import.ignored", { ignored: preview.ignored }) : "";
-  dlg.returnValue = "";
-  return new Promise((resolve) => {
-    dlg.addEventListener(
-      "close",
-      () => resolve(dlg.returnValue === "skip" || dlg.returnValue === "merge" || dlg.returnValue === "overwrite" ? dlg.returnValue : null),
-      { once: true },
-    );
-    dlg.showModal();
-  });
-}
-
-/** Previews a CSV, asks what to do with duplicates (only if there are any), then imports it. */
-async function importCsvFlow(text: string): Promise<void> {
-  const preview = await api.previewImportCsv(text);
-  let mode: ImportMode = "skip";
-  if (preview.existing > 0) {
-    const chosen = await chooseImportMode(preview);
-    if (!chosen) return;
-    mode = chosen;
-  }
-  const sum = await api.importCsvText(text, mode);
-  const loc: LocResult = { placed: 0, cleared: 0, left: 0 };
-  locReport = loc;
-  try {
-    await reload(); // also applies the `#loc:` place tags of the imported books
-  } finally {
-    locReport = null;
-  }
-  loc.left = state.books.filter((b) => b.tags.some(isLocTag)).length;
-  const base =
-    mode === "skip"
-      ? t("settings.imported", { added: sum.added, skipped: sum.skipped })
-      : t("settings.importedUpdate", { added: sum.added, updated: sum.updated, unchanged: sum.unchanged, skipped: sum.skipped });
-  setSettingsMessage(loc.placed + loc.left > 0 ? `${base} ${t("settings.importedLoc", { placed: loc.placed, left: loc.left })}` : base);
-}
-
-/** Adds the sample books through the ordinary CSV import, so they are stored exactly like an imported file. */
-async function importSample(): Promise<void> {
-  const btn = $<HTMLButtonElement>("empty-sample");
-  btn.disabled = true;
-  try {
-    const sum = await api.importCsvText(SAMPLE_CSV, "skip");
-    await reload();
-    toast(t("toast.sampleAdded", { n: sum.added }));
-  } catch (err) {
-    toast(t("toast.error", { error: errorText(err) }));
-  } finally {
-    btn.disabled = false;
-  }
-}
-
-/** Asks how to apply a full backup. Replace needs a second, explicit confirmation. */
-async function chooseBackupMode(preview: BackupPreview): Promise<BackupMode | null> {
-  const dlg = $<HTMLDialogElement>("backup-dialog");
-  $("backup-counts").textContent = t("backupImport.counts", {
-    books: preview.books,
-    newBooks: preview.newBooks,
-    copies: preview.copies,
-    templates: preview.templates,
-    floors: preview.floors,
-  });
-  dlg.returnValue = "";
-  const picked = await new Promise<string>((resolve) => {
-    dlg.addEventListener("close", () => resolve(dlg.returnValue), { once: true });
-    dlg.showModal();
-  });
-  if (picked === "merge") return "merge";
-  if (picked === "replace") return (await confirmDialog(t("backupImport.replaceConfirm"), t("backupImport.replaceOk"))) ? "replace" : null;
-  return null;
-}
-
-/** Previews a full backup, asks merge or replace, applies it and reloads the list. */
-async function importBackupFlow(text: string): Promise<void> {
-  const preview = await api.previewBackup(text);
-  const mode = await chooseBackupMode(preview);
-  if (!mode) return;
-  const sum = await api.importBackupText(text, mode);
-  await reload();
-  const { replaced, clearedLocations: _c, ...counts } = sum;
-  const base = replaced ? t("settings.backup.replaced", counts) : t("settings.backup.merged", counts);
-  setSettingsMessage(sum.clearedLocations ? `${base} ${t("settings.backup.cleared", { cleared: sum.clearedLocations })}` : base);
+  updateWarningBanner(state);
+  if ($<HTMLDialogElement>("settings-dialog").open) renderSettings(state);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1241,190 +1106,6 @@ async function emptyTrash() {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Settings
-// ---------------------------------------------------------------------------------------------
-
-let settingsMsgTimer = 0;
-
-/** The message banner at the top of the settings window. Successes fade after a few seconds, errors stay. */
-function setSettingsMessage(text: string, isError = false) {
-  const box = $("s-message");
-  window.clearTimeout(settingsMsgTimer);
-  box.classList.toggle("error", isError);
-  if (!text) {
-    box.hidden = true;
-    box.replaceChildren();
-    return;
-  }
-  box.replaceChildren(h("span", { class: "msg-ico", "aria-hidden": "true" }, isError ? alertIcon() : checkIcon()), h("span", { class: "msg-text" }, text));
-  box.hidden = false;
-  if (!isError) settingsMsgTimer = window.setTimeout(() => setSettingsMessage(""), 6000);
-}
-
-function setSettingsError(text: string) {
-  setSettingsMessage(text, true);
-}
-
-function fillSelect(id: string, options: readonly (readonly [string, string])[], value: string) {
-  const sel = $<HTMLSelectElement>(id);
-  sel.textContent = "";
-  for (const [v, label] of options) sel.append(h("option", { value: v }, label));
-  sel.value = value;
-}
-
-function renderSettings() {
-  const s = state.settings;
-  const langSelect = $<HTMLSelectElement>("s-language");
-  langSelect.textContent = "";
-  langSelect.append(h("option", { value: "auto" }, t("settings.language.auto")));
-  for (const l of languages) langSelect.append(h("option", { value: l.code }, l.name));
-  langSelect.value = getLanguagePreference();
-
-  fillSelect("s-mode", MODES.map((m) => [m, t(`settings.mode.${m}`)]), getModePreference());
-  fillSelect("s-palette", PALETTES.map((p) => [p.id, t(p.nameKey)]), getPalette());
-  // With a single palette installed there is nothing to choose, so the picker stays hidden.
-  $("s-palette").hidden = $("s-palette-label").hidden = PALETTES.length < 2;
-  fillSelect("s-size", TEXT_SIZES.map((v) => [v, t(`settings.textSize.${v}`)]), getTextSize());
-
-  renderWebStatus();
-  if (s) {
-    $("s-path").textContent = s.dataDir;
-    $("s-default-badge").hidden = !s.isDefault;
-    $<HTMLButtonElement>("s-reset").disabled = s.isDefault;
-    $<HTMLButtonElement>("s-reveal").disabled = !inTauri;
-    $<HTMLButtonElement>("s-change").disabled = !inTauri;
-    $("s-version").textContent = t("settings.version", { version: s.version });
-  }
-}
-
-async function applyRelocation(r: { settings: Settings; reusedExisting: boolean }) {
-  state.settings = r.settings;
-  await reload();
-  renderSettings();
-  updateWarningBanner();
-  setSettingsMessage(t(r.reusedExisting ? "settings.folder.reused" : "settings.folder.copied"));
-}
-
-async function openSettings() {
-  state.settings = await api.getSettings();
-  setSettingsMessage("");
-  renderSettings();
-  $<HTMLDialogElement>("settings-dialog").showModal();
-}
-
-/** Mobile export: hand the CSV to the system share sheet, or copy it if sharing files is unavailable. */
-/** Returns true if the file was handed over (shared, downloaded or copied); false if the user cancelled. */
-/** Browser build: hands the CSV to the browser as a download (Android: Downloads folder). */
-interface AndroidFiles {
-  shareCsv(name: string, text: string, note: string): boolean;
-  saveCsv(name: string, text: string): boolean;
-}
-/** The Kotlin file bridge, present only in the Android app. */
-function androidFiles(): AndroidFiles | null {
-  const b = (window as unknown as { MybooksortFiles?: Partial<AndroidFiles> }).MybooksortFiles;
-  return b && typeof b.shareCsv === "function" && typeof b.saveCsv === "function" ? (b as AndroidFiles) : null;
-}
-
-function downloadCsvFile(file: File) {
-  const url = URL.createObjectURL(file);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = file.name;
-  document.body.append(a);
-  a.click();
-  a.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
-}
-
-/**
- * Mobile/browser export. "share" opens the system share sheet (falling back to a download in a
- * browser, or the clipboard in the app); "save" always downloads a file (browser build only), which
- * is the dependable way to keep a copy on the device when the share sheet has no "save" target.
- */
-async function exportCsvMobile(
-  how: "share" | "save" = "share",
-  opts: { ids?: number[]; say?: (message: string) => void; json?: boolean } = {},
-): Promise<boolean> {
-  const say = opts.say ?? setSettingsMessage;
-  const partial = !!opts.ids; // a selection, not a full backup: does not silence the backup reminder
-  const json = !!opts.json; // the full backup (JSON) instead of the CSV
-  const text = json ? await api.exportBackupText() : await api.exportCsvText(opts.ids);
-  const file = new File([text], json ? "mybooksort-backup.json" : partial ? "mybooksort-selection.csv" : "mybooksort-export.csv", {
-    type: json ? "application/json" : "text/csv",
-  });
-  const kind = json ? "JSON" : "CSV";
-
-  // Android app: the WebView has no Web Share API, so the Kotlin FileBridge opens the system share sheet
-  // (or saves to Downloads). If it is missing or fails, fall through to the clipboard below.
-  const files = androidFiles();
-  if (files && !state.settings?.web) {
-    if (how === "save") {
-      if (files.saveCsv(file.name, text)) {
-        say(t("settings.savedDownloads"));
-        return true;
-      }
-    } else if (files.shareCsv(file.name, text, `mybooksort ${kind} ${partial ? "export" : "backup"} (${new Date().toISOString().slice(0, 10)})`)) {
-      say(t("settings.shared"));
-      return true;
-    }
-  }
-  if (how === "share" && typeof navigator.canShare === "function" && navigator.canShare({ files: [file] })) {
-    try {
-      // iOS: files only, because a title or text makes it save an extra text file next to the CSV.
-      // Android: also pass a subject and a short note, so mail and chat apps that ignore the file
-      // still send something recognizable (the file is attached by apps that accept it).
-      const android = !!state.settings?.web && /android/i.test(navigator.userAgent);
-      await navigator.share(
-        android
-          ? { files: [file], title: "mybooksort", text: `mybooksort ${kind} ${partial ? "export" : "backup"} (${new Date().toISOString().slice(0, 10)})` }
-          : { files: [file] },
-      );
-      say(t("settings.shared"));
-      if (!partial) noteBackup();
-      return true;
-    } catch (err) {
-      if ((err as DOMException)?.name === "AbortError") return false; // user closed the share sheet
-    }
-  }
-  if (state.settings?.web) {
-    downloadCsvFile(file);
-    say(json ? t("settings.backup.downloaded") : t("settings.downloaded"));
-    if (!partial) noteBackup();
-    return true;
-  }
-  // copyText also works where navigator.clipboard is missing (plain http on a LAN address)
-  if (!(await copyText(text, document.querySelector<HTMLElement>("dialog[open]") ?? document.body))) throw new Error(t("copy.failed"));
-  say(json ? t("settings.backup.copied") : t("settings.copied"));
-  return true;
-}
-
-/** Browser build: remember that the records were exported, which silences the backup reminder. */
-function noteBackup() {
-  if (!state.settings?.web) return;
-  markBackedUp();
-  updateBackupBanner();
-  renderWebStatus();
-}
-
-async function revealLibraryFolder() {
-  const s = state.settings;
-  if (!s) return;
-  try {
-    const { revealItemInDir } = await import("@tauri-apps/plugin-opener");
-    const sep = s.dataDir.includes("\\") ? "\\" : "/";
-    await revealItemInDir(`${s.dataDir.replace(/[\\/]$/, "")}${sep}mybooksort.db`);
-  } catch (err) {
-    setSettingsError(errorText(err));
-  }
-}
-
-function updateWarningBanner() {
-  const w = state.settings?.warning ?? null;
-  $("banner-warning").hidden = !w;
-  $("banner-warning-text").textContent = w ? t("warning.folderUnavailable", { dir: w.dir, error: w.error }) : "";
-}
-
-// ---------------------------------------------------------------------------------------------
 // Wiring
 // ---------------------------------------------------------------------------------------------
 
@@ -1617,7 +1298,7 @@ function wire() {
   $("btn-select").addEventListener("click", () => enterSelection(state, render));
   $("sel-done").addEventListener("click", () => exitSelection(state, render));
   $("sel-all").addEventListener("change", () => toggleSelectAll(state, computeHits, render));
-  $("sel-export").addEventListener("click", () => void selectionExport(state, api, render, exportCsvMobile));
+  $("sel-export").addEventListener("click", () => void selectionExport(state, api, render, (how, opts) => exportCsvMobile(state, api, how, opts)));
   $("sel-restore").addEventListener("click", () => void selectionRestore(state, api, render, reload));
   $("sel-delete").addEventListener("click", () => void selectionDelete(state, api, render, reload));
 
@@ -1625,7 +1306,7 @@ function wire() {
   $("empty-add").prepend(plusIcon(), " ");
   $("empty-add").addEventListener("click", () => openBookDialog());
   $("empty-sample").prepend(importIcon(), " ");
-  $("empty-sample").addEventListener("click", () => void importSample());
+  $("empty-sample").addEventListener("click", () => void importSample(api, reload));
   $("book-form").addEventListener("submit", (e) => void submitBook(e));
   $("book-cancel").addEventListener("click", () => $<HTMLDialogElement>("book-dialog").close());
   for (const id of ["f-title", "f-author"]) {
@@ -1659,7 +1340,7 @@ function wire() {
 
   $("btn-settings").addEventListener("click", () => {
     setDrawer(false);
-    void openSettings().catch(fail);
+    void openSettings(state, api).catch(fail);
   });
   $("s-close").addEventListener("click", () => $<HTMLDialogElement>("settings-dialog").close());
   $<HTMLSelectElement>("s-language").addEventListener("change", (e) => {
@@ -1675,19 +1356,19 @@ function wire() {
   $("s-change").addEventListener("click", () => {
     void api
       .chooseDataDir(t("settings.folder.pick"))
-      .then((r) => (r ? applyRelocation(r) : undefined))
+      .then((r) => (r ? applyRelocation(state, reload, r) : undefined))
       .catch((err) => setSettingsError(t("toast.error", { error: errorText(err) })));
   });
   $("s-reset").addEventListener("click", () => {
     void api
       .resetDataDir()
-      .then(applyRelocation)
+      .then((r) => applyRelocation(state, reload, r))
       .catch((err) => setSettingsError(t("toast.error", { error: errorText(err) })));
   });
-  $("s-reveal").addEventListener("click", () => void revealLibraryFolder());
+  $("s-reveal").addEventListener("click", () => void revealLibraryFolder(state));
   if (androidFiles()) $("s-save").classList.remove("web-only"); // the app can save to Downloads too
   $("s-save").addEventListener("click", () => {
-    void exportCsvMobile("save").catch((err) => setSettingsError(t("toast.error", { error: errorText(err) })));
+    void exportCsvMobile(state, api, "save").catch((err) => setSettingsError(t("toast.error", { error: errorText(err) })));
   });
   // Settings: "Full backup" and "CSV" are two left-aligned buttons; one at a time expands to the right with its options.
   const xpairs = [["s-xbackup", "s-xbackup-opts"], ["s-xcsv", "s-xcsv-opts"]] as const;
@@ -1703,7 +1384,7 @@ function wire() {
   }
   $("s-export").addEventListener("click", () => {
     if (state.settings?.mobile) {
-      void exportCsvMobile().catch((err) => setSettingsError(t("toast.error", { error: errorText(err) })));
+      void exportCsvMobile(state, api).catch((err) => setSettingsError(t("toast.error", { error: errorText(err) })));
       return;
     }
     void api
@@ -1718,7 +1399,7 @@ function wire() {
     if (!file) return;
     void file
       .text()
-      .then(importCsvFlow)
+      .then((text) => importCsvFlow(state, api, reload, text))
       .catch((err) => setSettingsError(t("toast.error", { error: errorText(err) })));
   });
   $("s-import").addEventListener("click", () => {
@@ -1728,7 +1409,7 @@ function wire() {
     }
     void api
       .pickCsv(t("settings.import.pick"))
-      .then((text) => (text === null ? undefined : importCsvFlow(text)))
+      .then((text) => (text === null ? undefined : importCsvFlow(state, api, reload, text)))
       .catch((err) => setSettingsError(t("toast.error", { error: errorText(err) })));
   });
   // Prompt for an AI that turns photos of shelves into an importable CSV; the layout option needs bookcases to exist.
@@ -1747,11 +1428,11 @@ function wire() {
   const showErr = (err: unknown) => setSettingsError(t("toast.error", { error: errorText(err) }));
   if (androidFiles()) $("s-bsave").classList.remove("web-only");
   $("s-bsave").addEventListener("click", () => {
-    void exportCsvMobile("save", { json: true }).catch(showErr);
+    void exportCsvMobile(state, api, "save", { json: true }).catch(showErr);
   });
   $("s-bexport").addEventListener("click", () => {
     if (state.settings?.mobile) {
-      void exportCsvMobile("share", { json: true }).catch(showErr);
+      void exportCsvMobile(state, api, "share", { json: true }).catch(showErr);
       return;
     }
     void api
@@ -1764,7 +1445,7 @@ function wire() {
     const file = input.files?.[0];
     input.value = "";
     if (!file) return;
-    void file.text().then(importBackupFlow).catch(showErr);
+    void file.text().then((text) => importBackupFlow(api, reload, text)).catch(showErr);
   });
   $("s-bimport").addEventListener("click", () => {
     if (state.settings?.mobile) {
@@ -1773,7 +1454,7 @@ function wire() {
     }
     void api
       .pickBackup(t("settings.backup.importPick"))
-      .then((text) => (text === null ? undefined : importBackupFlow(text)))
+      .then((text) => (text === null ? undefined : importBackupFlow(api, reload, text)))
       .catch(showErr);
   });
   setupCopyMenu({
@@ -1850,7 +1531,7 @@ function wire() {
     $("banner-backup").hidden = true;
   });
   $("banner-backup-now").addEventListener("click", () => {
-    void exportCsvMobile()
+    void exportCsvMobile(state, api)
       .then((done) => done && toast(t("backup.done")))
       .catch((err) => fail(err));
   });
@@ -1940,9 +1621,9 @@ async function main() {
     if (state.settings.web) {
       document.documentElement.dataset.web = "";
       void registerServiceWorker(showReloadBanner).catch(() => undefined);
-      startWebGuards();
+      startWebGuards(state);
     }
-    updateWarningBanner();
+    updateWarningBanner(state);
     await reload();
     if (shouldAutoShowTutorial(state.books.length + state.trashed.length) && !document.querySelector("dialog[open]")) openTutorial();
   } catch (err) {
