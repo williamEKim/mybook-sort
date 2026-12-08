@@ -58,6 +58,7 @@ import { confirmDialog, errorText, fail, toast } from "./toast";
 import { dismissUpdateBanner, installUpdate, manualUpdateCheck, openReleasePage, showReleaseBanner, showReloadBanner, showUpdateBanner } from "./updateBanner";
 import { fitSearchPlaceholder } from "./searchPlaceholder";
 import { cellLabel, installCoverSprite, refocusRowMenu, renderCard, renderTile, rowMenus, rowMenuView } from "./bookCards";
+import { enterSelection, exitSelection, selectionDelete, selectionExport, selectionRestore, toggleSelectAll, toggleSelected, updateSelectionBar } from "./selectionMode";
 
 const PAGE_SIZE = 150;
 
@@ -286,7 +287,7 @@ function render() {
     container.append(renderPlacesView(hits));
     clampCells(container);
     if (caseBox?.open) drawCaseBox();
-    updateSelectionBar(hits);
+    updateSelectionBar(state, hits);
     $("btn-more").hidden = true;
   } else {
     // Pinned books sit in their own folding section above the list (not in the Trash), and are left out of the list below it.
@@ -302,7 +303,7 @@ function render() {
       for (const hit of page) frag.append(renderCard(state, hit, inTrash));
     }
     container.append(frag);
-    updateSelectionBar(hits);
+    updateSelectionBar(state, hits);
     $("btn-more").hidden = rest.length <= state.limit;
   }
 
@@ -774,131 +775,6 @@ function renderActiveTags() {
     }
   }
   box.hidden = seen.size === 0;
-}
-
-// ---------------------------------------------------------------------------------------------
-// Selection mode
-// ---------------------------------------------------------------------------------------------
-
-function updateSelectionBar(hits: Hit[]) {
-  const bar = $("selbar");
-  bar.hidden = !state.selecting;
-  if (!state.selecting) return;
-  const inTrash = state.view === "trash";
-  const n = state.selected.size;
-  const all = hits.length > 0 && hits.every((x) => state.selected.has(x.book.id));
-  $("sel-count").textContent = n ? t("select.count", { n }) : t("select.countNone");
-  const box = $<HTMLInputElement>("sel-all");
-  box.checked = all;
-  box.indeterminate = n > 0 && !all;
-  box.disabled = hits.length === 0;
-  $("sel-export").hidden = inTrash;
-  $("sel-restore").hidden = !inTrash;
-  $("sel-delete").textContent = inTrash ? t("select.purge") : t("select.delete");
-  for (const id of ["sel-export", "sel-restore", "sel-delete"]) $<HTMLButtonElement>(id).disabled = n === 0;
-}
-
-function enterSelection() {
-  state.selecting = true;
-  state.selected.clear();
-  render();
-}
-
-function exitSelection() {
-  state.selecting = false;
-  state.selected.clear();
-  render();
-}
-
-function toggleSelected(id: number, card: HTMLElement | null) {
-  const on = !state.selected.has(id);
-  if (on) state.selected.add(id);
-  else state.selected.delete(id);
-  if (card) {
-    card.classList.toggle("selected", on);
-    const box = card.querySelector<HTMLInputElement>(".sel-box");
-    if (box) box.checked = on;
-  }
-  updateSelectionBar(computeHits());
-}
-
-/** "Select all" always means everything the current search and filter shows, not only the first page. */
-function toggleSelectAll() {
-  const hits = computeHits();
-  const all = hits.length > 0 && hits.every((x) => state.selected.has(x.book.id));
-  state.selected.clear();
-  if (!all) for (const x of hits) state.selected.add(x.book.id);
-  render();
-}
-
-async function eachSelected(fn: (id: number) => Promise<void>): Promise<number> {
-  let done = 0;
-  for (const id of [...state.selected]) {
-    await fn(id);
-    done++;
-  }
-  return done;
-}
-
-async function selectionDelete() {
-  const ids = [...state.selected];
-  const n = ids.length;
-  if (!n) return;
-  try {
-    if (state.view === "trash") {
-      if (!(await confirmDialog(t("confirm.purgeN", { n }), t("select.purge")))) return;
-      await eachSelected((id) => api.purgeBook(id));
-      exitSelection();
-      await reload();
-      toast(t("toast.purgedN", { n }));
-    } else {
-      if (!(await confirmDialog(t("confirm.trashN", { n }), t("select.delete")))) return;
-      await eachSelected((id) => api.trashBook(id));
-      exitSelection();
-      await reload();
-      toast(t("toast.trashedN", { n }), {
-        label: t("action.undo"),
-        run: () => void Promise.all(ids.map((id) => api.restoreBook(id))).then(reload).catch(fail),
-      });
-    }
-  } catch (err) {
-    await reload().catch(() => undefined); // some records may already have been changed
-    fail(err);
-  }
-}
-
-async function selectionRestore() {
-  const n = state.selected.size;
-  if (!n) return;
-  try {
-    await eachSelected((id) => api.restoreBook(id));
-    exitSelection();
-    await reload();
-    toast(t("toast.restoredN", { n }));
-  } catch (err) {
-    await reload().catch(() => undefined);
-    fail(err);
-  }
-}
-
-async function selectionExport() {
-  const ids = [...state.selected];
-  const n = ids.length;
-  if (!n) return;
-  try {
-    if (state.settings?.mobile || state.settings?.web) {
-      const done = await exportCsvMobile("share", { ids, say: (m) => toast(m) });
-      if (done) exitSelection();
-      return;
-    }
-    const path = await api.exportCsv(t("settings.export.pick"), ids);
-    if (path) {
-      toast(t("toast.exportedTo", { n, path }));
-      exitSelection();
-    }
-  } catch (err) {
-    fail(err);
-  }
 }
 
 function rebuildLocalizedUi() {
@@ -1688,7 +1564,7 @@ function wire() {
     if (state.selecting) {
       const card = (e.target as HTMLElement).closest<HTMLElement>("article.card");
       if (card?.dataset.id) {
-        toggleSelected(Number(card.dataset.id), card);
+        toggleSelected(state, computeHits, Number(card.dataset.id), card);
       }
       return;
     }
@@ -1738,12 +1614,12 @@ function wire() {
     render();
   });
   $("btn-empty-trash").addEventListener("click", () => void emptyTrash());
-  $("btn-select").addEventListener("click", enterSelection);
-  $("sel-done").addEventListener("click", exitSelection);
-  $("sel-all").addEventListener("change", toggleSelectAll);
-  $("sel-export").addEventListener("click", () => void selectionExport());
-  $("sel-restore").addEventListener("click", () => void selectionRestore());
-  $("sel-delete").addEventListener("click", () => void selectionDelete());
+  $("btn-select").addEventListener("click", () => enterSelection(state, render));
+  $("sel-done").addEventListener("click", () => exitSelection(state, render));
+  $("sel-all").addEventListener("change", () => toggleSelectAll(state, computeHits, render));
+  $("sel-export").addEventListener("click", () => void selectionExport(state, api, render, exportCsvMobile));
+  $("sel-restore").addEventListener("click", () => void selectionRestore(state, api, render, reload));
+  $("sel-delete").addEventListener("click", () => void selectionDelete(state, api, render, reload));
 
   $("btn-add").addEventListener("click", () => openBookDialog());
   $("empty-add").prepend(plusIcon(), " ");
@@ -2002,7 +1878,7 @@ function wire() {
       searchBox.focus();
       searchBox.select();
     } else if (e.key === "Escape" && state.selecting && !anyDialogOpen && !(document.activeElement === searchBox && searchBox.value)) {
-      exitSelection();
+      exitSelection(state, render);
     } else if (e.key === "Escape" && document.activeElement === searchBox && searchBox.value) {
       searchBox.value = "";
       state.query = "";
@@ -2032,7 +1908,7 @@ function startBackNav() {
       // A window with its own "cancel" handling (unsaved changes) gets to ask first.
       if (d && d.dispatchEvent(new Event("cancel", { cancelable: true }))) d.close();
     },
-    exitSelection,
+    exitSelection: () => exitSelection(state, render),
     toLibrary: () => {
       state.view = "library";
       state.limit = PAGE_SIZE;
