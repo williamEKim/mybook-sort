@@ -157,7 +157,7 @@ Every record has a random id (`uid`) that never changes and is the same on every
 
 ## Appearance
 
-Settings → Appearance has three choices, saved on this computer:
+Settings → Appearance has three choices, saved on this device:
 
 - **Color mode:** follow the system, light, or dark.
 - **Text size:** small (the original size), medium, large.
