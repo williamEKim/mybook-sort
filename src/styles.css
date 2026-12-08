@@ -242,7 +242,8 @@ input[type="checkbox"]:disabled { opacity: 0.5; cursor: default; }
 
 /* list */
 /* isolation: measured on iPhone (iOS WebKit) — cuts grid scroll stalls (frames >34ms: ~45 → 7 per 8s). Keep unless re-measured. */
-#main { flex: 1; overflow-y: auto; padding: var(--sp-2) var(--sp-4) var(--sp-6); isolation: isolate; }
+/* sr-only is absolute; without a positioned ancestor it escapes #main and stretches the document */
+#main { position: relative; flex: 1; overflow-y: auto; padding: var(--sp-2) var(--sp-4) var(--sp-6); isolation: isolate; }
 /* while a ⋮ menu is open the stacking context is lifted, so the menu keeps its old order above the toast, drawer and selection bar */
 #main:has(.row-menu:not([hidden])) { isolation: auto; }
 .status { color: var(--muted); font-size: var(--fs-md); padding: var(--sp-2) 2px; min-height: 1.9em; }
