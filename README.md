@@ -200,6 +200,8 @@ scripts/     bump, Android build + native share bridge (scripts/android/), check
 tests/       vitest tests for search, translations, editors, places and the backup file (shared fixture in tests/fixtures/, also read by the Rust tests), plus happy-dom tests of the screens (DOM)
 ```
 
+Maintainer notes (module map, split rules, test harness, CSS decisions): [docs/maintainers.md](docs/maintainers.md)
+
 The library is schema v3: `books`, `copies` (every book always has at least one; a copy's place is the pair bookcase id + cell id), `templates` and `floors` (layout documents as JSON) and `settings`. The backup file format (`"format": "mybooksort-backup"`, version 1) is written and read by both `core/src/backup.rs` and `src/backupfile.ts`; change them together and keep `tests/fixtures/backup-v1.json` passing in both.
 
 Changing the database layout: append a new SQL string to `MIGRATIONS` in `core/src/lib.rs` (never edit an old one). Existing libraries are backed up and upgraded on next launch.
