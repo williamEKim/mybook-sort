@@ -100,7 +100,7 @@ jobs:
 
             1. Open https://mybooksort.wkim.dev in **Safari**.
             2. Tap **Share → Add to Home Screen**, then always open mybooksort from that icon (records saved in a Safari tab are not carried over).
-            3. Records live inside the browser on your phone and iOS can clear them, so back up now and then with **Settings → Download full backup**. A full backup keeps everything: records, trash, copies and bookcase layouts. **Export CSV** is also available for spreadsheets, and the same CSV imports into the desktop and Android apps.
+            3. Records live inside the browser on your phone and iOS can clear them, so back up now and then with **Settings → Save full backup**. A full backup keeps everything: records, trash, copies and bookcase layouts. **Export CSV** is also available for spreadsheets, and the same CSV imports into the desktop and Android apps.
             
             ## Verify your download (optional but recommended)
 
