@@ -1,8 +1,8 @@
 // .sr-only is position:absolute. Without a positioned ancestor, the list rows' sr-only labels escape #main's scroll box
 // and stretch the document's scrollHeight to the list's length (iPhone diagnosis: 12951 vs innerHeight 793), so the
 // whole page scrolls. `#main { position: relative }` keeps #main their containing block.
-// Limit: happy-dom has no layout, so this only guards that one #main rule. It does not catch other absolute elements
-// whose nearest positioned ancestor is missing.
+// Limit: happy-dom has no layout, so this only guards that #main rule (position: relative and no other position).
+// It cannot show that the document stops scrolling; the device check in docs/maintainers.md 6.2 is the real test.
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
