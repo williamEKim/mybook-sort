@@ -1,8 +1,7 @@
-import { bookIcon, closeIcon, importIcon, pinIcon, plusIcon, searchIcon, shelfIcon, trashIcon } from "./icons";
+import { bookIcon, closeIcon, importIcon, pinIcon, plusIcon, searchIcon, trashIcon } from "./icons";
 import { emptyKind } from "./emptyState";
-import { bookViewFields } from "./bookView";
 import { loadViewMode, saveViewMode } from "./viewMode";
-import { copyText, makeCopyBox, setupCopyMenu } from "./copyMenu";
+import { copyText, setupCopyMenu } from "./copyMenu";
 import "./styles.css";
 import "./appearance";
 import { enhanceAllSelects } from "./select";
@@ -22,20 +21,16 @@ import {
   type TextSize,
 } from "./appearance";
 import { search, type Hit } from "./search";
-import type { Book, BookCopy, BookInput, Layout, Settings } from "./types";
-import { cellOptions, firstCopyByBook, groupByPlace, listBookcases, placeSearchText, placeText, type PlaceGroup } from "./places";
+import type { Book, BookCopy, Layout, Settings } from "./types";
+import { firstCopyByBook, listBookcases, placeSearchText, placeText } from "./places";
 import { setupLayoutDialog } from "./layoutDialog";
 import { setupPlaceList } from "./placeList";
-import { drawPlanOverview } from "./planOverview";
-import { preferredFloor, rememberFloor } from "./lastFloor";
+import { rememberFloor } from "./lastFloor";
 import { installHistoryBack, installNativeBack } from "./backNav";
-import { SORT_MODES, loadSorts, saveSort, sortUids, type SortMode } from "./cellSort";
 import { setupMoveAll } from "./moveAll";
-import { isHiddenTag, isPinned, withPin } from "./pin";
-import { dedupeKey } from "./library";
+import { isHiddenTag, isPinned } from "./pin";
 import { applyLocTags, isLocTag, layoutForPrompt, locCases } from "./locTag";
 import { buildPrompt } from "./llmPrompt";
-import { createCopyEditor, type CopyEditor } from "./copyEditor";
 import { setupWhere } from "./whereDialog";
 import { setupTutorial } from "./tutorialDialog";
 import { shouldAutoShowTutorial } from "./tutorial";
@@ -52,6 +47,8 @@ import { cellLabel, installCoverSprite, refocusRowMenu, renderCard, renderTile, 
 import { enterSelection, exitSelection, selectionDelete, selectionExport, selectionRestore, toggleSelectAll, toggleSelected, updateSelectionBar } from "./selectionMode";
 import { applyRelocation, openSettings, renderSettings, revealLibraryFolder, setSettingsError, setSettingsMessage, startWebGuards, updateBackupBanner, updateWarningBanner } from "./settingsDialog";
 import { androidFiles, exportCsvMobile, importBackupFlow, importCsvFlow, importSample, locReport } from "./importExport";
+import { bindBookDialog, emptyTrash, isDuplicateAcknowledged, isViewing, onCardAction, openBookDialog, placeCaseChanged, placeFloorChanged, setDuplicateWarning, setRenderWhere, setTitleError, submitBook } from "./bookDialog";
+import { bindPlacesView, clampCells, drawCaseBox, handlePvAction, isArranging, isCaseBoxOpen, moveAllFrom, moveCopy, openCaseBox, renderPlacesView, setOpenLayout, setOpenMoveAll, setOpenPlaceList } from "./placesView";
 
 const PAGE_SIZE = 150;
 
@@ -241,7 +238,7 @@ function render() {
   if (state.view === "places") {
     container.append(renderPlacesView(hits));
     clampCells(container);
-    if (caseBox?.open) drawCaseBox();
+    if (isCaseBoxOpen()) drawCaseBox();
     updateSelectionBar(state, hits);
     $("btn-more").hidden = true;
   } else {
@@ -282,405 +279,7 @@ function render() {
   }
 }
 
-// Places view: what the user opened or closed survives re-rendering (every keystroke in the search re-renders).
-let openPlaceList: ReturnType<typeof setupPlaceList> = () => undefined;
-const copyEditor: CopyEditor = createCopyEditor($("f-copies"), {
-  t,
-  layout: () => state.layout,
-  listCopies: () => api.listCopies(),
-  addCopy: (uid) => api.addCopy(uid),
-  updateCopy: (uid, input) => api.updateCopy(uid, input),
-  deleteCopy: (uid) => api.deleteCopy(uid),
-  confirm: (m, ok) => confirmDialog(m, ok),
-  lastPlace: readLastPlace,
-});
-let renderWhere: (body: HTMLElement, book: Book) => boolean = () => false;
-const ARRANGE_ENABLED = false; // the arrange (drag and drop) button is switched off for now; the code stays
-let pvArrange = false; // arrange mode: every cell is a drop target and the books can be dragged
-
-/** Moves one copy to a cell (or off its place) and offers to undo it. */
-async function moveCopy(copyUid: string, target: { bookcaseUid: string; cellUid: string } | null) {
-  const copy = state.allCopies.find((c) => c.uid === copyUid);
-  if (!copy) return;
-  if ((copy.bookcaseUid ?? null) === (target?.bookcaseUid ?? null) && (copy.cellUid ?? null) === (target?.cellUid ?? null)) return;
-  const before = { bookcaseUid: copy.bookcaseUid, cellUid: copy.cellUid, note: copy.note };
-  const title = state.books.find((b) => b.uid === copy.bookUid)?.title ?? "";
-  try {
-    await api.updateCopy(copyUid, { bookcaseUid: target?.bookcaseUid ?? null, cellUid: target?.cellUid ?? null, note: copy.note });
-    await reload();
-    toast(t(target ? "pv.moved" : "pv.cleared", { title }), {
-      label: t("action.undo"),
-      run: () => void api.updateCopy(copyUid, before).then(reload).catch(fail),
-    });
-  } catch (err) {
-    fail(err);
-  }
-}
-const PV_CASE_OPEN_MAX = 20; // a bookcase with more books than this starts closed (unless a search is active)
-const PV_CELL_MAX = 8; // books shown in one cell before "N more" (which opens the list window)
-const PV_UNPLACED_MAX = 30;
-const pvToggled = new Map<string, boolean>();
-
-function pvDetails(key: string, defaultOpen: boolean, className: string, summary: HTMLElement): HTMLDetailsElement {
-  const open = pvArrange || (pvToggled.get(key) ?? defaultOpen); // arranging: everything open, so every cell can take a drop
-  const el = h("details", { class: className, "data-pv": key }, summary);
-  el.open = open;
-  el.addEventListener("toggle", () => {
-    if (!pvArrange) pvToggled.set(key, el.open);
-    if (el.open) clampCells(el); // cells inside a closed <details> cannot be measured until it opens
-  });
-  return el;
-}
-
-const PV_CELL_ROWS = 2; // a cell shows at most this many lines of books; the rest is behind "N more"
-
-/** Hides the books of a cell that do not fit in `PV_CELL_ROWS` lines and says how many are left ("N more"). */
-function clampCell(cell: HTMLElement) {
-  const books = [...cell.querySelectorAll<HTMLElement>(":scope > .pv-book")];
-  const more = cell.querySelector<HTMLElement>(":scope > .pv-more");
-  const total = Number(cell.dataset.total ?? books.length);
-  if (!more || !books.length) return;
-  books.forEach((b) => b.classList.remove("pv-clip"));
-  more.classList.add("pv-clip");
-  if (!cell.getClientRects().length) return; // not on screen (inside a closed <details>)
-  let shown = books.length;
-  const showMore = () => {
-    more.textContent = t("places.more", { n: total - shown });
-    more.classList.remove("pv-clip");
-  };
-  if (total > shown) showMore();
-  const rows = () => {
-    const mids = [...cell.children].filter((c) => !c.classList.contains("pv-clip")).map((c) => (c as HTMLElement).offsetTop + (c as HTMLElement).offsetHeight / 2).sort((a, b) => a - b);
-    return mids.reduce((n, m, i) => (i === 0 || m - mids[i - 1] > 8 ? n + 1 : n), 0);
-  };
-  while (shown > 0 && rows() > PV_CELL_ROWS) {
-    shown--;
-    books[shown].classList.add("pv-clip");
-    showMore();
-  }
-}
-
-function clampCells(root: ParentNode) {
-  if (pvArrange) return; // arranging needs every book on screen to be dragged
-  root.querySelectorAll<HTMLElement>(".pv-cell[data-total]").forEach(clampCell);
-}
-
-let lastHits: Hit[] = [];
-let caseBoxUid: string | null = null;
-let pvPlanFloor = "";
-
-/** The tiers and cells of one bookcase, each cell with its books ("N more" opens the list window). */
-function renderCaseTiers(g: PlaceGroup, bookButton: (uid: string, bookcaseUid?: string | null, cellUid?: string | null) => HTMLElement): HTMLElement[] {
-  return g.tiers.map((tr) => {
-    const row = h("div", { class: "pv-tier" }, h("strong", {}, t("places.tier", { tier: tr.tier })));
-    for (const c of tr.cells) {
-      const open = { "data-act": "pv-cell", "data-case": g.uid, "data-cell": c.id };
-      const cell = h("div", { class: "pv-cell", "data-drop": "cell", "data-case": g.uid, "data-cell": c.id, "data-total": String(c.bookUids.length) }, h("button", { type: "button", class: "pv-no linklike", ...open, title: t("pvList.open") }, t("places.cell", { cell: c.cell })));
-      c.bookUids.slice(0, PV_CELL_MAX).forEach((u) => cell.append(bookButton(u, g.uid, c.id)));
-      if (c.bookUids.length) cell.append(h("button", { type: "button", class: `pv-more small${c.bookUids.length > PV_CELL_MAX ? "" : " pv-clip"}`, ...open }, t("places.more", { n: c.bookUids.length - PV_CELL_MAX })));
-      row.append(cell);
-    }
-    return row;
-  });
-}
-
-/** The Places view: the books of the current search, standing where they are (floor, bookcase, tier, cell). */
-const CB_BOOKS_SHOWN = 6; // a cell block in the bookcase window shows this many books; "show more" opens the rest of that cell
-const cbExpanded = new Set<string>(); // cells (by id) opened with "show more" in the bookcase window
-let cbMenu: { cell: string; sub: "main" | "sort" } | null = null; // the cell whose small menu (open / sort / move all) is showing
-let cbSorts = loadSorts(); // sort mode per cell, remembered
-let openMoveAll: ReturnType<typeof setupMoveAll> = () => undefined;
-
-/** A message inside the bookcase window (a banner would sit behind it), with an optional undo. */
-function cbSay(text: string, undo?: () => void) {
-  const el = caseBox?.querySelector<HTMLElement>("#cb-msg");
-  if (!el) return;
-  el.replaceChildren(text);
-  if (undo) {
-    const b = h("button", { type: "button", class: "linklike" }, t("action.undo"));
-    b.addEventListener("click", () => {
-      el.replaceChildren();
-      undo();
-    });
-    el.append(" ", b);
-  }
-}
-
-/** Moves every copy of one cell to another cell (what "move all" in the cell menu does) and offers to undo it. */
-async function moveAllFrom(from: { bookcaseUid: string; cellUid: string }, to: { bookcaseUid: string; cellUid: string }) {
-  const moving = state.allCopies.filter((c) => c.bookcaseUid === from.bookcaseUid && c.cellUid === from.cellUid);
-  try {
-    for (const c of moving) await api.updateCopy(c.uid, { bookcaseUid: to.bookcaseUid, cellUid: to.cellUid, note: c.note });
-    await reload();
-    cbSay(t("moveAll.done", { n: moving.length }), () => {
-      void (async () => {
-        for (const c of moving) await api.updateCopy(c.uid, { bookcaseUid: c.bookcaseUid, cellUid: c.cellUid, note: c.note });
-        await reload();
-        cbSay(t("moveAll.undone", { n: moving.length }));
-      })().catch(fail);
-    });
-  } catch (err) {
-    fail(err);
-    throw err;
-  }
-}
-
-/** One bookcase as a piece of furniture: tiers stacked, each tier a row of cell blocks, the books standing inside their cell. */
-function renderCaseBlocks(g: PlaceGroup, bookButton: (uid: string, bookcaseUid?: string | null, cellUid?: string | null) => HTMLElement): HTMLElement {
-  const frame = h("div", { class: "cb-case" });
-  const keys = new Map(state.books.map((b) => [b.uid, { title: b.title, author: b.author }] as const));
-  for (const tr of g.tiers) {
-    const row = h("div", { class: "cb-tier" }, h("span", { class: "cb-tierno", title: t("places.tier", { tier: tr.tier }) }, String(tr.tier)));
-    row.style.gridTemplateColumns = `1.6rem repeat(${tr.cells.length}, minmax(0, 1fr))`; // a property, not an attribute: stays within the page's CSP`
-    for (const c of tr.cells) {
-      // A tap on the block (not on a book) opens the same list as "N more"; a tap on a book opens the book.
-      const cell = h("div", { class: "cb-cell", role: "button", tabindex: "0", "data-act": "cb-menu", "data-case": g.uid, "data-cell": c.id, "data-drop": "cell", title: t("cb.menu.hint") }, h("span", { class: "cb-no" }, t("places.cell", { cell: c.cell })));
-      if (cbMenu?.cell === c.id) cell.append(renderCellMenu(g.uid, c.id, cbSorts[c.id] ?? "added"));
-      const open = cbExpanded.has(c.id);
-      const mode = cbSorts[c.id] ?? "added";
-      const ordered = mode === "added" ? c.bookUids : sortUids(c.bookUids, keys, mode);
-      const shown = open ? ordered : ordered.slice(0, CB_BOOKS_SHOWN);
-      for (const u of shown) {
-        const b = bookButton(u, g.uid, c.id);
-        b.classList.replace("pv-book", "cb-book");
-        b.replaceChildren(h("span", { class: "cb-title" }, b.textContent ?? "")); // the title clamps inside the button
-        cell.append(b);
-      }
-      if (c.bookUids.length > CB_BOOKS_SHOWN) {
-        const label = open ? t("places.less") : t("cb.more", { n: c.bookUids.length - CB_BOOKS_SHOWN });
-        cell.append(h("button", { type: "button", class: "linklike cb-more", "data-act": "cb-expand", "data-cell": c.id }, label));
-      }
-      row.append(cell);
-    }
-    frame.append(row);
-  }
-  return frame;
-}
-
-/** The small menu on a tapped cell: open the list, sort, or move all of its books. */
-function renderCellMenu(caseUid: string, cellId: string, mode: SortMode): HTMLElement {
-  const menu = h("div", { class: "cb-menu" });
-  const btn = (label: string, attrs: Record<string, string>, pressed?: boolean) => {
-    const b = h("button", { type: "button", class: "small", ...attrs }, label);
-    if (pressed !== undefined) b.setAttribute("aria-pressed", String(pressed));
-    return b;
-  };
-  const data = { "data-case": caseUid, "data-cell": cellId };
-  if (cbMenu?.sub === "sort") {
-    for (const m of SORT_MODES) menu.append(btn(t(`sort.${m}`), { "data-act": "cb-sort", "data-mode": m, ...data }, m === mode));
-  } else {
-    const empty = !state.allCopies.some((c) => c.bookcaseUid === caseUid && c.cellUid === cellId);
-    menu.append(btn(t("cb.menu.open"), { "data-act": "cb-open", ...data }));
-    menu.append(btn(t("cb.menu.sort"), { "data-act": "cb-sortmenu", ...data }));
-    const mv = btn(t("cb.menu.moveAll"), { "data-act": "cb-moveall", ...data });
-    mv.disabled = empty;
-    menu.append(mv);
-  }
-  return menu;
-}
-
-let caseBox: HTMLDialogElement | null = null;
-let openLayoutFn: (() => Promise<void>) | null = null;
 let openTutorial: () => void = () => undefined;
-
-/** The window of one bookcase: its tiers and cells with the books in them (for the current search). */
-function drawCaseBox() {
-  if (!caseBox || !caseBoxUid) return;
-  const g = groupByPlace(state.layout, state.allCopies, new Set(lastHits.map((x) => x.book.uid)), { includeEmpty: true }).groups.find((x) => x.uid === caseBoxUid);
-  if (!g) {
-    caseBox.close();
-    return;
-  }
-  const count = g.tiers.reduce((n, tr) => n + tr.cells.reduce((m, c) => m + c.bookUids.length, 0), 0);
-  caseBox.querySelector("#cb-title")!.textContent = `${g.floorName} · ${g.bookcase} (${count})`;
-  const body = caseBox.querySelector<HTMLElement>("#cb-body")!;
-  body.replaceChildren(renderCaseBlocks(g, makeBookButton(lastHits)));
-}
-
-function openCaseBox(uid: string) {
-  if (!caseBox) {
-    caseBox = document.createElement("dialog");
-    caseBox.id = "casebox-dialog";
-    caseBox.innerHTML = `<div class="dialog-body"><h2 id="cb-title"></h2><p id="cb-msg" class="hint ok" role="status"></p><div id="cb-body"></div></div><div class="dialog-actions"><button type="button" id="cb-close"></button></div>`;
-    document.body.append(caseBox);
-    caseBox.querySelector("#cb-close")!.addEventListener("click", () => caseBox!.close());
-    caseBox.querySelector("#cb-body")!.addEventListener("click", (e) => {
-      const btn = (e.target as HTMLElement).closest<HTMLElement>("[data-act]");
-      if (btn) handlePvAction(btn);
-    });
-  }
-  caseBox.querySelector("#cb-close")!.textContent = t("action.close");
-  cbExpanded.clear(); // every opening starts folded
-  cbMenu = null;
-  cbSorts = loadSorts();
-  caseBox.querySelector("#cb-msg")!.textContent = "";
-  caseBoxUid = uid;
-  caseBox.showModal();
-  drawCaseBox(); // after showModal: the cells can only be measured once the window is on screen
-}
-
-/** Taps in the Places view (the list, the plan, the bookcase window). Returns false when the button is not one of them. */
-function handlePvAction(btn: HTMLElement): boolean {
-  const act = btn.dataset.act;
-  if (act === "pv-arrange") {
-    pvArrange = !pvArrange;
-    caseBox?.close();
-    render();
-  } else if (act === "pv-layout") {
-    void openLayoutFn?.().catch((err) => fail(err));
-  } else if (act === "cb-expand") {
-    const id = btn.dataset.cell!;
-    if (!cbExpanded.delete(id)) cbExpanded.add(id);
-    drawCaseBox();
-  } else if (act === "cb-menu") {
-    const id = btn.dataset.cell!;
-    cbMenu = cbMenu?.cell === id ? null : { cell: id, sub: "main" };
-    drawCaseBox();
-  } else if (act === "cb-sortmenu") {
-    cbMenu = { cell: btn.dataset.cell!, sub: "sort" };
-    drawCaseBox();
-  } else if (act === "cb-sort") {
-    const id = btn.dataset.cell!;
-    const mode = btn.dataset.mode as SortMode;
-    cbSorts = { ...cbSorts };
-    if (mode === "added") delete cbSorts[id];
-    else cbSorts[id] = mode;
-    saveSort(id, mode);
-    cbMenu = { cell: id, sub: "main" };
-    drawCaseBox();
-  } else if (act === "cb-moveall") {
-    const { case: bookcaseUid, cell: cellUid } = btn.dataset;
-    const count = state.allCopies.filter((c) => c.bookcaseUid === bookcaseUid && c.cellUid === cellUid).length;
-    if (count) openMoveAll({ from: { bookcaseUid: bookcaseUid!, cellUid: cellUid! }, fromText: placeText(state.layout, bookcaseUid!, cellUid!, cellLabel) ?? "", count });
-  } else if (act === "pv-case") {
-    openCaseBox(btn.dataset.case!);
-  } else if (act === "pv-planfloor") {
-    pvPlanFloor = btn.dataset.floor ?? "";
-    render();
-  } else if (act === "pv-editall") {
-    openPlaceList({
-      title: t("pvList.all"),
-      source: () => state.allCopies,
-      canClear: true,
-      filters: true,
-      initialFormat: state.format, // starts on the format chosen above; the window's own filter can widen it
-    });
-  } else if (act === "pv-cell" || act === "cb-open") {
-    const { case: bookcaseUid, cell: cellUid } = btn.dataset;
-    openPlaceList({
-      title: placeText(state.layout, bookcaseUid!, cellUid!, cellLabel) ?? "",
-      source: () => state.allCopies.filter((c) => c.bookcaseUid === bookcaseUid && c.cellUid === cellUid && inCurrentView(c)),
-      canClear: true,
-      note: scopeNote(),
-    });
-  } else if (act === "pv-unplaced") {
-    openPlaceList({ title: t("places.unplaced"), source: () => state.allCopies.filter((c) => !c.cellUid && inCurrentView(c)), canClear: false, note: scopeNote() });
-  } else if (act === "where") {
-    void onCardAction("where", Number(btn.dataset.id));
-  } else return false;
-  return true;
-}
-
-/** True for copies of books the Places tab currently shows (the format buttons and the search box apply to the lists it opens). */
-function inCurrentView(copy: BookCopy): boolean {
-  return lastHits.some((x) => x.book.uid === copy.bookUid);
-}
-
-/** A line telling that a list is limited by the format / search in effect; empty when nothing is filtered. */
-function scopeNote(): string {
-  const parts = [state.format ? t(`format.${state.format}`) : "", state.query.trim() ? `“${state.query.trim()}”` : ""].filter(Boolean);
-  return parts.length ? t("pvList.scoped", { filter: parts.join(" + ") }) : "";
-}
-
-/** The read-only floor plan above the list: bookcases with their book counts; a tap opens the bookcase. */
-function renderPlanBlock(counts: (readonly [string, number])[]): HTMLElement | null {
-  const floors = state.layout.floors.filter((f) => f.items.length);
-  if (!floors.length) return null;
-  const floor = floors.find((f) => f.id === pvPlanFloor) ?? floors[0];
-  const openable = new Set(listBookcases(state.layout).map((b) => b.uid));
-  const box = pvDetails("plan", true, "pv-floor pv-plan", h("summary", {}, t("pv.plan")));
-  if (floors.length > 1) {
-    const tabs = h("div", { class: "po-tabs" });
-    for (const f of floors) tabs.append(h("button", { type: "button", class: "small", "data-act": "pv-planfloor", "data-floor": f.id, "aria-pressed": String(f.id === floor.id) }, f.name));
-    box.append(tabs);
-  }
-  const svg = drawPlanOverview(floor, new Map(counts), openable);
-  svg.querySelectorAll<SVGElement>("[data-case]").forEach((g) => g.setAttribute("data-act", "pv-case"));
-  box.append(svg);
-  return box;
-}
-
-function makeBookButton(hits: Hit[]) {
-  const byUid = new Map(hits.map((x) => [x.book.uid, x.book]));
-  return (uid: string, bookcaseUid: string | null = null, cellUid: string | null = null) => {
-    const b = byUid.get(uid)!;
-    const attrs: Record<string, string> = { type: "button", class: "pv-book", "data-act": "where", "data-id": String(b.id), title: b.author };
-    if (pvArrange) {
-      const copy = state.allCopies.find((c) => c.bookUid === uid && (c.bookcaseUid ?? null) === bookcaseUid && (c.cellUid ?? null) === cellUid);
-      if (copy) attrs["data-copy"] = copy.uid;
-    }
-    if (isPinned(b)) attrs.class += " pinned"; // pinned books stand out in the bookcase views
-    return h("button", attrs, b.title);
-  };
-}
-
-function renderPlacesView(hits: Hit[]): HTMLElement {
-  lastHits = hits;
-  const byUid = new Map(hits.map((x) => [x.book.uid, x.book]));
-  const { groups, unplaced } = groupByPlace(state.layout, state.allCopies, new Set(byUid.keys()), { includeEmpty: pvArrange });
-  const searching = !!state.query.trim() && !pvArrange; // arranging needs every bookcase, also those without a hit
-  const bookButton = makeBookButton(hits);
-  const countOf = (g: (typeof groups)[number]) => g.tiers.reduce((n, tr) => n + tr.cells.reduce((m, c) => m + c.bookUids.length, 0), 0);
-  const withCount = (label: string, n: number) => h("summary", {}, label, h("span", { class: "count" }, ` ${n}`));
-
-  const root = h("div", { class: `pv${pvArrange ? " pv-arrange" : ""}` });
-  const arrangeBtn = h("button", { type: "button", class: "small", "data-act": "pv-arrange", "aria-pressed": String(pvArrange) }, t("pv.arrange"));
-  const editAllBtn = h("button", { type: "button", class: "small", "data-act": "pv-editall" }, t("pv.editAll"));
-  const layoutBtn = h("button", { type: "button", class: groups.length ? "small" : "primary", "data-act": "pv-layout" }, groups.length ? t("layout.edit") : t("layout.open"));
-  if (groups.length) {
-    root.append(
-      h("div", { class: "pv-bar" }, layoutBtn, editAllBtn, ARRANGE_ENABLED ? arrangeBtn : null, pvArrange ? h("span", { class: "hint" }, t("pv.arrangeHint")) : null),
-    );
-  } else {
-    // the same empty-state block as #empty in index.html
-    root.append(
-      h("div", { class: "empty" },
-        h("div", { class: "empty-icon" }, shelfIcon()),
-        h("h2", {}, t("empty.places.title")),
-        h("p", {}, t("layout.emptyHint")),
-        h("div", { class: "empty-actions" }, layoutBtn),
-      ),
-    );
-  }
-  const plan = renderPlanBlock(groups.map((g) => [g.uid, countOf(g)] as const));
-  if (plan) root.append(plan);
-  const floors = new Map<string, typeof groups>();
-  for (const g of groups) floors.set(g.floorId, [...(floors.get(g.floorId) ?? []), g]);
-  for (const [floorId, cases] of floors) {
-    const total = cases.reduce((n, g) => n + countOf(g), 0);
-    if (!total && searching) continue; // while searching, show only floors and bookcases that hold a hit
-    const floorBox = pvDetails(`floor:${floorId}`, true, "pv-floor", withCount(cases[0].floorName, total));
-    for (const g of cases) {
-      const count = countOf(g);
-      if (!count && searching) continue;
-      const box = pvDetails(`case:${g.uid}`, searching || count <= PV_CASE_OPEN_MAX, "pv-case", withCount(g.bookcase, count));
-      if (!count) box.append(h("p", { class: "hint" }, t("places.empty")));
-      box.append(...renderCaseTiers(g, bookButton));
-      floorBox.append(box);
-    }
-    root.append(floorBox);
-  }
-  if (unplaced.length || pvArrange) {
-    const box = pvDetails("unplaced", true, "pv-floor", withCount(t("places.unplaced"), unplaced.length));
-    const row = h("div", { class: "pv-cell", "data-drop": "none" });
-    unplaced.slice(0, PV_UNPLACED_MAX).forEach((u) => row.append(bookButton(u)));
-    // The button is the last item of the row, so it gets the same gap as the books around it (it used to touch the row above).
-    if (unplaced.length) row.append(h("button", { type: "button", class: "pv-more small", "data-act": "pv-unplaced" }, unplaced.length > PV_UNPLACED_MAX ? t("places.showMore", { n: unplaced.length - PV_UNPLACED_MAX }) : t("pvList.open")));
-    box.append(row);
-    root.append(box);
-  }
-  return root;
-}
 
 /** Last tag list drawn in the panel: the list is rebuilt only when a name, a count or the active state changes. */
 let lastTagbarKey = "";
@@ -744,365 +343,6 @@ function rebuildLocalizedUi() {
   render();
   updateWarningBanner(state);
   if ($<HTMLDialogElement>("settings-dialog").open) renderSettings(state);
-}
-
-// ---------------------------------------------------------------------------------------------
-// Add / edit dialog
-// ---------------------------------------------------------------------------------------------
-
-function createTagInput(root: HTMLElement) {
-  const input = root.querySelector("input") as HTMLInputElement;
-  let tags: string[] = [];
-
-  const redraw = () => {
-    root.querySelectorAll(".chip").forEach((c) => c.remove());
-    tags.forEach((tag, i) => {
-      const remove = h("button", { type: "button", "aria-label": `${t("action.delete")} #${tag}` }, closeIcon());
-      remove.addEventListener("click", () => {
-        tags.splice(i, 1);
-        redraw();
-        input.focus();
-      });
-      root.insertBefore(h("span", { class: "chip", "data-tag": tag }, `#${tag}`, remove), input);
-    });
-  };
-  const commit = (raw: string) => {
-    for (const piece of raw.split(/[\s,]+/)) {
-      const tag = piece.replace(/^#+/, "").trim();
-      if (tag && !tags.some((x) => x.toLowerCase() === tag.toLowerCase())) tags.push(tag);
-    }
-    redraw();
-  };
-  const flushComplete = () => {
-    const v = input.value;
-    if (!/[\s,]/.test(v)) return;
-    const trailing = /[\s,]$/.test(v);
-    const parts = v.split(/[\s,]+/);
-    const rest = trailing ? "" : (parts.pop() ?? "");
-    commit(parts.join(" "));
-    input.value = rest;
-  };
-
-  input.addEventListener("keydown", (e) => {
-    if (e.isComposing || e.keyCode === 229) return; // IME (Korean) composition in progress
-    if (e.key === "Enter" || e.key === "," || e.key === " ") {
-      if (input.value.trim()) {
-        e.preventDefault();
-        commit(input.value);
-        input.value = "";
-      } else if (e.key !== "Enter") {
-        e.preventDefault();
-      }
-    } else if (e.key === "Backspace" && !input.value && tags.length) {
-      tags.pop();
-      redraw();
-    }
-  });
-  input.addEventListener("input", (e) => {
-    if (!(e as InputEvent).isComposing) flushComplete();
-  });
-  input.addEventListener("compositionend", flushComplete);
-  input.addEventListener("blur", () => {
-    if (input.value.trim()) {
-      commit(input.value);
-      input.value = "";
-    }
-  });
-  root.addEventListener("click", (e) => {
-    if (e.target === root) input.focus();
-  });
-
-  return {
-    get: () => {
-      if (input.value.trim()) {
-        commit(input.value);
-        input.value = "";
-      }
-      return [...tags];
-    },
-    set: (next: string[]) => {
-      tags = [...next];
-      input.value = "";
-      redraw();
-    },
-  };
-}
-
-const tagInput = createTagInput($("f-tags"));
-let editing: Book | null = null;
-let duplicateAcknowledged = false;
-
-function setDuplicateWarning(show: boolean) {
-  duplicateAcknowledged = show;
-  $("dup-warning").hidden = !show;
-  $("book-save").textContent = t(show ? "action.saveAnyway" : "action.save");
-}
-
-/** The title is the only required field; its message shows after leaving it empty or trying to save. */
-function setTitleError(show: boolean) {
-  if (show) $("f-title").setAttribute("aria-invalid", "true");
-  else $("f-title").removeAttribute("aria-invalid");
-  $("f-title-error").textContent = show ? t("form.titleRequired") : "";
-}
-
-// ---- place picker in the book dialog: floor, bookcase, cell (+ a note) for the book's first copy ----
-
-const LAST_PLACE_KEY = "mybooksort.lastPlace";
-function readLastPlace(): { bookcaseUid: string; cellUid: string } | null {
-  try {
-    const v = JSON.parse(localStorage.getItem(LAST_PLACE_KEY) ?? "null") as { bookcaseUid?: string; cellUid?: string } | null;
-    return v?.bookcaseUid && v.cellUid ? { bookcaseUid: v.bookcaseUid, cellUid: v.cellUid } : null;
-  } catch {
-    return null;
-  }
-}
-
-function fillOptions(sel: HTMLSelectElement, items: { value: string; text: string }[], blank: string, value: string) {
-  sel.replaceChildren(h("option", { value: "" }, blank), ...items.map((i) => h("option", { value: i.value }, i.text)));
-  sel.value = items.some((i) => i.value === value) ? value : "";
-}
-
-function placeFloorChanged(bookcaseUid = "", cellUid = "") {
-  const floorId = $<HTMLSelectElement>("f-floor").value;
-  const cases = listBookcases(state.layout).filter((b) => b.floorId === floorId);
-  fillOptions($<HTMLSelectElement>("f-case"), cases.map((b) => ({ value: b.uid, text: b.label })), t("place.none"), bookcaseUid);
-  placeCaseChanged(cellUid);
-}
-
-function placeCaseChanged(cellUid = "") {
-  const bc = listBookcases(state.layout).find((b) => b.uid === $<HTMLSelectElement>("f-case").value);
-  const cells = bc ? cellOptions(bc.template) : [];
-  fillOptions($<HTMLSelectElement>("f-cell"), cells.map((c) => ({ value: c.id, text: cellLabel(c.tier, c.cell) })), t("place.none"), cellUid);
-  $<HTMLSelectElement>("f-cell").disabled = !bc;
-}
-
-/** Shows the picker for a book's copy; a new book starts at the place used last. */
-function fillPlace(copy?: BookCopy) {
-  const cases = listBookcases(state.layout);
-  const many = state.librarian && cases.length > 0;
-  $("f-place").hidden = cases.length === 0 || many;
-  $("f-copies").hidden = !many;
-  $("f-place-empty").hidden = cases.length > 0;
-  if (many) {
-    const mine = editing ? (state.copiesByBook.get(editing.uid) ?? []) : [];
-    copyEditor.load(mine, !editing);
-    return;
-  }
-  if (!cases.length) return;
-  const start = copy ? { bookcaseUid: copy.bookcaseUid ?? "", cellUid: copy.cellUid ?? "" } : (readLastPlace() ?? { bookcaseUid: "", cellUid: "" });
-  const bc = cases.find((b) => b.uid === start.bookcaseUid);
-  const floors = [...new Map(cases.map((b) => [b.floorId, b.floorName])).entries()].map(([value, text]) => ({ value, text }));
-  fillOptions($<HTMLSelectElement>("f-floor"), floors, t("place.none"), bc?.floorId ?? preferredFloor(floors.map((f) => f.value)));
-  placeFloorChanged(bc ? start.bookcaseUid : "", bc ? start.cellUid : "");
-  $<HTMLInputElement>("f-place-note").value = copy?.note ?? "";
-}
-
-/** Writes the picker's choice to the book's first copy (only when it differs), and remembers it. */
-async function savePlace(book: Book) {
-  if (!$("f-copies").hidden) {
-    const saved = await copyEditor.apply(book.uid);
-    if (saved) {
-      try {
-        localStorage.setItem(LAST_PLACE_KEY, JSON.stringify(saved));
-      } catch {
-        /* remembering is a convenience */
-      }
-    }
-    return;
-  }
-  if ($("f-place").hidden) return;
-  const cell = $<HTMLSelectElement>("f-cell").value;
-  const bookcaseUid = cell ? $<HTMLSelectElement>("f-case").value : null;
-  const note = $<HTMLInputElement>("f-place-note").value.trim();
-  const copy = (await api.listCopies()).find((c) => c.bookUid === book.uid);
-  if (!copy) return;
-  if ((copy.bookcaseUid ?? null) === bookcaseUid && (copy.cellUid ?? null) === (cell || null) && copy.note === note) return;
-  await api.updateCopy(copy.uid, { bookcaseUid, cellUid: cell || null, note });
-  if (cell && bookcaseUid) {
-    try {
-      localStorage.setItem(LAST_PLACE_KEY, JSON.stringify({ bookcaseUid, cellUid: cell }));
-    } catch {
-      /* remembering is a convenience */
-    }
-  }
-}
-
-/** View mode: a read-only detail view of the book, with the floor plan. "Edit" switches the dialog to the form,
- *  which stays filled underneath (hidden) the whole time. */
-let viewing = false;
-
-/** A copy box named "Copy: <label>"; its text span gets the id `<id>-text`. */
-function viewCopyBox(id: string, value: string, labelKey: string): HTMLElement {
-  return makeCopyBox(value, `${t("copy.button")}: ${t(labelKey)}`, `${id}-text`);
-}
-
-/** Shows a value in a copy box, or nothing (null = hide the row). */
-function fillViewValue(id: string, value: string | null, labelKey: string, rowId?: string) {
-  if (rowId) $(rowId).hidden = value === null;
-  $(id).replaceChildren(value === null ? "" : viewCopyBox(id, value, labelKey));
-}
-
-function renderBookView(book: Book) {
-  const v = bookViewFields(book);
-  const format = $("bv-format");
-  format.hidden = !v.formatKey;
-  format.textContent = v.formatKey ? t(v.formatKey) : "";
-  $("book-dialog-title").replaceChildren(viewCopyBox("bv-title", v.title, "form.title"));
-  if (v.author === null) $("bv-author").replaceChildren(h("span", { class: "bv-unknown" }, t("author.unknown")));
-  else fillViewValue("bv-author", v.author, "form.author");
-  fillViewValue("bv-publisher", v.publisher, "form.publisher", "bv-publisher-row");
-  fillViewValue("bv-desc", v.description, "form.description", "bv-desc-row");
-  $("bv-tags-row").hidden = v.tags.length === 0;
-  $("bv-tags").replaceChildren(...v.tags.map((tag) => h("span", { class: "chip" }, `#${tag}`)));
-  const where = $("f-where");
-  where.hidden = !renderWhere(where, book);
-  $("bv-where-row").hidden = where.hidden;
-}
-
-function setViewing(on: boolean) {
-  viewing = on;
-  const dlg = $<HTMLDialogElement>("book-dialog");
-  dlg.classList.toggle("viewing", on);
-  // in view mode the heading holds a copy box named "Copy: Title"; name the dialog by the title text itself
-  dlg.setAttribute("aria-labelledby", on ? "bv-title-text" : "book-dialog-title");
-  $("book-view").hidden = !on;
-  $("book-fields").hidden = on;
-  if (on) {
-    setDuplicateWarning(false);
-    renderBookView(editing!);
-  } else {
-    $("bv-format").hidden = true;
-    $("f-where").hidden = true;
-    $("book-dialog-title").textContent = t(editing ? "dialog.edit" : "dialog.add");
-    fillPlace(editing ? state.copies.get(editing.uid) : undefined);
-  }
-  $("book-save").textContent = t(on ? "action.edit" : duplicateAcknowledged ? "action.saveAnyway" : "action.save");
-  $("book-cancel").textContent = t(on ? "action.close" : "action.cancel");
-}
-
-function openBookDialog(book?: Book, view = false) {
-  editing = book ?? null;
-  $("book-dialog-title").textContent = t(book ? "dialog.edit" : "dialog.add");
-  $<HTMLInputElement>("f-title").value = book?.title ?? "";
-  $<HTMLInputElement>("f-author").value = book?.author ?? "";
-  $<HTMLInputElement>("f-publisher").value = book?.publisher ?? "";
-  $<HTMLTextAreaElement>("f-desc").value = book?.description ?? "";
-  $<HTMLSelectElement>("f-format").value = book?.format ?? "";
-  tagInput.set(book?.tags ?? []);
-  fillPlace(book ? state.copies.get(book.uid) : undefined);
-  const options = $("tag-options");
-  options.textContent = "";
-  const all = new Set<string>();
-  for (const b of state.books) b.tags.forEach((tag) => !isHiddenTag(tag) && all.add(tag));
-  [...all].sort(collator.compare).forEach((tag) => options.append(h("option", { value: tag })));
-  setDuplicateWarning(false);
-  setTitleError(false);
-  setViewing(view && !!book);
-  const dlg = $<HTMLDialogElement>("book-dialog");
-  const body = dlg.querySelector<HTMLElement>(".dialog-body")!;
-  body.tabIndex = -1;
-  dlg.showModal();
-  if (viewing) {
-    // Read-only: no field should grab the focus (a browser may scroll it into view, e.g. down to the last field).
-    body.focus({ preventScroll: true });
-    body.scrollTop = 0;
-    requestAnimationFrame(() => {
-      body.scrollTop = 0;
-    });
-    window.setTimeout(() => {
-      body.scrollTop = 0;
-    }, 120);
-  } else $<HTMLInputElement>("f-title").focus();
-}
-
-async function submitBook(e: Event) {
-  e.preventDefault();
-  if (viewing) {
-    setViewing(false); // the "Edit" button of the read-only view
-    $<HTMLInputElement>("f-title").focus();
-    return;
-  }
-  const input: BookInput = {
-    title: $<HTMLInputElement>("f-title").value,
-    author: $<HTMLInputElement>("f-author").value,
-    publisher: $<HTMLInputElement>("f-publisher").value,
-    tags: tagInput.get(),
-    description: $<HTMLTextAreaElement>("f-desc").value,
-    format: $<HTMLSelectElement>("f-format").value,
-  };
-  if (!input.title.trim()) {
-    // our own message instead of the browser bubble (the form is novalidate), for the button and Enter alike
-    setTitleError(true);
-    $<HTMLInputElement>("f-title").focus();
-    return;
-  }
-  const key = dedupeKey(input.title, input.author);
-  const isDuplicate = state.books.some((b) => b.id !== editing?.id && dedupeKey(b.title, b.author) === key);
-  if (isDuplicate && !duplicateAcknowledged) {
-    setDuplicateWarning(true);
-    return;
-  }
-  try {
-    const saved = editing ? await api.updateBook(editing.id, input) : await api.addBook(input);
-    await savePlace(saved);
-    $<HTMLDialogElement>("book-dialog").close();
-    await reload();
-    toast(t(editing ? "toast.saved" : "toast.added", { title: saved.title }));
-  } catch (err) {
-    fail(err);
-  }
-}
-
-// ---------------------------------------------------------------------------------------------
-// Card actions
-// ---------------------------------------------------------------------------------------------
-
-async function onCardAction(act: string, id: number) {
-  const book = [...state.books, ...state.trashed].find((b) => b.id === id);
-  if (!book) return;
-  try {
-    if (act === "edit") {
-      openBookDialog(book);
-    } else if (act === "where" || act === "view") {
-      openBookDialog(book, true);
-    } else if (act === "pin") {
-      await api.updateBook(id, { title: book.title, author: book.author, publisher: book.publisher, tags: withPin(book.tags, !isPinned(book)), description: book.description, format: book.format });
-      await reload();
-    } else if (act === "trash") {
-      await api.trashBook(id);
-      await reload();
-      toast(t("toast.trashed", { title: book.title }), {
-        label: t("action.undo"),
-        run: () => void api.restoreBook(id).then(reload).catch(fail),
-      });
-    } else if (act === "restore") {
-      await api.restoreBook(id);
-      await reload();
-      toast(t("toast.restored", { title: book.title }));
-    } else if (act === "purge") {
-      if (await confirmDialog(t("confirm.purge", { title: book.title }), t("action.deleteForever"))) {
-        await api.purgeBook(id);
-        await reload();
-        toast(t("toast.purged", { title: book.title }));
-      }
-    }
-  } catch (err) {
-    fail(err);
-  }
-}
-
-async function emptyTrash() {
-  const n = state.trashed.length;
-  if (!n) return;
-  if (await confirmDialog(t("confirm.emptyTrash", { n }), t("action.emptyTrash"))) {
-    try {
-      const removed = await api.emptyTrash();
-      await reload();
-      toast(t("toast.trashEmptied", { n: removed }));
-    } catch (err) {
-      fail(err);
-    }
-  }
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1311,14 +551,14 @@ function wire() {
   $("book-cancel").addEventListener("click", () => $<HTMLDialogElement>("book-dialog").close());
   for (const id of ["f-title", "f-author"]) {
     $(id).addEventListener("input", () => {
-      if (duplicateAcknowledged) setDuplicateWarning(false);
+      if (isDuplicateAcknowledged()) setDuplicateWarning(false);
     });
   }
   const titleInput = $<HTMLInputElement>("f-title");
   titleInput.addEventListener("blur", (e) => {
     // not when the window loses focus or the dialog is being cancelled
     if (!document.hasFocus() || (e as FocusEvent).relatedTarget === $("book-cancel")) return;
-    if (!viewing && $<HTMLDialogElement>("book-dialog").open && !titleInput.value.trim()) setTitleError(true);
+    if (!isViewing() && $<HTMLDialogElement>("book-dialog").open && !titleInput.value.trim()) setTitleError(true);
   });
   titleInput.addEventListener("input", () => {
     if (titleInput.value.trim()) setTitleError(false);
@@ -1460,7 +700,7 @@ function wire() {
   setupCopyMenu({
     t,
     host: $("book-dialog").querySelector<HTMLElement>(".dialog-body")!,
-    active: () => viewing,
+    active: () => isViewing(),
     resolve: (target) => {
       // only values marked with data-copy; tags and the format have no copy button.
       // Copy boxes copy on their own and must never get the pop-up "Copy" button.
@@ -1470,20 +710,20 @@ function wire() {
     },
     status: $("bv-copy-status"),
   });
-  renderWhere = setupWhere({
+  setRenderWhere(setupWhere({
     t,
     layout: () => state.layout,
     copiesOf: (uid) => state.allCopies.filter((c) => c.bookUid === uid),
-  });
+  }));
   setupDrag({
     root: $("list"),
-    enabled: () => pvArrange && state.view === "places",
+    enabled: () => isArranging() && state.view === "places",
     onDrop: (copyUid, target) => {
       if (!target) return;
       void moveCopy(copyUid, target.dataset.drop === "cell" ? { bookcaseUid: target.dataset.case!, cellUid: target.dataset.cell! } : null);
     },
   });
-  openPlaceList = setupPlaceList({
+  setOpenPlaceList(setupPlaceList({
     t,
     layout: () => state.layout,
     books: () => new Map(state.books.map((b) => [b.uid, b])),
@@ -1491,8 +731,8 @@ function wire() {
     refresh: reload,
     placeLabel: (c) => placeText(state.layout, c.bookcaseUid, c.cellUid, cellLabel) ?? "",
     fail: (err) => fail(err),
-  });
-  openMoveAll = setupMoveAll({ t, layout: () => state.layout, run: moveAllFrom });
+  }));
+  setOpenMoveAll(setupMoveAll({ t, layout: () => state.layout, run: moveAllFrom }));
   $("f-floor").addEventListener("change", () => {
     rememberFloor($<HTMLSelectElement>("f-floor").value);
     placeFloorChanged();
@@ -1508,7 +748,7 @@ function wire() {
     onSaved: () => reload(), // the dialog stays open
     notify: (m) => toast(m),
   });
-  openLayoutFn = openLayout;
+  setOpenLayout(openLayout);
   $<HTMLInputElement>("s-librarian").addEventListener("change", (e) => {
     const on = (e.target as HTMLInputElement).checked;
     void api
@@ -1607,6 +847,8 @@ async function main() {
   installCoverSprite();
   enhanceAllSelects();
   api = await apiPromise;
+  bindBookDialog({ state, api, reload });
+  bindPlacesView({ state, api, render, reload });
   rebuildLocalizedUi();
   window.addEventListener("resize", fitSearchPlaceholder);
   void document.fonts?.ready.then(fitSearchPlaceholder);
