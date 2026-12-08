@@ -171,7 +171,7 @@
   "import.overwrite.hint": "Replace publisher, description, format and tags with the file's values. Empty cells change nothing.",
   "settings.backup.hint": "Full backup (JSON) keeps everything: records, trash, copies, bookcase layouts and where each book stands. CSV is for spreadsheets and carries only the book fields.",
   "settings.backup.export": "Export full backup…",
-  "settings.backup.save": "Save full backup to device",
+  "settings.backup.save": "Download full backup",
   "settings.backup.import": "Import full backup…",
   "settings.backup.exportPick": "Export full backup",
   "settings.backup.importPick": "Import a full backup",
