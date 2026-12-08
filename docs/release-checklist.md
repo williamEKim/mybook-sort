@@ -47,7 +47,7 @@ Replace `X.Y.Z` with the new version. Release notes go in `docs/release-notes-vX
 
 ## 0.7.0 only
 
-- [x] `assets/fonts-src/` (the original Pretendard files) is not committed: it shows as untracked in `git status` and is not in `git ls-files`. It is not in `.gitignore`, so check before every commit.
+- [x] `assets/fonts-src/` (the original Pretendard files) is not committed: it is listed in `.gitignore` and is not in `git ls-files`.
 - [x] `dist-web/` contains the font (`assets/PretendardSubset-*.woff2`) and `fonts/LICENSE-Pretendard.txt`, and `dist-web/sw.js` precaches both (checked on 2026-12-05 with `npm run build:web`).
 - [x] `NOTICE` includes the Pretendard entry (SIL Open Font License 1.1).
 - [x] Tutorial: on a new, empty install it opens by itself; with existing records it does not, and **Search tips → Show tutorial** opens it.

@@ -16,6 +16,7 @@ A small app to keep a searchable record of your books and documents: physical bo
 - **Fields:** title, author, publisher, hashtags, short description, format (physical book / e-book / e-doc). Only the title is required; a blank author (or `N/A`) is kept as an unknown author.
 - **Search:** one box, filters as you type, highlights what matched and where. Typos, accents and Korean initial consonants (초성) are handled. See [Search](#search).
 - **Pin:** **Pin** in a card's ⋮ menu puts a book in a folding **Pinned** section above the list; pinned books are drawn darker in the Places tab. A pin is the hidden tag `status:pinned`, so it travels with backups and CSV.
+- **Grid or list:** books show as covers in a grid by default; the toggle next to the sort menu switches to a list. The choice is remembered on this device only (not in backups).
 - **Select several at once:** **Select** (next to the search box) shows a checkbox on every record. **Select all** picks every record the current search and filters show, not only the ones on screen. Then move them to the Trash, or export only those records as CSV. See [Selecting records](#selecting-records).
 - **Safe delete:** "Delete" moves records to the Trash (with Undo). "Delete forever" only works from the Trash.
 - **Your data stays local:** the only network request is a version check against GitHub Releases (desktop: the updater; Android: a once-a-day lookup you can switch off in Settings). Nothing from your records is ever sent. The browser version is served as static files from Vercel, which keeps ordinary request logs such as IP addresses; your records stay in your browser.
@@ -160,7 +161,7 @@ Settings → Appearance has three choices, saved on this computer:
 
 - **Color mode:** follow the system, light, or dark.
 - **Text size:** small (the original size), medium, large.
-- **Color palette:** shown only when more than one palette is installed. The default is Cappuccino.
+- **Color palette:** shown only when more than one palette is installed. The default is Plum.
 
 ### Adding a palette
 
@@ -193,10 +194,10 @@ Layout:
 ```
 core/        Rust crate: SQLite storage, migrations, CSV, copies and places, full backup, folder relocation (unit-tested)
 src-tauri/   Tauri shell: commands, remembered library folder, updater wiring
-src/         TypeScript UI: search engine (search.ts), i18n, locales/, main.ts; floorplan/ and bookcase/ (the two editors), places.ts, where*.ts, placeList.ts, planOverview.ts, lastFloor.ts, copyEditor.ts, pvDrag.ts (locations); backNav.ts (Android back button); cellSort.ts, moveAll.ts (bookcase window); locTag.ts, llmPrompt.ts (place tags and the AI prompt); backupfile.ts and webdb.ts (full backup, browser storage)
+src/         TypeScript UI: search engine (search.ts), i18n, locales/, main.ts (assembles the screen; features are split into their own modules); floorplan/ and bookcase/ (the two editors), places.ts, where*.ts, placeList.ts, planOverview.ts, lastFloor.ts, copyEditor.ts, pvDrag.ts (locations); backNav.ts (Android back button); cellSort.ts, moveAll.ts (bookcase window); locTag.ts, llmPrompt.ts (place tags and the AI prompt); backupfile.ts and webdb.ts (full backup, browser storage)
 site/        static install page (installmybooksort.wkim.dev)
 scripts/     bump, Android build + native share bridge (scripts/android/), checksums
-tests/       vitest tests for search, translations, editors, places and the backup file (shared fixture in tests/fixtures/, also read by the Rust tests)
+tests/       vitest tests for search, translations, editors, places and the backup file (shared fixture in tests/fixtures/, also read by the Rust tests), plus happy-dom tests of the screens (DOM)
 ```
 
 The library is schema v3: `books`, `copies` (every book always has at least one; a copy's place is the pair bookcase id + cell id), `templates` and `floors` (layout documents as JSON) and `settings`. The backup file format (`"format": "mybooksort-backup"`, version 1) is written and read by both `core/src/backup.rs` and `src/backupfile.ts`; change them together and keep `tests/fixtures/backup-v1.json` passing in both.
